@@ -1,0 +1,9 @@
+{
+    "name": "mdread",
+    "version": "1.0.0",
+    "description": "High-performance Markdown editor with Office-like ribbon UI",
+    "dependencies": [
+        "cmark-gfm",
+        "spdlog"
+    ]
+}

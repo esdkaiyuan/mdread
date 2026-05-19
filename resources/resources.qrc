@@ -1,0 +1,15 @@
+<RCC>
+    <qresource prefix="/">
+        <!-- Themes -->
+        <file>themes/light.qss</file>
+        <file>themes/dark.qss</file>
+        <file>themes/preview/github.css</file>
+        <file>themes/preview/vue.css</file>
+
+        <!-- Translations (compiled .qm files will be added by build) -->
+
+        <!-- Icons (placeholder - add actual SVG/PNG icons) -->
+
+        <!-- Templates -->
+    </qresource>
+</RCC>

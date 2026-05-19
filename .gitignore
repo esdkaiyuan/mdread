@@ -1,0 +1,34 @@
+# Build
+build/
+cmake-build-*/
+out/
+
+# Qt
+*.pro.user
+moc_*.cpp
+ui_*.h
+qrc_*.cpp
+
+# IDE
+.vs/
+.vscode/
+*.user
+*.suo
+*.ncb
+*.sdf
+*.opensdf
+.idea/
+*.swp
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Compiled translations
+resources/translations/*.qm
+
+# Dependencies
+_deps/
+vcpkg_installed/
