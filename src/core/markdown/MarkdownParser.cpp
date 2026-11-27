@@ -72,16 +72,25 @@ QString MarkdownParser::renderToHtml(const QString &markdown)
     cmark_node_free(doc);
     cmark_parser_free(parser);
 
-    // Post-process: add heading anchors
+    // Post-process: add heading anchors. Built explicitly (instead of
+    // QString::replace with a functor) to stay portable across Qt 6 minors.
     QRegularExpression headingRe("<h([1-6])>(.*?)</h[1-6]>");
-    html.replace(headingRe, [this](const QRegularExpressionMatch &match) -> QString {
-        QString level = match.captured(1);
-        QString text = match.captured(2);
-        QString id = generateAnchorId(text);
-        return QString("<h%1 id=\"%2\">%3</h%1>").arg(level, id, text);
-    });
+    QString withAnchors;
+    withAnchors.reserve(html.size() + 128);
+    qsizetype cursor = 0;
+    auto matches = headingRe.globalMatch(html);
+    while (matches.hasNext()) {
+        const QRegularExpressionMatch match = matches.next();
+        withAnchors += html.mid(cursor, match.capturedStart() - cursor);
+        const QString level = match.captured(1);
+        const QString text = match.captured(2);
+        const QString id = generateAnchorId(text);
+        withAnchors += QString("<h%1 id=\"%2\">%3</h%1>").arg(level, id, text);
+        cursor = match.capturedEnd();
+    }
+    withAnchors += html.mid(cursor);
 
-    return html;
+    return withAnchors;
 }
 
 QVector<MarkdownParser::HeadingInfo> MarkdownParser::extractHeadingsFromText(const QString &markdown)
@@ -137,7 +146,9 @@ QString MarkdownParser::generateAnchorId(const QString &text)
     QString clean = text;
     clean.remove(QRegularExpression("<[^>]+>"));
     clean = clean.toLower().trimmed();
-    clean.replace(QRegularExpression("[^a-z0-9\\u4e00-\\u9fff\\-_ ]"), "");
+    // PCRE2 (used by QRegularExpression) requires \x{...} for code points;
+    // the older \uXXXX escape silently breaks CJK anchors.
+    clean.replace(QRegularExpression("[^a-z0-9\\x{4e00}-\\x{9fff}\\-_ ]"), "");
     clean.replace(QRegularExpression("\\s+"), "-");
     return clean;
 }

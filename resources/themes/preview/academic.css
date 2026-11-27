@@ -1,0 +1,25 @@
+/* Academic preview theme — serif fonts, print-optimized */
+body {
+    color: #1a1a1a;
+    font-family: Georgia, "Times New Roman", "Songti SC", SimSun, serif;
+    line-height: 1.8;
+}
+h1, h2, h3, h4, h5, h6 {
+    font-family: Georgia, "Times New Roman", serif;
+    font-weight: 700;
+}
+h1 { border-bottom: 2px solid #8b0000; padding-bottom: 6px; }
+h2 { border-bottom: 1px solid #c9c9c9; }
+a { color: #8b0000; text-decoration: underline; }
+code { background: #f4f2ee; padding: 0.15em 0.35em; border-radius: 3px; font-size: 85%; }
+pre { background: #f7f5f1; border: 1px solid #e2ddd4; border-radius: 4px; }
+pre code { background: transparent; padding: 0; font-size: 92%; }
+blockquote {
+    color: #555;
+    border-left: 3px solid #8b0000;
+    background: #faf8f5;
+    font-style: italic;
+}
+table th { background: #f0ece4; }
+hr { border: 0; border-top: 1px solid #c9c9c9; }
+img { border: 1px solid #ddd; }

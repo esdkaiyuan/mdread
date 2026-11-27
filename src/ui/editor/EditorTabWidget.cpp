@@ -1,5 +1,6 @@
 #include "EditorTabWidget.h"
 #include "MarkdownEditor.h"
+#include <QTabBar>
 #include <QFileInfo>
 #include <QMessageBox>
 #include <QFileDialog>
@@ -19,32 +20,9 @@ void EditorTabWidget::setupUi()
     setDocumentMode(true);
     setElideMode(Qt::ElideRight);
 
-    setStyleSheet(R"(
-        QTabWidget::pane {
-            border: none;
-            background: white;
-        }
-        QTabBar::tab {
-            padding: 6px 14px;
-            margin-right: 1px;
-            border: 1px solid #d0d0d0;
-            border-bottom: none;
-            background: #f0f0f0;
-            min-width: 80px;
-            max-width: 200px;
-        }
-        QTabBar::tab:selected {
-            background: white;
-            border-top: 2px solid #2b579a;
-        }
-        QTabBar::tab:hover:!selected {
-            background: #e8e8e8;
-        }
-        QTabBar::close-button {
-            image: none;
-            subcontrol-position: right;
-        }
-    )");
+    // Document tabs are styled by the global theme QSS via these object names.
+    setObjectName(QStringLiteral("editorTabWidget"));
+    tabBar()->setObjectName(QStringLiteral("editorTabBar"));
 
     connect(this, &QTabWidget::tabCloseRequested,
             this, &EditorTabWidget::onTabCloseRequested);

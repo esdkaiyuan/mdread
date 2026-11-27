@@ -12,8 +12,10 @@ PreviewTheme &PreviewTheme::instance()
 QVector<PreviewTheme::ThemeInfo> PreviewTheme::availableThemes() const
 {
     return {
-        {"github", tr("GitHub"), tr("Clean GitHub README style"), ":/themes/preview/github.css"},
-        {"vue",    tr("Vue"),    tr("Vue documentation style"),   ":/themes/preview/vue.css"},
+        {QLatin1String("github"),   tr("GitHub"),   QLatin1String(":/themes/preview/github.css")},
+        {QLatin1String("vue"),      tr("Vue"),      QLatin1String(":/themes/preview/vue.css")},
+        {QLatin1String("academic"), tr("Academic"), QLatin1String(":/themes/preview/academic.css")},
+        {QLatin1String("night"),    tr("Night Owl"), QLatin1String(":/themes/preview/night.css")},
     };
 }
 

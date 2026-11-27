@@ -1,6 +1,8 @@
 #include "RibbonBar.h"
 #include "RibbonTab.h"
 #include "QuickAccessToolbar.h"
+#include <QTabBar>
+#include <QFrame>
 #include <QMouseEvent>
 
 namespace mdread {
@@ -13,47 +15,35 @@ RibbonBar::RibbonBar(QWidget *parent)
 
 void RibbonBar::setupUi()
 {
+    setObjectName(QStringLiteral("ribbonBar"));
+
     m_mainLayout = new QVBoxLayout(this);
     m_mainLayout->setContentsMargins(0, 0, 0, 0);
     m_mainLayout->setSpacing(0);
 
-    // Quick Access Toolbar at top
+    // Title strip / quick access toolbar
     m_qat = new QuickAccessToolbar(this);
-    m_qat->setStyleSheet(
-        "QuickAccessToolbar { background-color: #2b579a; }"
-        "QToolButton { color: white; border: none; border-radius: 2px; }"
-        "QToolButton:hover { background-color: rgba(255,255,255,0.2); }");
     m_mainLayout->addWidget(m_qat);
 
-    // Tab widget for ribbon pages
+    // Thin brand rule separating the title strip from the command area
+    auto *accent = new QFrame(this);
+    accent->setObjectName(QStringLiteral("ribbonAccentLine"));
+    accent->setFrameShape(QFrame::NoFrame);
+    accent->setFixedHeight(2);
+    m_mainLayout->addWidget(accent);
+
+    // Ribbon pages. All colours live in light.qss / dark.qss so a theme
+    // switch restyles the whole chrome without re-creating widgets.
     m_tabWidget = new QTabWidget(this);
+    m_tabWidget->setObjectName(QStringLiteral("ribbonTabWidget"));
+    // Resolve the internal tab bar by object lookup (portable across Qt versions).
+    if (auto *bar = m_tabWidget->findChild<QTabBar *>())
+        bar->setObjectName(QStringLiteral("ribbonTabBar"));
     m_tabWidget->setDocumentMode(false);
     m_tabWidget->setTabPosition(QTabWidget::North);
-    m_tabWidget->setMinimumHeight(90);
-    m_tabWidget->setMaximumHeight(110);
-
-    m_tabWidget->setStyleSheet(R"(
-        QTabWidget::pane {
-            border: 1px solid #d0d0d0;
-            background: #f5f6f7;
-        }
-        QTabBar::tab {
-            padding: 6px 16px;
-            margin-right: 2px;
-            border: none;
-            background: transparent;
-            color: #444;
-            font-weight: 500;
-        }
-        QTabBar::tab:selected {
-            background: #f5f6f7;
-            border-top: 3px solid #2b579a;
-            color: #2b579a;
-        }
-        QTabBar::tab:hover:!selected {
-            background: #e8e8e8;
-        }
-    )");
+    // Three stacked small buttons + group caption need ~94px of command
+    // area; let the content determine the height instead of clipping it.
+    m_tabWidget->setMinimumHeight(124);
 
     m_mainLayout->addWidget(m_tabWidget);
 }

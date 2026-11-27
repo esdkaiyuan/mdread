@@ -3,6 +3,7 @@
 #include <QSplitter>
 #include <QAction>
 #include <QMap>
+#include <QObject>
 
 namespace mdread {
 
@@ -18,6 +19,7 @@ class SyncScroll;
 class MarkdownParser;
 class MarkdownEditor;
 class SearchEngine;
+class ExportEngine;
 
 class MainWindow : public QMainWindow
 {
@@ -43,6 +45,7 @@ private:
     void setupStatusBar();
     void setupShortcuts();
     void connectSignals();
+    void applyThemeIcons();
     void retranslateUi();
 
     void newFile();
@@ -60,6 +63,11 @@ private:
     void showLanguageDialog();
     void showAboutDialog();
     void showThemeCustomizeDialog();
+    void showWordCountDialog();
+    void printDocument();
+    void runExport(const QString &format, const QString &outputPath,
+                   const QString &pageSize, const QString &themeId,
+                   bool includeToc, int marginMm);
 
     void onSearchRequested(const QString &kw, bool cs, bool ww, bool rx);
     void onFindNext();
@@ -81,11 +89,13 @@ private:
     SyncScroll *m_syncScroll;
     MarkdownParser *m_parser;
     SearchEngine *m_searchEngine;
+    ExportEngine *m_exportEngine;
     QSplitter *m_mainSplitter;
     QSplitter *m_centerSplitter;
     QMap<QString, RibbonButton *> m_ribbonButtons;
     QStringList m_tabLabels;
     QString m_currentSearchKeyword;
+    QMetaObject::Connection m_exportConnection;
     bool m_searchCaseSensitive = false;
     bool m_searchWholeWord = false;
     bool m_searchUseRegex = false;

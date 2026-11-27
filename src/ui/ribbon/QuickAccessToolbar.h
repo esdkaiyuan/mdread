@@ -4,12 +4,15 @@
 #include <QHBoxLayout>
 #include <QToolButton>
 #include <QList>
+#include <QHash>
+
+class QMenu;
 
 namespace mdread {
 
 /**
  * QuickAccessToolbar - Small toolbar above the ribbon with frequent actions.
- * Contains Save, Undo, Redo and optionally user-customized buttons.
+ * Contains New, Open (+ Recent Files menu), Save, Undo and Redo.
  */
 class QuickAccessToolbar : public QWidget
 {
@@ -22,6 +25,7 @@ public:
     void addSeparator();
     QList<QToolButton *> buttons() const { return m_buttons; }
 
+    void refreshRecentMenu();
     void retranslateUi();
 
 signals:
@@ -30,12 +34,17 @@ signals:
     void redoClicked();
     void newFileClicked();
     void openFileClicked();
+    void openRecentFile(const QString &path);
 
 private:
     void setupUi();
+    QToolButton *addNamedAction(const QString &iconName, const QString &tooltip);
+    void refreshIcons();
 
     QHBoxLayout *m_layout;
     QList<QToolButton *> m_buttons;
+    QHash<QToolButton *, QString> m_iconNames;
+    QMenu *m_recentMenu = nullptr;
 
     QToolButton *m_btnNew;
     QToolButton *m_btnOpen;

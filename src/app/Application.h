@@ -24,6 +24,10 @@ public:
     static constexpr const char *ORG_DOMAIN  = "mdread.app";
     static constexpr const char *APP_VERSION = "1.0.0";
 
+signals:
+    /// Emitted for macOS Finder / "Open with" file-open events.
+    void fileOpenRequested(const QString &path);
+
 protected:
     bool event(QEvent *e) override;
 

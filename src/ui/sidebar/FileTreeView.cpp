@@ -14,6 +14,7 @@ FileTreeView::FileTreeView(QWidget *parent)
 
 void FileTreeView::setupUi()
 {
+    setObjectName(QStringLiteral("sidePanel"));
     m_layout = new QVBoxLayout(this);
     m_layout->setContentsMargins(0, 0, 0, 0);
     m_layout->setSpacing(2);
@@ -54,23 +55,7 @@ void FileTreeView::setupUi()
     m_treeView->hideColumn(2);
     m_treeView->hideColumn(3);
 
-    m_treeView->setStyleSheet(R"(
-        QTreeView {
-            border: none;
-            background: #f8f9fa;
-            font-size: 13px;
-        }
-        QTreeView::item {
-            padding: 3px 4px;
-        }
-        QTreeView::item:selected {
-            background: #d0e0f0;
-            color: #333;
-        }
-        QTreeView::item:hover:!selected {
-            background: #e8ecef;
-        }
-    )");
+    m_treeView->setObjectName(QStringLiteral("fileTree"));
 
     m_layout->addWidget(m_treeView, 1);
 

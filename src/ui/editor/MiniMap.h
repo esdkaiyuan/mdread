@@ -1,5 +1,6 @@
 #pragma once
 #include <QPlainTextEdit>
+class QTimer;
 namespace mdread {
 class MarkdownEditor;
 
@@ -13,6 +14,9 @@ public:
     explicit MiniMap(MarkdownEditor *editor, QWidget *parent = nullptr);
     void syncFromEditor();
 
+public slots:
+    void syncViewport();
+
 protected:
     void mousePressEvent(QMouseEvent *event) override;
     void mouseMoveEvent(QMouseEvent *event) override;
@@ -21,6 +25,7 @@ protected:
 private:
     void scrollEditorTo(int y);
     MarkdownEditor *m_editor;
+    QTimer *m_syncTimer = nullptr;
 };
 
 } // namespace mdread

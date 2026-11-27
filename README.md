@@ -4,11 +4,11 @@
 
 ![MDRead Logo](resources/icons/app_icon.png)
 
-**A high-performance, native desktop Markdown editor with Office-like ribbon UI**
+**A native desktop Markdown editor with an Office-style ribbon interface**
 
 [![License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![Qt Version](https://img.shields.io/badge/Qt-6.5+-green.svg)](https://www.qt.io/)
-[![C++ Standard](https://img.shields.io/badge/C++-17-orange.svg)](https://isocpp.org/)
+[![Qt Version](https://img.shields.io/badge/Qt-6.5%2B-green.svg)](https://www.qt.io/)
+[![C++ Standard](https://img.shields.io/badge/C%2B%2B-17-orange.svg)](https://isocpp.org/)
 [![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-lightgrey.svg)]()
 
 [English](#english) | [中文](#中文)
@@ -21,135 +21,75 @@
 
 ### Overview
 
-**MDRead** is a powerful, native desktop application for reading and editing Markdown files. Built with Qt 6 and C++17, it combines the familiarity of Office-style ribbon interface with modern Markdown editing capabilities.
+**MDRead** is a native desktop Markdown editor built with Qt 6 and C++17. It pairs an Office-style ribbon with a Markdown editor, live HTML preview, project navigation and export tools. Markdown is parsed with `cmark-gfm` (CommonMark + GFM extensions: tables, strikethrough, autolinks, task lists).
 
-### ✨ Key Features
+### Key features
 
-- **📝 Full Markdown Support**
-  - CommonMark + GitHub Flavored Markdown (GFM)
-  - Math formulas (LaTeX/KaTeX rendering)
-  - Mermaid diagrams (flowcharts, sequence diagrams, etc.)
-  - Syntax highlighting for 100+ programming languages
+- **Editing** — multi-tab editor, syntax highlighting, line numbers, minimap, auto-completion, find & replace, global search across a folder.
+- **Ribbon UI** — Home / Insert / View / Export / Tools tabs, quick access toolbar with recent files, three-per-column command groups, light/dark Office-style themes.
+- **Live preview** — QWebEngineView rendering with synchronised scrolling, four preview themes (GitHub, Vue, Academic, Night), zoom and print.
+- **Project navigation** — file tree, document outline (headings), status bar with cursor position, word count and encoding.
+- **Export** — PDF, standalone HTML, PNG and DOCX; print with configurable page size, margins and table of contents.
+- **Internationalisation** — English and Simplified Chinese, runtime language switching.
+- **Customisation** — user-defined colour schemes with a live preview, persisted via `QSettings`.
 
-- **🎨 Office-like Ribbon UI**
-  - Familiar ribbon toolbar design (Home, Insert, View, Export, Tools)
-  - Quick Access Toolbar for frequently used commands
-  - Customizable themes and layouts
+### Runtime requirements
 
-- **⚡ High Performance**
-  - Native C++ implementation
-  - Sub-100ms file opening
-  - Smooth editing for documents with 100K+ lines
-  - Efficient memory management
+| Capability | Requirement |
+|---|---|
+| DOCX export | `pandoc` available on `PATH` |
+| Math / Mermaid / code highlighting in preview | Internet access (KaTeX, Mermaid and highlight.js load from a CDN) |
+| All other features | Fully offline |
 
-- **🔄 Live Preview**
-  - Real-time HTML preview with synchronized scrolling
-  - Multiple preview themes
-  - Split-view and full-screen modes
+### Building from source
 
-- **📂 Project Management**
-  - File tree navigation
-  - Multi-tab editing
-  - Document outline (Table of Contents)
-  - Global search and replace
+CMake downloads `cmark-gfm` automatically on the first configure (`FetchContent`), so **vcpkg is not required**. `vcpkg.json` is provided only as an optional offline manifest.
 
-- **💾 Export Capabilities**
-  - PDF export with custom styling
-  - HTML export
-  - DOCX export (via Pandoc integration)
-
-- **🌍 Internationalization**
-  - Full Chinese (简体中文) and English support
-  - Extensible translation architecture
-
-### 🚀 Getting Started
-
-#### Prerequisites
-
-- **Windows**: Windows 10 (1809) or later
-- **macOS**: macOS 12 or later
-- **Linux**: Ubuntu 22.04 or later
-
-#### Installation
-
-**Windows:**
-```bash
-# Download the installer from Releases page
-MDRead-Setup-v1.0.0.exe
-```
-
-**macOS:**
-```bash
-# Download the DMG from Releases page
-MDRead-v1.0.0.dmg
-```
-
-**Linux:**
-```bash
-# Download the AppImage from Releases page
-MDRead-v1.0.0-x86_64.AppImage
-chmod +x MDRead-v1.0.0-x86_64.AppImage
-./MDRead-v1.0.0-x86_64.AppImage
-```
-
-### 🛠️ Building from Source
-
-For detailed build instructions, see [BUILD_GUIDE.md](BUILD_GUIDE.md).
-
-**Quick Build:**
+Required Qt 6.5+ modules: `Core`, `Widgets`, `WebEngineWidgets`, `WebChannel`, `LinguistTools`, `PrintSupport`, `Concurrent`, `Svg`.
 
 ```bash
-# Clone the repository
 git clone https://github.com/esdkaiyuan/mdread.git
 cd mdread
 
-# Install dependencies (using vcpkg)
-vcpkg install
-
-# Build
-mkdir build && cd build
-cmake ..
-cmake --build . --config Release
-
-# Run
-./MDRead  # Linux/macOS
-MDRead.exe  # Windows
+cmake -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_PREFIX_PATH="<path-to-Qt>"
+cmake --build build --config Release --parallel
 ```
 
-### 📖 Documentation
+Platform shortcuts: `build.bat` (Windows, MSVC), `build.sh` (Linux), `BUILD_GUIDE.md` (full instructions). Prebuilt CI artefacts currently cover Windows and macOS; Linux is buildable from source.
 
-- [Architecture Plan](MDRead_Architecture_Plan.md) - Detailed technical architecture
-- [Build Guide](BUILD_GUIDE.md) - Complete build instructions
-- [User Manual](docs/user_manual.md) - User guide (coming soon)
-- [API Documentation](docs/api/index.html) - Developer API reference (coming soon)
+Optional unit tests:
 
-### 🤝 Contributing
+```bash
+cmake -B build -DBUILD_TESTS=ON -DCMAKE_PREFIX_PATH="<path-to-Qt>"
+cmake --build build --config Release
+ctest --test-dir build --output-on-failure
+```
 
-Contributions are welcome! Please feel free to submit a Pull Request.
+To create a distributable package, run `cpack -C Release` from the build directory (NSIS on Windows, DMG on macOS).
 
-1. Fork the repository
-2. Create your feature branch (`git checkout -b feature/AmazingFeature`)
-3. Commit your changes (`git commit -m 'Add some AmazingFeature'`)
-4. Push to the branch (`git push origin feature/AmazingFeature`)
-5. Open a Pull Request
+### Project structure
 
-### 📄 License
+```
+src/app/       Application entry point, main window, persisted settings
+src/ui/        Ribbon, editor, preview, sidebars, dialogs, theme-aware icons
+src/core/      Markdown parser & export, IO, search, i18n, theme engine
+resources/     QSS themes, preview CSS, translations, SVG icon set
+tools/         Generators for the icon set and the paired theme style sheets
+tests/         Qt Test based unit tests (optional)
+installer/     Platform packaging metadata
+```
 
-This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
+### Documentation
 
-### 🙏 Acknowledgments
+- [Architecture Plan](MDRead_Architecture_Plan.md) — technical design
+- [Build Guide](BUILD_GUIDE.md) — detailed build and packaging instructions
+- [User Manual](docs/user_manual.md) — getting started
 
-- [Qt Framework](https://www.qt.io/) - Cross-platform UI framework
-- [cmark-gfm](https://github.com/github/cmark-gfm) - Markdown parser
-- [KaTeX](https://katex.org/) - Math rendering
-- [Mermaid](https://mermaid-js.github.io/) - Diagram rendering
-- [KSyntaxHighlighting](https://api.kde.org/frameworks/syntax-highlighting/html/) - Syntax highlighting
+### Acknowledgements
 
-### 📧 Contact
+[Qt](https://www.qt.io/) · [cmark-gfm](https://github.com/github/cmark-gfm) · [KaTeX](https://katex.org/) · [Mermaid](https://mermaid-js.github.io/) · [highlight.js](https://highlightjs.org/)
 
-- **Author**: esdkaiyuan
-- **GitHub**: [@esdkaiyuan](https://github.com/esdkaiyuan)
-- **Issues**: [GitHub Issues](https://github.com/esdkaiyuan/mdread/issues)
+MIT licensed — see [LICENSE](LICENSE). Author: **esdkaiyuan**.
 
 ---
 
@@ -157,142 +97,72 @@ This project is licensed under the MIT License - see the [LICENSE](LICENSE) file
 
 ### 概述
 
-**MDRead** 是一款功能强大的原生桌面 Markdown 阅读和编辑应用程序。基于 Qt 6 和 C++17 构建，将熟悉的 Office 风格功能区界面与现代 Markdown 编辑功能完美结合。
+**MDRead** 是基于 Qt 6 与 C++17 的原生桌面 Markdown 编辑器，采用 Office 风格功能区界面，集编辑、实时预览、文件导航与导出于一体。Markdown 由 `cmark-gfm` 解析，支持 CommonMark 与 GFM 扩展（表格、删除线、自动链接、任务列表）。
 
-### ✨ 主要特性
+### 主要功能
 
-- **📝 完整 Markdown 支持**
-  - CommonMark + GitHub 风格 Markdown (GFM)
-  - 数学公式渲染（LaTeX/KaTeX）
-  - Mermaid 图表（流程图、时序图等）
-  - 100+ 种编程语言语法高亮
+- **编辑** — 多标签页、语法高亮、行号、缩略图、自动补全、查找替换、目录内全局搜索。
+- **功能区界面** — 主页／插入／视图／导出／工具五个标签页、快速访问工具栏（含最近文件）、三行分列命令组、浅色／深色办公风格主题。
+- **实时预览** — QWebEngineView 渲染、同步滚动、四套预览主题（GitHub、Vue、Academic、Night）、缩放与打印。
+- **文件导航** — 文件树、标题大纲、状态栏（行列、字数、编码）。
+- **导出** — PDF、独立 HTML、PNG、DOCX；支持页面尺寸、页边距与目录配置。
+- **国际化** — 英文与简体中文，运行时切换语言。
+- **个性化** — 自定义配色并实时预览，通过 `QSettings` 持久化。
 
-- **🎨 Office 风格功能区界面**
-  - 熟悉的功能区工具栏设计（主页、插入、视图、导出、工具）
-  - 快速访问工具栏
-  - 可自定义主题和布局
+### 运行依赖
 
-- **⚡ 高性能**
-  - 原生 C++ 实现
-  - 文件打开速度小于 100ms
-  - 流畅编辑 10 万行以上文档
-  - 高效内存管理
+| 功能 | 前置条件 |
+|---|---|
+| DOCX 导出 | `PATH` 中可找到 `pandoc` |
+| 预览中的公式／Mermaid／代码高亮 | 需要联网（KaTeX、Mermaid、highlight.js 从 CDN 加载） |
+| 其余功能 | 完全离线可用 |
 
-- **🔄 实时预览**
-  - 实时 HTML 预览，同步滚动
-  - 多种预览主题
-  - 分屏和全屏模式
+### 从源码构建
 
-- **📂 项目管理**
-  - 文件树导航
-  - 多标签页编辑
-  - 文档大纲（目录）
-  - 全局搜索和替换
+CMake 首次配置时会通过 `FetchContent` 自动下载 `cmark-gfm`，**无需 vcpkg**；`vcpkg.json` 仅作为可选的离线依赖清单保留。
 
-- **💾 导出功能**
-  - 自定义样式 PDF 导出
-  - HTML 导出
-  - DOCX 导出（通过 Pandoc 集成）
-
-- **🌍 国际化**
-  - 完整的简体中文和英文支持
-  - 可扩展的翻译架构
-
-### 🚀 快速开始
-
-#### 系统要求
-
-- **Windows**: Windows 10 (1809) 或更高版本
-- **macOS**: macOS 12 或更高版本
-- **Linux**: Ubuntu 22.04 或更高版本
-
-#### 安装
-
-**Windows:**
-```bash
-# 从 Releases 页面下载安装程序
-MDRead-Setup-v1.0.0.exe
-```
-
-**macOS:**
-```bash
-# 从 Releases 页面下载 DMG
-MDRead-v1.0.0.dmg
-```
-
-**Linux:**
-```bash
-# 从 Releases 页面下载 AppImage
-MDRead-v1.0.0-x86_64.AppImage
-chmod +x MDRead-v1.0.0-x86_64.AppImage
-./MDRead-v1.0.0-x86_64.AppImage
-```
-
-### 🛠️ 从源码构建
-
-详细构建说明请参见 [BUILD_GUIDE.md](BUILD_GUIDE.md)。
-
-**快速构建：**
+需要的 Qt 6.5+ 模块：`Core`、`Widgets`、`WebEngineWidgets`、`WebChannel`、`LinguistTools`、`PrintSupport`、`Concurrent`、`Svg`。
 
 ```bash
-# 克隆仓库
 git clone https://github.com/esdkaiyuan/mdread.git
 cd mdread
 
-# 安装依赖（使用 vcpkg）
-vcpkg install
-
-# 构建
-mkdir build && cd build
-cmake ..
-cmake --build . --config Release
-
-# 运行
-./MDRead  # Linux/macOS
-MDRead.exe  # Windows
+cmake -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_PREFIX_PATH="<Qt 安装路径>"
+cmake --build build --config Release --parallel
 ```
 
-### 📖 文档
+各平台快捷脚本：Windows 用 `build.bat`（MSVC）、Linux 用 `build.sh`，完整说明见 `BUILD_GUIDE.md`。CI 预编译产物目前覆盖 Windows 与 macOS，Linux 可从源码构建。
 
-- [架构计划](MDRead_Architecture_Plan.md) - 详细技术架构
-- [构建指南](BUILD_GUIDE.md) - 完整构建说明
-- [用户手册](docs/user_manual.md) - 用户指南（即将推出）
-- [API 文档](docs/api/index.html) - 开发者 API 参考（即将推出）
+可选单元测试：
 
-### 🤝 贡献
+```bash
+cmake -B build -DBUILD_TESTS=ON -DCMAKE_PREFIX_PATH="<Qt 安装路径>"
+cmake --build build --config Release
+ctest --test-dir build --output-on-failure
+```
 
-欢迎贡献！请随时提交 Pull Request。
+打包：在 build 目录执行 `cpack -C Release`（Windows 生成 NSIS 安装包，macOS 生成 DMG）。
 
-1. Fork 本仓库
-2. 创建特性分支 (`git checkout -b feature/AmazingFeature`)
-3. 提交更改 (`git commit -m 'Add some AmazingFeature'`)
-4. 推送到分支 (`git push origin feature/AmazingFeature`)
-5. 开启 Pull Request
+### 项目结构
 
-### 📄 许可证
+```
+src/app/       入口、主窗口、配置持久化
+src/ui/        功能区、编辑器、预览、侧栏、对话框、主题感知图标
+src/core/      Markdown 解析与导出、IO、搜索、国际化、主题引擎
+resources/     QSS 主题、预览 CSS、翻译文件、SVG 图标集
+tools/         图标集与成对主题样式表的生成脚本
+tests/         基于 Qt Test 的单元测试（可选）
+installer/    各平台打包元数据
+```
 
-本项目采用 MIT 许可证 - 详见 [LICENSE](LICENSE) 文件。
+### 文档
 
-### 🙏 致谢
+- [架构计划](MDRead_Architecture_Plan.md) — 技术设计
+- [构建指南](BUILD_GUIDE.md) — 详细构建与打包说明
+- [使用手册](docs/user_manual.md) — 快速上手
 
-- [Qt 框架](https://www.qt.io/) - 跨平台 UI 框架
-- [cmark-gfm](https://github.com/github/cmark-gfm) - Markdown 解析器
-- [KaTeX](https://katex.org/) - 数学公式渲染
-- [Mermaid](https://mermaid-js.github.io/) - 图表渲染
-- [KSyntaxHighlighting](https://api.kde.org/frameworks/syntax-highlighting/html/) - 语法高亮
+### 致谢
 
-### 📧 联系方式
+[Qt](https://www.qt.io/) · [cmark-gfm](https://github.com/github/cmark-gfm) · [KaTeX](https://katex.org/) · [Mermaid](https://mermaid-js.github.io/) · [highlight.js](https://highlightjs.org/)
 
-- **作者**: esdkaiyuan
-- **GitHub**: [@esdkaiyuan](https://github.com/esdkaiyuan)
-- **问题反馈**: [GitHub Issues](https://github.com/esdkaiyuan/mdread/issues)
-
----
-
-<div align="center">
-
-**Made with ❤️ by esdkaiyuan**
-
-⭐ Star this repository if you find it helpful!
-
-</div>
+采用 MIT 许可证，详见 [LICENSE](LICENSE)。作者：**esdkaiyuan**。

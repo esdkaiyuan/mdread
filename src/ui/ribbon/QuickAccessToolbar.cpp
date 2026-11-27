@@ -1,7 +1,8 @@
 #include "QuickAccessToolbar.h"
+#include "ui/IconProvider.h"
+#include "core/io/RecentFiles.h"
 #include <QFrame>
-#include <QStyle>
-#include <QApplication>
+#include <QMenu>
 
 namespace mdread {
 
@@ -13,20 +14,20 @@ QuickAccessToolbar::QuickAccessToolbar(QWidget *parent)
 
 void QuickAccessToolbar::setupUi()
 {
+    setObjectName(QStringLiteral("quickAccessToolbar"));
+
     m_layout = new QHBoxLayout(this);
-    m_layout->setContentsMargins(8, 2, 8, 2);
+    m_layout->setContentsMargins(10, 3, 10, 3);
     m_layout->setSpacing(2);
 
-    auto style = QApplication::style();
-
-    m_btnNew = addAction(style->standardIcon(QStyle::SP_FileIcon), tr("New"));
-    m_btnOpen = addAction(style->standardIcon(QStyle::SP_DialogOpenButton), tr("Open"));
-    m_btnSave = addAction(style->standardIcon(QStyle::SP_DialogSaveButton), tr("Save"));
+    m_btnNew = addNamedAction(QStringLiteral("new"), tr("New"));
+    m_btnOpen = addNamedAction(QStringLiteral("open"), tr("Open"));
+    m_btnSave = addNamedAction(QStringLiteral("save"), tr("Save"));
 
     addSeparator();
 
-    m_btnUndo = addAction(style->standardIcon(QStyle::SP_ArrowBack), tr("Undo"));
-    m_btnRedo = addAction(style->standardIcon(QStyle::SP_ArrowForward), tr("Redo"));
+    m_btnUndo = addNamedAction(QStringLiteral("undo"), tr("Undo"));
+    m_btnRedo = addNamedAction(QStringLiteral("redo"), tr("Redo"));
 
     m_layout->addStretch(1);
 
@@ -37,17 +38,60 @@ void QuickAccessToolbar::setupUi()
     connect(m_btnUndo, &QToolButton::clicked, this, &QuickAccessToolbar::undoClicked);
     connect(m_btnRedo, &QToolButton::clicked, this, &QuickAccessToolbar::redoClicked);
 
-    setFixedHeight(30);
+    // Open button splits into click + recent-files dropdown
+    m_btnOpen->setPopupMode(QToolButton::MenuButtonPopup);
+    m_recentMenu = new QMenu(this);
+    m_btnOpen->setMenu(m_recentMenu);
+    connect(m_recentMenu, &QMenu::aboutToShow, this, &QuickAccessToolbar::refreshRecentMenu);
+
+    connect(&IconProvider::instance(), &IconProvider::iconsChanged,
+            this, &QuickAccessToolbar::refreshIcons);
+
+    setFixedHeight(32);
+}
+
+void QuickAccessToolbar::refreshRecentMenu()
+{
+    m_recentMenu->clear();
+    const QStringList files = RecentFiles::instance().files();
+    if (files.isEmpty()) {
+        auto *empty = m_recentMenu->addAction(tr("No recent files"));
+        empty->setEnabled(false);
+        return;
+    }
+    for (const QString &f : files) {
+        auto *act = m_recentMenu->addAction(f);
+        connect(act, &QAction::triggered, this, [this, f]() { emit openRecentFile(f); });
+    }
+    m_recentMenu->addSeparator();
+    auto *clear = m_recentMenu->addAction(tr("Clear List"));
+    connect(clear, &QAction::triggered, this, []() { RecentFiles::instance().clear(); });
+}
+
+QToolButton *QuickAccessToolbar::addNamedAction(const QString &iconName,
+                                                const QString &tooltip)
+{
+    auto *btn = addAction(IconProvider::instance().icon(iconName), tooltip);
+    m_iconNames.insert(btn, iconName);
+    return btn;
+}
+
+void QuickAccessToolbar::refreshIcons()
+{
+    for (auto it = m_iconNames.constBegin(); it != m_iconNames.constEnd(); ++it)
+        it.key()->setIcon(IconProvider::instance().icon(it.value()));
 }
 
 QToolButton *QuickAccessToolbar::addAction(const QIcon &icon, const QString &tooltip)
 {
     auto *btn = new QToolButton(this);
+    btn->setObjectName(QStringLiteral("qatButton"));
     btn->setIcon(icon);
     btn->setToolTip(tooltip);
     btn->setAutoRaise(true);
+    btn->setFocusPolicy(Qt::NoFocus);
     btn->setIconSize(QSize(16, 16));
-    btn->setFixedSize(24, 24);
+    btn->setFixedSize(26, 26);
     btn->setCursor(Qt::PointingHandCursor);
     m_layout->addWidget(btn);
     m_buttons.append(btn);
@@ -57,10 +101,12 @@ QToolButton *QuickAccessToolbar::addAction(const QIcon &icon, const QString &too
 void QuickAccessToolbar::addSeparator()
 {
     auto *sep = new QFrame(this);
-    sep->setFrameShape(QFrame::VLine);
-    sep->setFrameShadow(QFrame::Sunken);
+    sep->setObjectName(QStringLiteral("qatSeparator"));
+    // Hairline is drawn entirely by the theme QSS (background colour).
+    sep->setFrameShape(QFrame::NoFrame);
     sep->setFixedWidth(1);
-    sep->setFixedHeight(18);
+    sep->setFixedHeight(16);
+    sep->setContentsMargins(4, 0, 4, 0);
     m_layout->addWidget(sep);
 }
 

@@ -14,7 +14,7 @@ if(NOT CMAKE_BUILD_TYPE)
 endif()
 
 # ─── Qt 6 ────────────────────────────────────────────────────────
-find_package(Qt6 REQUIRED COMPONENTS
+find_package(Qt6 6.5 REQUIRED COMPONENTS
     Core
     Widgets
     WebEngineWidgets
@@ -58,6 +58,10 @@ set(APP_SOURCES
     src/main.cpp
     src/app/Application.h        src/app/Application.cpp
     src/app/AppConfig.h          src/app/AppConfig.cpp
+)
+
+set(UI_COMMON_SOURCES
+    src/ui/IconProvider.h             src/ui/IconProvider.cpp
 )
 
 set(UI_RIBBON_SOURCES
@@ -127,6 +131,7 @@ set(MAINWINDOW_SOURCES
 add_executable(MDRead
     ${APP_SOURCES}
     ${MAINWINDOW_SOURCES}
+    ${UI_COMMON_SOURCES}
     ${UI_RIBBON_SOURCES}
     ${UI_EDITOR_SOURCES}
     ${UI_PREVIEW_SOURCES}
@@ -153,20 +158,34 @@ target_link_libraries(MDRead PRIVATE
     Qt6::Svg
 )
 
-# Link cmark-gfm
+# Link cmark-gfm. Resolved targets/includes are exported so the optional
+# test target can use the same parser without duplicating this logic.
 if(cmark-gfm_FOUND)
-    target_link_libraries(MDRead PRIVATE cmark-gfm::cmark-gfm)
+    set(MDREAD_CMARK_LIBS cmark-gfm::cmark-gfm)
 elseif(CMARK_GFM_FROM_FETCH)
-    target_include_directories(MDRead PRIVATE
+    set(MDREAD_CMARK_LIBS libcmark-gfm_static libcmark-gfm-extensions_static)
+    set(MDREAD_CMARK_INCLUDES
         ${cmark-gfm_SOURCE_DIR}/src
         ${cmark-gfm_SOURCE_DIR}/extensions
         ${cmark-gfm_BINARY_DIR}/src
         ${cmark-gfm_BINARY_DIR}/extensions
     )
-    target_link_libraries(MDRead PRIVATE libcmark-gfm_static libcmark-gfm-extensions_static)
+    target_include_directories(MDRead PRIVATE ${MDREAD_CMARK_INCLUDES})
 else()
-    target_link_libraries(MDRead PRIVATE cmark-gfm)
+    set(MDREAD_CMARK_LIBS cmark-gfm)
 endif()
+target_link_libraries(MDRead PRIVATE ${MDREAD_CMARK_LIBS})
+
+# Compiled .qm files are not embedded in the QRC (QRC is source-tree static).
+# TranslationManager looks in <exe dir>/translations, so deploy them there
+# after every build as well as through `cmake --install`.
+add_custom_command(TARGET MDRead POST_BUILD
+    COMMAND ${CMAKE_COMMAND} -E make_directory "$<TARGET_FILE_DIR:MDRead>/translations"
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different ${QM_FILES}
+            "$<TARGET_FILE_DIR:MDRead>/translations/"
+    COMMENT "Deploying compiled translations next to MDRead"
+    VERBATIM
+)
 
 # ─── Platform-specific ───────────────────────────────────────────
 if(WIN32)
@@ -188,16 +207,22 @@ install(TARGETS MDRead
     RUNTIME DESTINATION bin
     BUNDLE DESTINATION .
 )
-install(FILES ${QM_FILES} DESTINATION translations)
-install(DIRECTORY resources/themes/ DESTINATION themes)
-install(DIRECTORY resources/icons/ DESTINATION icons)
+# Runtime resources must sit next to the executable (bin/), because both
+# ThemeManager and TranslationManager resolve them from applicationDirPath().
+install(FILES ${QM_FILES} DESTINATION bin/translations)
+install(DIRECTORY resources/themes/ DESTINATION bin/themes)
+install(DIRECTORY resources/icons/ DESTINATION bin/icons)
 
-# ─── Tests (optional) ────────────────────────────────────────────
+# ─── Tests (optional, Qt Test based, no GTest dependency) ───────
 option(BUILD_TESTS "Build unit tests" OFF)
 if(BUILD_TESTS)
     enable_testing()
-    find_package(GTest REQUIRED)
-    add_subdirectory(tests)
+    find_package(Qt6 REQUIRED COMPONENTS Test)
+    if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/tests/CMakeLists.txt")
+        add_subdirectory(tests)
+    else()
+        message(WARNING "BUILD_TESTS is ON but tests/CMakeLists.txt is missing - skipping tests.")
+    endif()
 endif()
 
 message(STATUS "")

@@ -6,6 +6,7 @@
 #include <QFuture>
 #include <QTextDocument>
 #include <QRegularExpression>
+#include <atomic>
 
 namespace mdread {
 
@@ -81,6 +82,10 @@ public:
     QFuture<GlobalSearchResult> searchInFilesAsync(const QString &rootDir,
                                                     const SearchOptions &opts);
 
+    /// Cooperative cancellation for a running multi-file search.
+    void requestCancel();
+    bool isCancelRequested() const { return m_cancelRequested.load(); }
+
 signals:
     void searchProgress(int filesProcessed, int totalFiles);
     void matchFound(const MatchResult &match);
@@ -91,6 +96,7 @@ private:
     QVector<MatchResult> searchSingleFile(const QString &filePath,
                                            const QRegularExpression &regex);
     QStringList collectFiles(const QString &rootDir, const QString &fileFilter) const;
+    std::atomic<bool> m_cancelRequested{false};
 };
 
 } // namespace mdread

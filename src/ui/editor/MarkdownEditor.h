@@ -2,6 +2,7 @@
 #include <QPlainTextEdit>
 #include <QString>
 #include <QVector>
+#include <QColor>
 #include <QTextDocument>
 #include <QRegularExpression>
 
@@ -13,11 +14,20 @@ namespace mdread {
 
 class SyntaxHighlighter;
 class LineNumberArea;
+class MiniMap;
+class AutoCompleter;
+
+struct MarkdownFindOptions {
+    bool caseSensitive = false;
+    bool wholeWord = false;
+    bool useRegex = false;
+};
 
 class MarkdownEditor : public QPlainTextEdit
 {
     Q_OBJECT
 public:
+    using FindOptions = MarkdownFindOptions;
     explicit MarkdownEditor(QWidget *parent = nullptr);
     ~MarkdownEditor() override;
 
@@ -49,11 +59,6 @@ public:
     int lineNumberAreaWidth() const;
     void lineNumberAreaPaintEvent(QPaintEvent *event);
 
-    struct FindOptions {
-        bool caseSensitive = false;
-        bool wholeWord = false;
-        bool useRegex = false;
-    };
     int findAndHighlight(const QString &keyword, const FindOptions &opts = {});
     bool findNext(const QString &keyword, const FindOptions &opts = {});
     bool findPrev(const QString &keyword, const FindOptions &opts = {});
@@ -66,6 +71,10 @@ public:
     void setEditorFont(const QFont &font);
     void setDarkMode(bool dark);
     void setShowLineNumbers(bool show);
+    void setShowMiniMap(bool show);
+    void setWordWrapModeEnabled(bool wrap);
+
+    QString detectedEncoding() const;
 
 signals:
     void contentChanged(const QString &markdown);
@@ -90,14 +99,29 @@ private:
     void setupConnections();
     void handleTabKey();
     void handleReturnKey();
+    void maybeShowCompleter();
+    void insertCompletion(const QString &completion);
+    void applyThemeColors();
+    int updateViewportWidth() const;
     int countWords() const;
     QRegularExpression buildSearchRegex(const QString &keyword, const FindOptions &opts) const;
     QTextDocument::FindFlags buildSearchFlags(const FindOptions &opts, bool backward = false) const;
 
     SyntaxHighlighter *m_highlighter;
     LineNumberArea *m_lineNumberArea;
+    MiniMap *m_miniMap = nullptr;
+    AutoCompleter *m_completer = nullptr;
     QString m_filePath;
+    QString m_encoding;
     bool m_showLineNumbers = true;
+    bool m_showMiniMap = false;
+    QColor m_currentLineBg;
+    QColor m_searchBg;
+    QColor m_searchCurrentBg;
+    QColor m_lineNumberBg;
+    QColor m_lineNumberFg;
+    QColor m_lineNumberActiveFg;
+    QColor m_searchFg;
     QTimer *m_contentChangeTimer;
     QVector<int> m_searchPositions;
     QVector<int> m_searchLengths;

@@ -12,12 +12,14 @@ RibbonTab::RibbonTab(const QString &name, QWidget *parent)
 
 void RibbonTab::setupUi()
 {
+    setObjectName(QStringLiteral("ribbonTab"));
+
     m_layout = new QHBoxLayout(this);
-    m_layout->setContentsMargins(4, 2, 4, 2);
-    m_layout->setSpacing(2);
+    m_layout->setContentsMargins(6, 2, 6, 2);
+    m_layout->setSpacing(0);
     m_layout->setAlignment(Qt::AlignLeft);
 
-    // Stretch at the end to push groups to left
+    // Stretch at the end to push groups to the left
     m_layout->addStretch(1);
 }
 
@@ -30,16 +32,17 @@ RibbonGroup *RibbonTab::addGroup(const QString &title)
 
 void RibbonTab::addGroup(RibbonGroup *group)
 {
-    // Insert before the stretch
+    // Insert before the trailing stretch
     int insertPos = m_layout->count() - 1;
     if (insertPos < 0) insertPos = 0;
 
-    // Add separator between groups
+    // Vertical hairline between groups
     if (!m_groups.isEmpty()) {
         auto *sep = new QFrame(this);
-        sep->setFrameShape(QFrame::VLine);
-        sep->setFrameShadow(QFrame::Sunken);
-        sep->setStyleSheet("QFrame { color: #d0d0d0; }");
+        sep->setObjectName(QStringLiteral("ribbonTabSeparator"));
+        sep->setFrameShape(QFrame::NoFrame);
+        sep->setFixedWidth(1);
+        sep->setContentsMargins(4, 8, 4, 8);
         m_layout->insertWidget(insertPos, sep);
         insertPos++;
     }
@@ -50,7 +53,7 @@ void RibbonTab::addGroup(RibbonGroup *group)
 
 void RibbonTab::retranslateUi()
 {
-    // Subclasses or MainWindow will handle specific retranslation
+    // MainWindow re-creates the tab labels; subclasses may override.
 }
 
 } // namespace mdread

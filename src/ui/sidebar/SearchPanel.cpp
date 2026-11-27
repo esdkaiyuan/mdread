@@ -3,9 +3,20 @@
 #include <QHeaderView>
 #include <QHBoxLayout>
 #include <QFutureWatcher>
+#include <QMap>
 #include <QStyle>
 
 namespace mdread {
+
+namespace {
+// Qt only re-evaluates stylesheet attribute selectors after a re-polish.
+void repolish(QWidget *w)
+{
+    if (!w) return;
+    w->style()->unpolish(w);
+    w->style()->polish(w);
+}
+}
 
 SearchPanel::SearchPanel(QWidget *parent) : QWidget(parent)
 {
@@ -15,6 +26,7 @@ SearchPanel::SearchPanel(QWidget *parent) : QWidget(parent)
 
 void SearchPanel::setupUi()
 {
+    setObjectName(QStringLiteral("sidePanel"));
     auto *ml = new QVBoxLayout(this);
     ml->setContentsMargins(0,0,0,0);
     m_tabs = new QTabWidget(this);
@@ -41,7 +53,7 @@ QWidget *SearchPanel::createFileSearchPage()
     m_btnFilePrev->setFixedWidth(65);
     m_btnFileNext->setFixedWidth(65);
     m_fileMatchLabel = new QLabel(p);
-    m_fileMatchLabel->setStyleSheet("color:#666;font-size:11px;");
+    m_fileMatchLabel->setObjectName(QStringLiteral("hintLabel"));
     nav->addWidget(m_btnFilePrev);
     nav->addWidget(m_btnFileNext);
     nav->addWidget(m_fileMatchLabel,1);
@@ -122,7 +134,7 @@ QWidget *SearchPanel::createGlobalSearchPage()
 
     auto *bl = new QHBoxLayout();
     m_btnGlobalSearch = new QPushButton(tr("Search"), p);
-    m_btnGlobalSearch->setStyleSheet("background:#2b579a;color:white;padding:5px 16px;border-radius:3px;font-weight:bold;");
+    m_btnGlobalSearch->setObjectName(QStringLiteral("primaryButton"));
     m_btnGlobalStop = new QPushButton(tr("Stop"), p);
     m_btnGlobalStop->setEnabled(false);
     bl->addWidget(m_btnGlobalSearch);
@@ -137,7 +149,7 @@ QWidget *SearchPanel::createGlobalSearchPage()
     l->addWidget(m_globalProgress);
 
     m_globalStatusLabel = new QLabel(p);
-    m_globalStatusLabel->setStyleSheet("color:#666;font-size:11px;");
+    m_globalStatusLabel->setObjectName(QStringLiteral("hintLabel"));
     l->addWidget(m_globalStatusLabel);
 
     m_globalResultsTree = new QTreeWidget(p);
@@ -151,6 +163,21 @@ QWidget *SearchPanel::createGlobalSearchPage()
     connect(m_globalFindEdit, &QLineEdit::returnPressed, this, &SearchPanel::onGlobalSearchTriggered);
     connect(m_btnGlobalSearch, &QPushButton::clicked, this, &SearchPanel::onGlobalSearchTriggered);
     connect(m_globalResultsTree, &QTreeWidget::itemDoubleClicked, this, &SearchPanel::onGlobalResultDoubleClicked);
+
+    // Wire these once, not per search: re-connecting on every run leaked
+    // connections and made the Stop button a no-op.
+    connect(m_btnGlobalStop, &QPushButton::clicked, this, [this]() {
+        if (!m_globalSearchRunning) return;
+        m_searchEngine->requestCancel();
+        m_globalStatusLabel->setText(tr("Stopping..."));
+        m_btnGlobalStop->setEnabled(false);
+    });
+    connect(m_searchEngine, &SearchEngine::searchProgress, this,
+            [this](int done, int total) {
+        if (!m_globalSearchRunning) return;
+        m_globalProgress->setMaximum(qMax(1, total));
+        m_globalProgress->setValue(done);
+    });
     return p;
 }
 
@@ -164,10 +191,15 @@ void SearchPanel::setMatchInfo(int idx, int total)
 {
     if (total <= 0) {
         if (m_fileFindEdit->text().isEmpty()) m_fileMatchLabel->clear();
-        else { m_fileMatchLabel->setText(tr("No matches")); m_fileMatchLabel->setStyleSheet("color:#c00;font-size:11px;"); }
+        else {
+            m_fileMatchLabel->setText(tr("No matches"));
+            m_fileMatchLabel->setObjectName(QStringLiteral("errorLabel"));
+            repolish(m_fileMatchLabel);
+        }
     } else {
         m_fileMatchLabel->setText(tr("%1 of %2 matches").arg(idx+1).arg(total));
-        m_fileMatchLabel->setStyleSheet("color:#666;font-size:11px;");
+        m_fileMatchLabel->setObjectName(QStringLiteral("hintLabel"));
+        repolish(m_fileMatchLabel);
     }
 }
 
@@ -221,9 +253,6 @@ void SearchPanel::onGlobalSearchTriggered()
             it.value()->setText(0, QString("%1  (%2)").arg(it.value()->text(0)).arg(it.value()->childCount()));
         m_globalStatusLabel->setText(tr("%1 matches in %2 files (%3 files searched, %4 ms)")
             .arg(r.totalMatches).arg(r.filesMatched).arg(r.filesSearched).arg(r.durationMs));
-    });
-    connect(m_searchEngine, &SearchEngine::searchProgress, this, [this](int d, int t){
-        m_globalProgress->setMaximum(t); m_globalProgress->setValue(d);
     });
     w->setFuture(future);
 }

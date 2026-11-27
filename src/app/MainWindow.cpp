@@ -21,25 +21,39 @@
 #include "ui/dialogs/AboutDialog.h"
 #include "ui/dialogs/ThemeCustomizeDialog.h"
 #include "core/markdown/MarkdownParser.h"
+#include "core/markdown/ExportEngine.h"
 #include "core/search/SearchEngine.h"
 #include "core/i18n/TranslationManager.h"
 #include "core/theme/ThemeManager.h"
 #include "core/io/RecentFiles.h"
+#include "ui/preview/PreviewTheme.h"
+#include "ui/IconProvider.h"
+#include <QColor>
 #include <QFileDialog>
 #include <QShortcut>
 #include <QEvent>
 #include <QCloseEvent>
 #include <QApplication>
+#include <QCoreApplication>
 #include <QStyle>
 #include <QFileInfo>
 #include <QTextBlock>
+#include <QDialog>
+#include <QDialogButtonBox>
+#include <QVBoxLayout>
+#include <QLabel>
+#include <QTextDocument>
+#include <QUrl>
 
 namespace mdread {
 
 MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
 {
-    m_parser=new MarkdownParser(this); m_searchEngine=new SearchEngine(this); m_syncScroll=nullptr;
-    setupUi(); setupShortcuts(); connectSignals();
+    m_parser=new MarkdownParser(this);
+    m_searchEngine=new SearchEngine(this);
+    m_exportEngine=new ExportEngine(this);
+    m_syncScroll=nullptr;
+    setupUi(); setupShortcuts(); connectSignals(); applyThemeIcons();
     auto &cfg=AppConfig::instance();
     if(!cfg.windowGeometry().isEmpty()) restoreGeometry(cfg.windowGeometry()); else resize(1280,800);
     if(!cfg.windowState().isEmpty()) restoreState(cfg.windowState());
@@ -63,21 +77,22 @@ void MainWindow::setupRibbon()
 
 void MainWindow::setupHomeTab()
 {
-    auto *t=m_ribbon->addTab(tr("Home")); auto sty=QApplication::style();
+    auto *t=m_ribbon->addTab(tr("Home"));
+
     auto *cg=t->addGroup(tr("Clipboard"));
-    auto *bX=new RibbonButton(sty->standardIcon(QStyle::SP_CommandLink),tr("Cut"),RibbonButton::ButtonSize::Small,t);
-    auto *bC=new RibbonButton(sty->standardIcon(QStyle::SP_FileDialogInfoView),tr("Copy"),RibbonButton::ButtonSize::Small,t);
-    auto *bV=new RibbonButton(sty->standardIcon(QStyle::SP_FileDialogContentsView),tr("Paste"),RibbonButton::ButtonSize::Small,t);
+    auto *bX=new RibbonButton(QStringLiteral("cut"),tr("Cut"),RibbonButton::ButtonSize::Small,t);
+    auto *bC=new RibbonButton(QStringLiteral("copy"),tr("Copy"),RibbonButton::ButtonSize::Small,t);
+    auto *bV=new RibbonButton(QStringLiteral("paste"),tr("Paste"),RibbonButton::ButtonSize::Small,t);
     cg->addButton(bX);cg->addButton(bC);cg->addButton(bV);
     connect(bX,&QToolButton::clicked,this,[this](){if(auto *e=m_editorTabs->currentEditor())e->cut();});
     connect(bC,&QToolButton::clicked,this,[this](){if(auto *e=m_editorTabs->currentEditor())e->copy();});
     connect(bV,&QToolButton::clicked,this,[this](){if(auto *e=m_editorTabs->currentEditor())e->paste();});
 
     auto *fg=t->addGroup(tr("Formatting"));
-    auto *bB=new RibbonButton(QIcon(),tr("Bold"),RibbonButton::ButtonSize::Small,t);
-    auto *bI=new RibbonButton(QIcon(),tr("Italic"),RibbonButton::ButtonSize::Small,t);
-    auto *bS=new RibbonButton(QIcon(),tr("Strike"),RibbonButton::ButtonSize::Small,t);
-    auto *bCd=new RibbonButton(QIcon(),tr("Code"),RibbonButton::ButtonSize::Small,t);
+    auto *bB=new RibbonButton(QStringLiteral("bold"),tr("Bold"),RibbonButton::ButtonSize::Small,t);
+    auto *bI=new RibbonButton(QStringLiteral("italic"),tr("Italic"),RibbonButton::ButtonSize::Small,t);
+    auto *bS=new RibbonButton(QStringLiteral("strikethrough"),tr("Strike"),RibbonButton::ButtonSize::Small,t);
+    auto *bCd=new RibbonButton(QStringLiteral("code"),tr("Code"),RibbonButton::ButtonSize::Small,t);
     fg->addButton(bB);fg->addButton(bI);fg->addButton(bS);fg->addButton(bCd);
     connect(bB,&QToolButton::clicked,this,[this](){if(auto *e=m_editorTabs->currentEditor())e->toggleBold();});
     connect(bI,&QToolButton::clicked,this,[this](){if(auto *e=m_editorTabs->currentEditor())e->toggleItalic();});
@@ -85,14 +100,14 @@ void MainWindow::setupHomeTab()
     connect(bCd,&QToolButton::clicked,this,[this](){if(auto *e=m_editorTabs->currentEditor())e->toggleInlineCode();});
 
     auto *hg=t->addGroup(tr("Headings"));
-    for(int i=1;i<=4;++i){auto *b=new RibbonButton(QIcon(),QString("H%1").arg(i),RibbonButton::ButtonSize::Small,t);hg->addButton(b);
+    for(int i=1;i<=4;++i){auto *b=new RibbonButton(QStringLiteral("heading"),QString("H%1").arg(i),RibbonButton::ButtonSize::Small,t);hg->addButton(b);
         connect(b,&QToolButton::clicked,this,[this,i](){if(auto *e=m_editorTabs->currentEditor())e->insertHeading(i);});}
 
     auto *lg=t->addGroup(tr("Lists"));
-    auto *bBl=new RibbonButton(QIcon(),tr("Bullet"),RibbonButton::ButtonSize::Small,t);
-    auto *bNm=new RibbonButton(QIcon(),tr("Number"),RibbonButton::ButtonSize::Small,t);
-    auto *bTk=new RibbonButton(QIcon(),tr("Task"),RibbonButton::ButtonSize::Small,t);
-    auto *bQt=new RibbonButton(QIcon(),tr("Quote"),RibbonButton::ButtonSize::Small,t);
+    auto *bBl=new RibbonButton(QStringLiteral("bullet-list"),tr("Bullet"),RibbonButton::ButtonSize::Small,t);
+    auto *bNm=new RibbonButton(QStringLiteral("numbered-list"),tr("Number"),RibbonButton::ButtonSize::Small,t);
+    auto *bTk=new RibbonButton(QStringLiteral("task-list"),tr("Task"),RibbonButton::ButtonSize::Small,t);
+    auto *bQt=new RibbonButton(QStringLiteral("quote"),tr("Quote"),RibbonButton::ButtonSize::Small,t);
     lg->addButton(bBl);lg->addButton(bNm);lg->addButton(bTk);lg->addButton(bQt);
     connect(bBl,&QToolButton::clicked,this,[this](){if(auto *e=m_editorTabs->currentEditor())e->toggleBulletList();});
     connect(bNm,&QToolButton::clicked,this,[this](){if(auto *e=m_editorTabs->currentEditor())e->toggleNumberedList();});
@@ -104,18 +119,18 @@ void MainWindow::setupInsertTab()
 {
     auto *t=m_ribbon->addTab(tr("Insert"));
     auto *eg=t->addGroup(tr("Elements"));
-    auto *bL=new RibbonButton(QIcon(),tr("Link"),RibbonButton::ButtonSize::Small,t);
-    auto *bI=new RibbonButton(QIcon(),tr("Image"),RibbonButton::ButtonSize::Small,t);
-    auto *bT=new RibbonButton(QIcon(),tr("Table"),RibbonButton::ButtonSize::Small,t);
-    auto *bH=new RibbonButton(QIcon(),tr("Line"),RibbonButton::ButtonSize::Small,t);
+    auto *bL=new RibbonButton(QStringLiteral("link"),tr("Link"),RibbonButton::ButtonSize::Small,t);
+    auto *bI=new RibbonButton(QStringLiteral("image"),tr("Image"),RibbonButton::ButtonSize::Small,t);
+    auto *bT=new RibbonButton(QStringLiteral("table"),tr("Table"),RibbonButton::ButtonSize::Small,t);
+    auto *bH=new RibbonButton(QStringLiteral("horizontal-rule"),tr("Line"),RibbonButton::ButtonSize::Small,t);
     eg->addButton(bL);eg->addButton(bI);eg->addButton(bT);eg->addButton(bH);
     connect(bL,&QToolButton::clicked,this,[this](){if(auto *e=m_editorTabs->currentEditor())e->insertLink();});
     connect(bI,&QToolButton::clicked,this,[this](){ImageDialog d(this);if(d.exec()==QDialog::Accepted)if(auto *e=m_editorTabs->currentEditor())e->insertImage(d.imagePath(),d.altText());});
     connect(bT,&QToolButton::clicked,this,[this](){TableDialog d(this);if(d.exec()==QDialog::Accepted)if(auto *e=m_editorTabs->currentEditor())e->insertTable(d.rows(),d.cols());});
     connect(bH,&QToolButton::clicked,this,[this](){if(auto *e=m_editorTabs->currentEditor())e->insertHorizontalRule();});
     auto *cg=t->addGroup(tr("Code"));
-    auto *bCB=new RibbonButton(QIcon(),tr("Code Block"),RibbonButton::ButtonSize::Small,t);
-    auto *bM=new RibbonButton(QIcon(),tr("Math"),RibbonButton::ButtonSize::Small,t);
+    auto *bCB=new RibbonButton(QStringLiteral("code-block"),tr("Code Block"),RibbonButton::ButtonSize::Small,t);
+    auto *bM=new RibbonButton(QStringLiteral("math"),tr("Math"),RibbonButton::ButtonSize::Small,t);
     cg->addButton(bCB);cg->addButton(bM);
     connect(bCB,&QToolButton::clicked,this,[this](){if(auto *e=m_editorTabs->currentEditor())e->insertCodeBlock();});
     connect(bM,&QToolButton::clicked,this,[this](){if(auto *e=m_editorTabs->currentEditor())e->insertMathBlock();});
@@ -125,29 +140,31 @@ void MainWindow::setupViewTab()
 {
     auto *t=m_ribbon->addTab(tr("View"));
     auto *lg=t->addGroup(tr("Layout"));
-    auto *bE=new RibbonButton(QIcon(),tr("Editor"),RibbonButton::ButtonSize::Small,t);
-    auto *bP=new RibbonButton(QIcon(),tr("Preview"),RibbonButton::ButtonSize::Small,t);
-    auto *bS=new RibbonButton(QIcon(),tr("Split"),RibbonButton::ButtonSize::Small,t);
-    lg->addButton(bE);lg->addButton(bP);lg->addButton(bS);
+    auto *bE=new RibbonButton(QStringLiteral("editor"),tr("Editor"),RibbonButton::ButtonSize::Small,t);
+    auto *bP=new RibbonButton(QStringLiteral("preview"),tr("Preview"),RibbonButton::ButtonSize::Small,t);
+    auto *bS=new RibbonButton(QStringLiteral("split-horizontal"),tr("Split H"),RibbonButton::ButtonSize::Small,t);
+    auto *bSV=new RibbonButton(QStringLiteral("split-vertical"),tr("Split V"),RibbonButton::ButtonSize::Small,t);
+    lg->addButton(bE);lg->addButton(bP);lg->addButton(bS);lg->addButton(bSV);
     connect(bE,&QToolButton::clicked,this,[this](){setViewMode(0);});
     connect(bP,&QToolButton::clicked,this,[this](){setViewMode(1);});
     connect(bS,&QToolButton::clicked,this,[this](){setViewMode(2);});
+    connect(bSV,&QToolButton::clicked,this,[this](){setViewMode(3);});
     auto *pg=t->addGroup(tr("Panels"));
-    auto *bF=new RibbonButton(QIcon(),tr("Files"),RibbonButton::ButtonSize::Small,t);
-    auto *bO=new RibbonButton(QIcon(),tr("Outline"),RibbonButton::ButtonSize::Small,t);
+    auto *bF=new RibbonButton(QStringLiteral("folder"),tr("Files"),RibbonButton::ButtonSize::Small,t);
+    auto *bO=new RibbonButton(QStringLiteral("outline"),tr("Outline"),RibbonButton::ButtonSize::Small,t);
     pg->addButton(bF);pg->addButton(bO);
     connect(bF,&QToolButton::clicked,this,&MainWindow::toggleFileTree);
     connect(bO,&QToolButton::clicked,this,&MainWindow::toggleOutline);
     auto *sg=t->addGroup(tr("Search"));
-    auto *bSr=new RibbonButton(QIcon(),tr("Find"),RibbonButton::ButtonSize::Small,t);
-    auto *bGS=new RibbonButton(QIcon(),tr("Find All"),RibbonButton::ButtonSize::Small,t);
+    auto *bSr=new RibbonButton(QStringLiteral("find"),tr("Find"),RibbonButton::ButtonSize::Small,t);
+    auto *bGS=new RibbonButton(QStringLiteral("find-all"),tr("Find All"),RibbonButton::ButtonSize::Small,t);
     sg->addButton(bSr);sg->addButton(bGS);
     connect(bSr,&QToolButton::clicked,this,&MainWindow::toggleSearch);
     connect(bGS,&QToolButton::clicked,this,&MainWindow::toggleGlobalSearch);
     auto *zg=t->addGroup(tr("Zoom"));
-    auto *bZI=new RibbonButton(QIcon(),tr("Zoom +"),RibbonButton::ButtonSize::Small,t);
-    auto *bZO=new RibbonButton(QIcon(),tr("Zoom -"),RibbonButton::ButtonSize::Small,t);
-    auto *bZR=new RibbonButton(QIcon(),tr("Reset"),RibbonButton::ButtonSize::Small,t);
+    auto *bZI=new RibbonButton(QStringLiteral("zoom-in"),tr("Zoom +"),RibbonButton::ButtonSize::Small,t);
+    auto *bZO=new RibbonButton(QStringLiteral("zoom-out"),tr("Zoom -"),RibbonButton::ButtonSize::Small,t);
+    auto *bZR=new RibbonButton(QStringLiteral("zoom-reset"),tr("Reset"),RibbonButton::ButtonSize::Small,t);
     zg->addButton(bZI);zg->addButton(bZO);zg->addButton(bZR);
     connect(bZI,&QToolButton::clicked,this,[this](){m_preview->zoomIn();});
     connect(bZO,&QToolButton::clicked,this,[this](){m_preview->zoomOut();});
@@ -158,24 +175,30 @@ void MainWindow::setupExportTab()
 {
     auto *t=m_ribbon->addTab(tr("Export"));
     auto *g=t->addGroup(tr("Export As"));
-    auto *b=new RibbonButton(QIcon(),tr("Export..."),RibbonButton::ButtonSize::Large,t);
+    auto *b=new RibbonButton(QStringLiteral("export"),tr("Export..."),RibbonButton::ButtonSize::Large,t);
     g->addButton(b); connect(b,&QToolButton::clicked,this,&MainWindow::showExportDialog);
+    auto *pg=t->addGroup(tr("Print"));
+    auto *bp=new RibbonButton(QStringLiteral("print"),tr("Print"),RibbonButton::ButtonSize::Large,t);
+    pg->addButton(bp); connect(bp,&QToolButton::clicked,this,&MainWindow::printDocument);
 }
 
 void MainWindow::setupToolsTab()
 {
     auto *t=m_ribbon->addTab(tr("Tools"));
     auto *lg=t->addGroup(tr("Language"));
-    auto *bL=new RibbonButton(QIcon(),tr("Language"),RibbonButton::ButtonSize::Large,t);
+    auto *bL=new RibbonButton(QStringLiteral("language"),tr("Language"),RibbonButton::ButtonSize::Large,t);
     lg->addButton(bL); connect(bL,&QToolButton::clicked,this,&MainWindow::showLanguageDialog);
     auto *sg=t->addGroup(tr("Settings"));
-    auto *bS=new RibbonButton(QIcon(),tr("Preferences"),RibbonButton::ButtonSize::Large,t);
+    auto *bS=new RibbonButton(QStringLiteral("settings"),tr("Preferences"),RibbonButton::ButtonSize::Large,t);
     sg->addButton(bS); connect(bS,&QToolButton::clicked,this,&MainWindow::showSettingsDialog);
     auto *tg=t->addGroup(tr("Theme"));
-    auto *bT=new RibbonButton(QIcon(),tr("Customize\nColors"),RibbonButton::ButtonSize::Large,t);
+    auto *bT=new RibbonButton(QStringLiteral("palette"),tr("Colors"),RibbonButton::ButtonSize::Large,t);
     tg->addButton(bT); connect(bT,&QToolButton::clicked,this,&MainWindow::showThemeCustomizeDialog);
+    auto *dg=t->addGroup(tr("Document"));
+    auto *bW=new RibbonButton(QStringLiteral("word-count"),tr("Statistics"),RibbonButton::ButtonSize::Large,t);
+    dg->addButton(bW); connect(bW,&QToolButton::clicked,this,&MainWindow::showWordCountDialog);
     auto *hg=t->addGroup(tr("Help"));
-    auto *bA=new RibbonButton(QIcon(),tr("About"),RibbonButton::ButtonSize::Small,t);
+    auto *bA=new RibbonButton(QStringLiteral("about"),tr("About"),RibbonButton::ButtonSize::Large,t);
     hg->addButton(bA); connect(bA,&QToolButton::clicked,this,&MainWindow::showAboutDialog);
 }
 
@@ -184,6 +207,8 @@ void MainWindow::setupCentralArea()
     m_fileTree=new FileTreeView(this); m_fileTree->setMinimumWidth(180); m_fileTree->setMaximumWidth(320);
     m_editorTabs=new EditorTabWidget(this);
     m_preview=new PreviewPanel(this);
+    m_preview->setPreviewTheme(AppConfig::instance().previewTheme());
+    m_preview->setDarkMode(ThemeManager::instance().isDark());
     m_outline=new OutlineView(this); m_outline->setMinimumWidth(160); m_outline->setMaximumWidth(280);
     m_searchPanel=new SearchPanel(this); m_searchPanel->setVisible(false);
     m_searchPanel->setMinimumWidth(260); m_searchPanel->setMaximumWidth(400);
@@ -229,6 +254,9 @@ void MainWindow::setupShortcuts()
         if(m_searchPanel->isVisible()){m_searchPanel->setVisible(false);onSearchCleared();if(auto *e=m_editorTabs->currentEditor())e->setFocus();}
     });
     for(int i=1;i<=6;++i) new QShortcut(QKeySequence(QString("Ctrl+%1").arg(i)),this,[this,i](){if(auto *e=m_editorTabs->currentEditor())e->insertHeading(i);});
+    new QShortcut(QKeySequence("Ctrl+P"),this,[this](){printDocument();});
+    new QShortcut(QKeySequence("Ctrl+Shift+X"),this,[this](){showExportDialog();});
+    new QShortcut(QKeySequence("F11"),this,[this](){isFullScreen()?showNormal():showFullScreen();});
 }
 
 void MainWindow::connectSignals()
@@ -238,18 +266,29 @@ void MainWindow::connectSignals()
         if(!ed) return;
         connect(ed,&MarkdownEditor::cursorPositionInfo,this,&MainWindow::onCursorPositionChanged,Qt::UniqueConnection);
         connect(ed,&MarkdownEditor::wordCountChanged,this,&MainWindow::onWordCountChanged,Qt::UniqueConnection);
+        m_statusBar->setEncoding(ed->detectedEncoding());
         onEditorContentChanged(ed->toPlainText());
         if(m_syncScroll) delete m_syncScroll;
         m_syncScroll=new SyncScroll(ed,m_preview,this);
     });
     connect(m_fileTree,&FileTreeView::fileActivated,this,&MainWindow::openFile);
-    connect(m_outline,&OutlineView::headingClicked,this,[this](int ln,const QString&){
-        if(auto *e=m_editorTabs->currentEditor()){QTextCursor c(e->document()->findBlockByLineNumber(ln-1));e->setTextCursor(c);e->centerCursor();e->setFocus();}
+    connect(m_outline,&OutlineView::headingClicked,this,[this](int ln,const QString &anchorId){
+        if(auto *e=m_editorTabs->currentEditor()){
+            QTextBlock blk=e->document()->findBlockByLineNumber(ln-1);
+            if(blk.isValid()){QTextCursor c(blk);e->setTextCursor(c);e->centerCursor();e->setFocus();}
+        }
+        // Bring the preview to the same heading (architecture plan: outline navigation)
+        if(!anchorId.isEmpty()) m_preview->scrollToHeading(anchorId);
     });
     connect(&TranslationManager::instance(),&TranslationManager::languageChanged,this,[this](const QString&){retranslateUi();});
     connect(&ThemeManager::instance(),&ThemeManager::themeChanged,this,[this](ThemeManager::Theme){
+        applyThemeIcons();
         bool dk=ThemeManager::instance().isDark();
         for(int i=0;i<m_editorTabs->count();++i) if(auto *e=m_editorTabs->editorAt(i)) e->setDarkMode(dk);
+        m_preview->setDarkMode(dk);
+    });
+    connect(m_preview,&PreviewPanel::themeSelected,this,[](const QString &themeId){
+        AppConfig::instance().setPreviewTheme(themeId);
     });
     connect(m_searchPanel,&SearchPanel::findRequested,this,&MainWindow::onSearchRequested);
     connect(m_searchPanel,&SearchPanel::findNextRequested,this,&MainWindow::onFindNext);
@@ -259,6 +298,7 @@ void MainWindow::connectSignals()
     connect(m_searchPanel,&SearchPanel::searchCleared,this,&MainWindow::onSearchCleared);
     connect(m_searchPanel,&SearchPanel::globalResultActivated,this,&MainWindow::onGlobalResultActivated);
     connect(m_fileTree,&FileTreeView::rootPathChanged,m_searchPanel,&SearchPanel::setSearchRootDir);
+    connect(m_ribbon->quickAccessToolbar(),&QuickAccessToolbar::openRecentFile,this,&MainWindow::openFile);
 }
 
 void MainWindow::newFile(){m_editorTabs->newTab();}
@@ -273,7 +313,12 @@ void MainWindow::openFileDialog()
 void MainWindow::openFile(const QString &path)
 {
     auto *ed=m_editorTabs->openFile(path);
-    if(ed){AppConfig::instance().setLastOpenDir(QFileInfo(path).absolutePath());RecentFiles::instance().addFile(path);setWindowTitle(QString("MDRead - %1").arg(QFileInfo(path).fileName()));}
+    if(ed){
+        AppConfig::instance().setLastOpenDir(QFileInfo(path).absolutePath());
+        RecentFiles::instance().addFile(path);
+        setWindowTitle(QString("MDRead - %1").arg(QFileInfo(path).fileName()));
+        m_statusBar->setEncoding(ed->detectedEncoding());
+    }
 }
 
 void MainWindow::saveFile(){m_editorTabs->saveCurrentFile();}
@@ -285,7 +330,11 @@ void MainWindow::saveFileAs()
 
 void MainWindow::onEditorContentChanged(const QString &md)
 {
-    auto r=m_parser->parse(md); m_preview->updatePreview(r.html);
+    auto r=m_parser->parse(md);
+    // Relative images resolve against the current document's folder
+    if(auto *ed=m_editorTabs->currentEditor(); ed && !ed->filePath().isEmpty())
+        m_preview->setBaseUrl(QUrl::fromLocalFile(QFileInfo(ed->filePath()).absolutePath()+"/"));
+    m_preview->updatePreview(r.html);
     QVector<OutlineView::HeadingInfo> oh;
     for(const auto &h:r.headings) oh.append({h.level,h.text,h.lineNumber,h.anchorId});
     m_outline->updateOutline(oh);
@@ -298,6 +347,15 @@ void MainWindow::toggleOutline(){m_outline->setVisible(!m_outline->isVisible());
 
 void MainWindow::setViewMode(int m)
 {
+    if(m==3){
+        m_editorTabs->setVisible(true);m_preview->setVisible(true);
+        m_centerSplitter->setOrientation(Qt::Vertical);
+        m_centerSplitter->setSizes({500,500});
+        m_statusBar->setViewMode(tr("Split Vertical"));
+        return;
+    }
+    if(m_centerSplitter->orientation()!=Qt::Horizontal)
+        m_centerSplitter->setOrientation(Qt::Horizontal);
     switch(m){
     case 0:m_editorTabs->setVisible(true);m_preview->setVisible(false);m_statusBar->setViewMode(tr("Editor"));break;
     case 1:m_editorTabs->setVisible(false);m_preview->setVisible(true);m_statusBar->setViewMode(tr("Preview"));break;
@@ -305,8 +363,112 @@ void MainWindow::setViewMode(int m)
     }
 }
 
-void MainWindow::showExportDialog(){ExportDialog d(this);d.exec();}
-void MainWindow::showSettingsDialog(){SettingsDialog d(this);d.exec();}
+void MainWindow::showExportDialog()
+{
+    auto *ed=m_editorTabs->currentEditor();
+    if(!ed){m_statusBar->showMessage(tr("No document to export"),3000);return;}
+    ExportDialog d(this);
+    if(d.exec()!=QDialog::Accepted) return;
+    runExport(d.format(),d.outputPath(),d.pageSize(),d.themeId(),d.includeToc(),d.marginMm());
+}
+
+void MainWindow::runExport(const QString &format,const QString &outputPath,
+                           const QString &pageSize,const QString &themeId,
+                           bool includeToc,int marginMm)
+{
+    auto *ed=m_editorTabs->currentEditor();
+    if(!ed){m_statusBar->showMessage(tr("No document to export"),3000);return;}
+
+    auto pr=m_parser->parse(ed->toPlainText());
+
+    ExportEngine::ExportOptions o;
+    o.outputPath=outputPath;
+    o.themeCss=PreviewTheme::instance().themeCSS(themeId);
+    o.includeToc=includeToc;
+    o.darkMode=ThemeManager::instance().isDark();
+    o.pageSize=pageSize;
+    o.marginMm=marginMm;
+
+    if(format==QLatin1String("pdf"))  o.format=ExportEngine::Format::PDF;
+    else if(format==QLatin1String("html")) o.format=ExportEngine::Format::HTML;
+    else if(format==QLatin1String("docx")) o.format=ExportEngine::Format::DOCX;
+    else o.format=ExportEngine::Format::PNG;
+
+    m_statusBar->showMessage(tr("Exporting..."),0);
+    // One-shot connection tracked explicitly: Qt::UniqueConnection is not
+    // reliable when the receiver is a lambda.
+    if (m_exportConnection) disconnect(m_exportConnection);
+    m_exportConnection = connect(m_exportEngine,&ExportEngine::exportFinished,this,
+            [this](bool ok,const QString &msg){
+        if (m_exportConnection) disconnect(m_exportConnection);
+        m_statusBar->showMessage(
+            ok?tr("Exported to %1").arg(msg):tr("Export failed: %1").arg(msg),5000);
+    });
+    m_exportEngine->exportDocument(pr.html,o);
+}
+
+void MainWindow::printDocument()
+{
+    if(!m_preview->isVisible()) setViewMode(2);
+    m_preview->print();
+}
+
+void MainWindow::showWordCountDialog()
+{
+    auto *ed=m_editorTabs->currentEditor();
+    if(!ed) return;
+    QString text=ed->toPlainText();
+
+    int words=0; bool inWord=false;
+    for(const QChar &ch:text){if(ch.isLetterOrNumber()){if(!inWord){++words;inWord=true;}}else inWord=false;}
+
+    int lines=text.count('\n')+1;
+    int paragraphs=0;
+    const auto blocks=text.split('\n');
+    for(const QString &b:blocks) if(!b.trimmed().isEmpty()) ++paragraphs;
+
+    int readingSec=qRound(words/200.0*60.0);
+    QString readingTime;
+    if(readingSec<60) readingTime=tr("%1 sec").arg(readingSec);
+    else if(readingSec<3600) readingTime=tr("%1 min").arg(readingSec/60);
+    else readingTime=tr("%1 hr %2 min").arg(readingSec/3600).arg((readingSec%3600)/60);
+
+    QDialog d(this);
+    d.setWindowTitle(tr("Document Statistics"));
+    auto *l=new QVBoxLayout(&d);
+    auto row=[&](const QString &k,const QString &v){
+        return QString("<tr><td><b>%1</b></td><td>%2</td></tr>").arg(k,v);
+    };
+    auto *lbl=new QLabel(&d);
+    lbl->setText(QLatin1String("<table width='100%'>")+row(tr("Words"),QString::number(words))
+        +row(tr("Characters"),QString::number(text.length()))
+        +row(tr("Lines"),QString::number(lines))
+        +row(tr("Paragraphs"),QString::number(paragraphs))
+        +row(tr("Reading Time"),readingTime)
+        +QLatin1String("</table>"));
+    l->addWidget(lbl);
+    auto *btns=new QDialogButtonBox(QDialogButtonBox::Ok,&d);
+    connect(btns,&QDialogButtonBox::accepted,&d,&QDialog::accept);
+    l->addWidget(btns);
+    d.setMinimumWidth(320);
+    d.exec();
+}
+void MainWindow::showSettingsDialog()
+{
+    SettingsDialog d(this);
+    if(d.exec()==QDialog::Accepted){
+        // Propagate editor settings live to all open tabs
+        auto &cfg=AppConfig::instance();
+        for(int i=0;i<m_editorTabs->count();++i){
+            if(auto *e=m_editorTabs->editorAt(i)){
+                e->setEditorFont(cfg.editorFont());
+                e->setShowLineNumbers(cfg.showLineNumbers());
+                e->setShowMiniMap(cfg.showMiniMap());
+                e->setWordWrapModeEnabled(cfg.wordWrap());
+            }
+        }
+    }
+}
 void MainWindow::showLanguageDialog(){LanguageDialog d(this);if(d.exec()==QDialog::Accepted&&!d.selectedLocale().isEmpty())TranslationManager::instance().switchLanguage(d.selectedLocale());}
 void MainWindow::showAboutDialog(){AboutDialog d(this);d.exec();}
 void MainWindow::showThemeCustomizeDialog(){ThemeCustomizeDialog d(this);d.exec();}
@@ -370,6 +532,15 @@ void MainWindow::onGlobalResultActivated(const QString &fp,int ln,int col)
     ed->setTextCursor(c);ed->centerCursor();ed->setFocus();
 }
 
+void MainWindow::applyThemeIcons()
+{
+    const bool dark = ThemeManager::instance().isDark();
+    IconProvider::instance().setPalette(
+        dark ? QColor("#d8d8d8") : QColor("#3b3a39"),
+        dark ? QColor("#6fb2f2") : QColor("#2b579a"),
+        dark);
+}
+
 void MainWindow::changeEvent(QEvent *e){if(e->type()==QEvent::LanguageChange) retranslateUi();QMainWindow::changeEvent(e);}
 
 void MainWindow::retranslateUi()
@@ -379,6 +550,25 @@ void MainWindow::retranslateUi()
     m_statusBar->setLanguage(TranslationManager::instance().currentLanguageInfo().nativeName);
     auto *tw=m_ribbon->tabWidget();
     if(tw->count()>=5){tw->setTabText(0,tr("Home"));tw->setTabText(1,tr("Insert"));tw->setTabText(2,tr("View"));tw->setTabText(3,tr("Export"));tw->setTabText(4,tr("Tools"));}
+
+    // Command labels and group captions were created with tr() once. Re-run
+    // translation from their stored source strings instead of rebuilding UI.
+    const auto retr = [](const QString &src) -> QString {
+        if (src.isEmpty()) return src;
+        const QByteArray utf8 = src.toUtf8();
+        return QCoreApplication::translate("mdread::MainWindow", utf8.constData());
+    };
+    const auto buttons = findChildren<RibbonButton *>();
+    for (auto *b : buttons) {
+        const QString src = b->property("trSource").toString();
+        if (src.isEmpty()) continue;
+        const QString text = retr(src);
+        b->setText(text);
+        b->setToolTip(text);
+    }
+    const auto groups = findChildren<RibbonGroup *>();
+    for (auto *g : groups)
+        g->setTitle(retr(g->property("trSource").toString()));
 }
 
 void MainWindow::closeEvent(QCloseEvent *e)

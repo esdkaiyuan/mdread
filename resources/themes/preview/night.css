@@ -1,0 +1,31 @@
+/* Night Owl preview theme — dark preview for dark mode users */
+body {
+    color: #d6deeb;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial,
+                 "PingFang SC", "Microsoft YaHei", sans-serif;
+    background-color: #011627;
+}
+h1, h2, h3, h4, h5, h6 { color: #ffffff; }
+h1 { border-bottom: 1px solid #26343f; }
+h2 { border-bottom: 1px solid #26343f; }
+a { color: #82aaff; }
+a:hover { color: #addb67; }
+code {
+    background: rgba(214, 222, 235, 0.08);
+    color: #addb67;
+    padding: 0.2em 0.4em;
+    border-radius: 3px;
+    font-size: 85%;
+}
+pre { background: #011627; border: 1px solid #26343f; border-radius: 6px; }
+pre code { background: transparent; color: #d6deeb; padding: 0; font-size: 100%; }
+blockquote {
+    color: #9fb3c8;
+    border-left-color: #5f7e97;
+    background: rgba(95, 126, 151, 0.08);
+}
+table th { background: #12212d; }
+table th, table td { border-color: #26343f; }
+hr { background-color: #26343f; border: 0; height: 2px; }
+img { border-radius: 4px; }
+input[type="checkbox"] { accent-color: #82aaff; }

@@ -5,6 +5,7 @@
 
 #include "app/Application.h"
 #include "app/MainWindow.h"
+#include "ui/IconProvider.h"
 #include "core/i18n/TranslationManager.h"
 #include "core/theme/ThemeManager.h"
 #include "utils/Logger.h"
@@ -39,11 +40,16 @@ int main(int argc, char *argv[])
     theme.initialize(&app);
 
     // Set app icon
-    app.setWindowIcon(QIcon(":/icons/mdread.svg"));
+    // Rasterised through IconProvider so no SVG icon-engine plugin is needed.
+    app.setWindowIcon(mdread::IconProvider::instance().icon(QStringLiteral("mdread")));
 
     // Create and show main window
     mdread::MainWindow mainWindow;
     mainWindow.show();
+
+    // macOS Finder / "Open with" events
+    QObject::connect(&app, &mdread::Application::fileOpenRequested,
+                     &mainWindow, &mdread::MainWindow::openFile);
 
     // Open files from command line
     const QStringList args = app.arguments();

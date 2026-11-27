@@ -289,6 +289,10 @@ SearchEngine::GlobalSearchResult SearchEngine::searchInFiles(
     result.filesSearched = files.size();
 
     for (int i = 0; i < files.size(); ++i) {
+        if (m_cancelRequested.load()) {
+            result.filesSearched = i;
+            break;
+        }
         auto matches = searchSingleFile(files[i], regex);
         if (!matches.isEmpty()) {
             result.filesMatched++;
@@ -305,9 +309,16 @@ SearchEngine::GlobalSearchResult SearchEngine::searchInFiles(
     return result;
 }
 
+void SearchEngine::requestCancel()
+{
+    m_cancelRequested.store(true);
+}
+
 QFuture<SearchEngine::GlobalSearchResult> SearchEngine::searchInFilesAsync(
     const QString &rootDir, const SearchOptions &opts)
 {
+    // Reset on the calling (main) thread before the worker starts.
+    m_cancelRequested.store(false);
     return QtConcurrent::run([this, rootDir, opts]() {
         return searchInFiles(rootDir, opts);
     });

@@ -10,57 +10,51 @@ StatusBar::StatusBar(QWidget *parent)
 
 void StatusBar::setupUi()
 {
-    setStyleSheet(R"(
-        QStatusBar {
-            background: #f5f6f7;
-            border-top: 1px solid #d0d0d0;
-            font-size: 12px;
-            color: #555;
-        }
-        QStatusBar::item { border: none; }
-        QPushButton {
-            border: none;
-            padding: 2px 8px;
-            color: #555;
-            font-size: 12px;
-        }
-        QPushButton:hover {
-            background: #e0e0e0;
-            border-radius: 3px;
-        }
-    )");
+    // Styling is owned by light.qss / dark.qss so the status bar follows the
+    // active theme instead of being pinned to hard-coded colours.
+    setObjectName(QStringLiteral("mdStatusBar"));
+    setSizeGripEnabled(false);
 
     // Cursor position
     m_cursorLabel = new QLabel(tr("Ln 1, Col 1"), this);
+    m_cursorLabel->setObjectName(QStringLiteral("statusLabel"));
     m_cursorLabel->setMinimumWidth(90);
     addWidget(m_cursorLabel);
 
     // Word count
     m_wordCountLabel = new QLabel(tr("0 words"), this);
-    m_wordCountLabel->setMinimumWidth(80);
+    m_wordCountLabel->setObjectName(QStringLiteral("statusLabel"));
+    m_wordCountLabel->setMinimumWidth(90);
     addWidget(m_wordCountLabel);
 
-    // Encoding button (right side)
+    // Encoding (right side)
     m_encodingButton = new QPushButton("UTF-8", this);
+    m_encodingButton->setObjectName(QStringLiteral("statusButton"));
     m_encodingButton->setFlat(true);
+    m_encodingButton->setCursor(Qt::PointingHandCursor);
     connect(m_encodingButton, &QPushButton::clicked,
             this, &StatusBar::encodingButtonClicked);
     addPermanentWidget(m_encodingButton);
 
     // File type
     m_fileTypeLabel = new QLabel("Markdown", this);
+    m_fileTypeLabel->setObjectName(QStringLiteral("statusLabel"));
     addPermanentWidget(m_fileTypeLabel);
 
-    // View mode button
+    // View mode
     m_viewModeButton = new QPushButton(tr("Split View"), this);
+    m_viewModeButton->setObjectName(QStringLiteral("statusButton"));
     m_viewModeButton->setFlat(true);
+    m_viewModeButton->setCursor(Qt::PointingHandCursor);
     connect(m_viewModeButton, &QPushButton::clicked,
             this, &StatusBar::viewModeButtonClicked);
     addPermanentWidget(m_viewModeButton);
 
-    // Language button
+    // Language
     m_languageButton = new QPushButton("English", this);
+    m_languageButton->setObjectName(QStringLiteral("statusButton"));
     m_languageButton->setFlat(true);
+    m_languageButton->setCursor(Qt::PointingHandCursor);
     connect(m_languageButton, &QPushButton::clicked,
             this, &StatusBar::languageButtonClicked);
     addPermanentWidget(m_languageButton);

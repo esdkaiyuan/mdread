@@ -24,7 +24,7 @@ LanguageDialog::LanguageDialog(QWidget *parent) : QDialog(parent)
         if (lang.locale == tm.currentLocale())
             m_list->setCurrentItem(item);
     }
-    m_list->setStyleSheet("QListWidget::item { padding: 8px; font-size: 14px; }");
+    m_list->setObjectName(QStringLiteral("languageList"));
     layout->addWidget(m_list, 1);
 
     auto *btns = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel);

@@ -33,9 +33,8 @@ bool Application::event(QEvent *e)
     // Handle macOS file-open events
     if (e->type() == QEvent::FileOpen) {
         auto *foe = static_cast<QFileOpenEvent *>(e);
-        emit applicationStateChanged(Qt::ApplicationActive);
-        // The MainWindow will pick up the file via a custom signal
-        // For now we just accept it
+        if (!foe->file().isEmpty())
+            emit fileOpenRequested(foe->file());
         e->accept();
         return true;
     }

@@ -209,7 +209,8 @@ QWidget *ThemeCustomizeDialog::createColorRow(const QString &label,
     layout->addWidget(btn);
 
     auto *hexLabel = new QLabel(initial.name());
-    hexLabel->setStyleSheet("font-family: monospace; font-size: 11px; color: #888;");
+    hexLabel->setObjectName(QStringLiteral("hintLabel"));
+    hexLabel->setStyleSheet("font-family: monospace;");
     hexLabel->setFixedWidth(70);
     btn->setProperty("hexLabel", QVariant::fromValue<QLabel *>(hexLabel));
     layout->addWidget(hexLabel);

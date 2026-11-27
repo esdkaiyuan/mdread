@@ -753,53 +753,59 @@ install(FILES ${QM_FILES} DESTINATION translations)
 
 ## 14. Development Roadmap
 
+> Synced with the codebase on 2026-11-28. `[x]` = implemented, `[ ]` = still planned.
+> Dependencies are fetched by CMake `FetchContent`; `vcpkg.json` is an optional offline manifest only.
+
 ### Phase 1: Foundation (Weeks 1–3)
-- [ ] Project scaffolding: CMake, vcpkg, directory structure
-- [ ] MainWindow with basic ribbon bar (Home tab)
-- [ ] MarkdownEditor with syntax highlighting
-- [ ] File open/save with encoding detection
-- [ ] Basic Markdown parsing (cmark-gfm) and HTML preview
-- [ ] Split view with scroll sync
+- [x] Project scaffolding: CMake, FetchContent dependency, directory structure
+- [x] MainWindow with basic ribbon bar (Home tab)
+- [x] MarkdownEditor with syntax highlighting
+- [x] File open/save with encoding detection
+- [x] Basic Markdown parsing (cmark-gfm) and HTML preview
+- [x] Split view with scroll sync
 
 ### Phase 2: Full UI (Weeks 4–6)
-- [ ] Complete ribbon (all 5 tabs with all controls)
-- [ ] File tree sidebar with project folder support
-- [ ] Document outline panel (TOC)
-- [ ] Multi-tab editing with tab management
-- [ ] Status bar (line/col, word count, encoding)
-- [ ] Find and Replace functionality
+- [x] Complete ribbon (all 5 tabs with all controls)
+- [x] File tree sidebar with project folder support
+- [x] Document outline panel (TOC)
+- [x] Multi-tab editing with tab management
+- [x] Status bar (line/col, word count, encoding)
+- [x] Find and Replace functionality
 
 ### Phase 3: Advanced Markdown (Weeks 7–8)
-- [ ] Math rendering (KaTeX integration)
-- [ ] Mermaid diagram support
+- [x] Math rendering (KaTeX via CDN)
+- [x] Mermaid diagram support (via CDN)
 - [ ] Footnotes and abbreviations
 - [ ] YAML front matter parsing
 - [ ] Emoji shortcode replacement
-- [ ] Table insertion and editing dialog
+- [x] Table insertion dialog
+- [ ] Offline bundling of the CDN renderers
 
 ### Phase 4: i18n & Themes (Weeks 9–10)
-- [ ] TranslationManager with hot-swap
-- [ ] Complete Chinese (zh_CN) translation
-- [ ] Language selector in UI (StatusBar + Dialog)
-- [ ] Light/Dark theme with QSS
-- [ ] Preview themes (GitHub, Academic, etc.)
-- [ ] Settings dialog with persistence
+- [x] TranslationManager with hot-swap
+- [x] Chinese (zh_CN) translation
+- [x] Language selector in UI (StatusBar + Dialog)
+- [x] Light/Dark theme with QSS (paired, token-generated)
+- [x] Preview themes (GitHub, Vue, Academic, Night)
+- [x] Settings dialog with persistence
+- [x] Theme-aware vector icon set
 
 ### Phase 5: Export & Polish (Weeks 11–12)
-- [ ] PDF export via QWebEngine
-- [ ] HTML export (standalone with embedded CSS)
-- [ ] DOCX export (Pandoc integration)
-- [ ] Print and Print Preview
-- [ ] Keyboard shortcuts completion
+- [x] PDF export via QWebEngine
+- [x] HTML export (standalone with embedded CSS)
+- [x] DOCX export (Pandoc integration)
+- [x] PNG export and print
+- [x] Keyboard shortcuts completion
 - [ ] Performance optimization pass
 
 ### Phase 6: Distribution (Weeks 13–14)
-- [ ] Windows installer (NSIS)
-- [ ] macOS DMG bundle
+- [x] Windows installer (CPack NSIS + application icon)
+- [x] macOS DMG bundle
 - [ ] Linux AppImage / .deb
 - [ ] Auto-update check mechanism
-- [ ] User documentation
-- [ ] Testing and bug fixing
+- [x] User documentation (`docs/user_manual.md`)
+- [ ] Comprehensive test suite (Qt Test harness added; coverage still partial)
+- [ ] Linux CI job
 
 ---
 
@@ -817,6 +823,12 @@ install(FILES ${QM_FILES} DESTINATION translations)
 ---
 
 ## 16. Recommended Libraries
+
+> Implementation note (2026-11-28): the build currently links only Qt 6 modules and
+> `cmark-gfm`. `KSyntaxHighlighting` was replaced by a built-in `QSyntaxHighlighter`,
+> `spdlog` by `utils/Logger`, `SARibbon` by a lightweight in-house ribbon, and the
+> preview renderers (KaTeX / Mermaid / highlight.js) are loaded from a CDN at runtime.
+> The remaining entries below are candidates for future work, not active dependencies.
 
 | Library            | Purpose                              | License  |
 |--------------------|--------------------------------------|----------|

@@ -25,8 +25,10 @@ bool ThemeManager::isDark() const
 void ThemeManager::setTheme(Theme theme)
 {
     if (theme == Theme::System) {
-        auto sc = m_app->styleHints()->colorScheme();
-        theme = (sc == Qt::ColorScheme::Dark) ? Theme::Dark : Theme::Light;
+        // initialize() normally sets m_app, but guard standalone/unit-test use.
+        const bool systemDark = m_app
+            && m_app->styleHints()->colorScheme() == Qt::ColorScheme::Dark;
+        theme = systemDark ? Theme::Dark : Theme::Light;
     }
     m_current = theme;
     if (theme == Theme::Custom) {
@@ -54,12 +56,21 @@ ThemeManager::ColorScheme ThemeManager::presetScheme(Theme theme)
 {
     ColorScheme cs;
     if (theme == Theme::Dark) {
-        cs.accentColor=QColor("#569cd6"); cs.editorBg=QColor("#1e1e1e"); cs.editorText=QColor("#d4d4d4");
-        cs.editorLineHighlight=QColor("#2a2d2e"); cs.sidebarBg=QColor("#252526"); cs.sidebarText=QColor("#cccccc");
-        cs.ribbonBg=QColor("#333333"); cs.ribbonQatBg=QColor("#1e1e1e"); cs.previewBg=QColor("#1e1e1e");
-        cs.statusBarBg=QColor("#007acc"); cs.borderColor=QColor("#404040"); cs.selectionBg=QColor("#264f78");
-        cs.searchHighlight=QColor("#623a16"); cs.searchCurrent=QColor("#9e6a03");
-        cs.tabActiveBg=QColor("#1e1e1e"); cs.tabInactiveBg=QColor("#2d2d2d");
+        // Mirrors the tokens in tools/generate_themes.py (dark.qss).
+        cs.accentColor=QColor("#6fb2f2"); cs.editorBg=QColor("#1b1b1b"); cs.editorText=QColor("#dcdcdc");
+        cs.editorLineHighlight=QColor("#262626"); cs.sidebarBg=QColor("#252525"); cs.sidebarText=QColor("#e8e8e8");
+        cs.ribbonBg=QColor("#2b2b2b"); cs.ribbonQatBg=QColor("#2b2b2b"); cs.previewBg=QColor("#1b1b1b");
+        cs.statusBarBg=QColor("#2b2b2b"); cs.borderColor=QColor("#3e3e3e"); cs.selectionBg=QColor("#2c4a6b");
+        cs.searchHighlight=QColor("#5a4a1e"); cs.searchCurrent=QColor("#9e6a03");
+        cs.tabActiveBg=QColor("#1b1b1b"); cs.tabInactiveBg=QColor("#2b2b2b");
+    } else {
+        // Mirrors the tokens in tools/generate_themes.py (light.qss).
+        cs.accentColor=QColor("#2b579a"); cs.editorBg=QColor("#ffffff"); cs.editorText=QColor("#242424");
+        cs.editorLineHighlight=QColor("#f0f4ff"); cs.sidebarBg=QColor("#fafafa"); cs.sidebarText=QColor("#242424");
+        cs.ribbonBg=QColor("#f5f6f7"); cs.ribbonQatBg=QColor("#f5f6f7"); cs.previewBg=QColor("#ffffff");
+        cs.statusBarBg=QColor("#f5f6f7"); cs.borderColor=QColor("#e1e3e5"); cs.selectionBg=QColor("#cde3f8");
+        cs.searchHighlight=QColor("#fff3a8"); cs.searchCurrent=QColor("#ff9632");
+        cs.tabActiveBg=QColor("#ffffff"); cs.tabInactiveBg=QColor("#f5f6f7");
     }
     return cs;
 }
@@ -78,35 +89,65 @@ void ThemeManager::applyColorScheme(const ColorScheme &s)
 
 QString ThemeManager::generateStyleSheet(const ColorScheme &c) const
 {
+    // Custom themes must cover the same chrome selectors as light.qss /
+    // dark.qss, otherwise the ribbon would fall back to unstyled Qt widgets.
+    const QString bg      = c.ribbonBg.name();
+    const QString surface = c.editorBg.name();
+    const QString panel   = c.sidebarBg.name();
+    const QString text    = c.editorText.name();
+    const QString accent  = c.accentColor.name();
+    const QString border  = c.borderColor.name();
+    const QString sel     = c.selectionBg.name();
+    const QString hover   = c.ribbonBg.lighter(115).name();
+
     QString s;
-    s += QString("QMainWindow{background:%1;}").arg(c.ribbonBg.name());
-    s += QString("QSplitter::handle{background:%1;width:1px;}").arg(c.borderColor.name());
-    s += QString("QPlainTextEdit{background:%1;color:%2;selection-background-color:%3;border:none;font-family:Consolas,monospace;font-size:14px;}")
-        .arg(c.editorBg.name(), c.editorText.name(), c.selectionBg.name());
-    s += QString("QTabWidget::pane{border:1px solid %1;background:%2;}").arg(c.borderColor.name(), c.tabActiveBg.name());
-    s += QString("QTabBar::tab{padding:6px 14px;border:1px solid %1;border-bottom:none;background:%2;color:%3;}")
-        .arg(c.borderColor.name(), c.tabInactiveBg.name(), c.editorText.name());
-    s += QString("QTabBar::tab:selected{background:%1;border-top:2px solid %2;color:%2;}")
-        .arg(c.tabActiveBg.name(), c.accentColor.name());
-    s += QString("QTreeView,QTreeWidget,QListWidget{background:%1;color:%2;border:none;}")
-        .arg(c.sidebarBg.name(), c.sidebarText.name());
-    s += QString("QTreeView::item:selected,QTreeWidget::item:selected{background:%1;}").arg(c.selectionBg.name());
-    s += QString("QScrollBar:vertical{background:%1;width:10px;border:none;}").arg(c.ribbonBg.name());
-    s += QString("QScrollBar::handle:vertical{background:%1;min-height:30px;border-radius:5px;}").arg(c.borderColor.name());
-    s += "QScrollBar::add-line:vertical,QScrollBar::sub-line:vertical{height:0;}";
-    s += QString("QStatusBar{background:%1;border-top:1px solid %2;color:%3;font-size:12px;}QStatusBar::item{border:none;}")
-        .arg(c.statusBarBg.name(), c.borderColor.name(), c.editorText.name());
-    s += QString("QDialog{background:%1;color:%2;}").arg(c.ribbonBg.name(), c.editorText.name());
-    s += QString("QLabel{color:%1;}QCheckBox{color:%1;}").arg(c.editorText.name());
-    s += QString("QPushButton{background:%1;border:1px solid %2;border-radius:4px;padding:6px 16px;color:%3;}")
-        .arg(c.tabInactiveBg.name(), c.borderColor.name(), c.editorText.name());
-    s += QString("QPushButton:hover{background:%1;}").arg(c.borderColor.name());
-    s += QString("QPushButton:default{background:%1;color:white;border:1px solid %1;}").arg(c.accentColor.name());
-    s += QString("QLineEdit,QSpinBox,QComboBox{border:1px solid %1;border-radius:3px;padding:4px 8px;background:%2;color:%3;}")
-        .arg(c.borderColor.name(), c.editorBg.name(), c.editorText.name());
-    s += QString("QLineEdit:focus,QSpinBox:focus,QComboBox:focus{border:1px solid %1;}").arg(c.accentColor.name());
-    s += QString("QGroupBox{border:1px solid %1;border-radius:4px;margin-top:8px;padding-top:16px;color:%2;}")
-        .arg(c.borderColor.name(), c.editorText.name());
+    s += QStringLiteral("QWidget{font-family:'Segoe UI','Microsoft YaHei',sans-serif;font-size:12px;color:%1;}").arg(text);
+    s += QStringLiteral("QMainWindow,QDialog{background:%1;}").arg(surface);
+    s += QStringLiteral("QLabel{color:%1;}").arg(text);
+    s += QStringLiteral("#hintLabel{color:%1;font-size:11px;}").arg(text);
+    s += QStringLiteral("#sidePanel{background:%1;}").arg(panel);
+    s += QStringLiteral("#ribbonBar,#quickAccessToolbar,#mdStatusBar{background:%1;color:%2;border-color:%3;}")
+            .arg(bg, text, border);
+    s += QStringLiteral("#ribbonAccentLine{background:%1;border:none;}").arg(accent);
+    s += QStringLiteral("#qatSeparator,#ribbonTabSeparator,#ribbonGroupSeparator{background:%1;border:none;}").arg(border);
+    s += QStringLiteral("#ribbonGroupTitle,#statusLabel,#statusButton{color:%1;}").arg(text);
+    s += QStringLiteral("QTabWidget#ribbonTabWidget::pane{border:none;border-top:1px solid %1;background:%2;top:-1px;}")
+            .arg(border, bg);
+    s += QStringLiteral("QTabBar#ribbonTabBar::tab{background:transparent;color:%1;border:none;border-bottom:2px solid transparent;padding:7px 18px;}")
+            .arg(text);
+    s += QStringLiteral("QTabBar#ribbonTabBar::tab:selected{color:%1;border-bottom:2px solid %2;}").arg(accent, accent);
+    s += QStringLiteral("QTabBar#ribbonTabBar::tab:hover:!selected{background:%1;}").arg(hover);
+    s += QStringLiteral("#ribbonTab{background:%1;}#ribbonButton{color:%2;background:transparent;border:1px solid transparent;border-radius:4px;padding:2px 8px;}")
+            .arg(bg, text);
+    s += QStringLiteral("#ribbonButton:hover{background:%1;border:1px solid %2;}").arg(hover, border);
+    s += QStringLiteral("#ribbonButton:pressed,#ribbonButton:checked{background:%1;}").arg(sel);
+    s += QStringLiteral("QPlainTextEdit,QTextEdit{background:%1;color:%2;selection-background-color:%3;border:none;font-family:Consolas,monospace;font-size:14px;}")
+            .arg(surface, text, sel);
+    s += QStringLiteral("QTabWidget#editorTabWidget::pane{border:none;background:%1;}").arg(surface);
+    s += QStringLiteral("QTabBar#editorTabBar::tab{background:%1;color:%2;border:1px solid %3;border-top:2px solid transparent;padding:6px 14px;}")
+            .arg(bg, text, border);
+    s += QStringLiteral("QTabBar#editorTabBar::tab:selected{background:%1;border-top:2px solid %2;}").arg(surface, accent);
+    s += QStringLiteral("QTreeView,QTreeWidget,QListWidget{background:%1;color:%2;border:none;outline:none;}").arg(panel, text);
+    s += QStringLiteral("QTreeView::item:selected,QTreeWidget::item:selected,QListWidget::item:selected{background:%1;color:%2;}").arg(sel, text);
+    s += QStringLiteral("QPushButton{background:%1;color:%2;border:1px solid %3;border-radius:4px;padding:6px 16px;}")
+            .arg(surface, text, border);
+    s += QStringLiteral("QPushButton:hover{background:%1;}QPushButton:default,#primaryButton{background:%2;color:#ffffff;border:1px solid %3;}")
+            .arg(hover, accent, accent);
+    s += QStringLiteral("QLineEdit,QSpinBox,QComboBox,QTextBrowser{background:%1;color:%2;border:1px solid %3;border-radius:4px;padding:5px 8px;}")
+            .arg(surface, text, border);
+    s += QStringLiteral("QLineEdit:focus,QSpinBox:focus,QComboBox:focus{border:1px solid %1;}").arg(accent);
+    s += QStringLiteral("QCheckBox,QRadioButton{color:%1;}QGroupBox{border:1px solid %2;border-radius:6px;margin-top:12px;padding-top:12px;}")
+            .arg(text, border);
+    s += QStringLiteral("QMenu{background:%1;color:%2;border:1px solid %3;border-radius:6px;padding:4px;}")
+            .arg(surface, text, border);
+    s += QStringLiteral("QMenu::item:selected{background:%1;}").arg(sel);
+    s += QStringLiteral("QToolTip{background:%1;color:%2;border:1px solid %3;border-radius:4px;padding:5px 8px;}")
+            .arg(surface, text, border);
+    s += QStringLiteral("QSplitter::handle{background:%1;}QScrollBar:vertical,QScrollBar:horizontal{background:transparent;border:none;}")
+            .arg(border);
+    s += QStringLiteral("QScrollBar::handle:vertical,QScrollBar::handle:horizontal{background:%1;border-radius:5px;min-height:32px;min-width:32px;}")
+            .arg(border);
+    s += QStringLiteral("QStatusBar::item,#statusButton,#statusLabel{border:none;background:transparent;}");
     return s;
 }
 

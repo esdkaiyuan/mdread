@@ -12,7 +12,8 @@ class RibbonButton;
 
 /**
  * RibbonGroup - A labeled group of buttons within a ribbon tab.
- * Each group has a title at the bottom and contains buttons.
+ * Small buttons are stacked three-per-column (classic Office ribbon);
+ * large buttons occupy their own column. The group caption sits at the bottom.
  */
 class RibbonGroup : public QWidget
 {
@@ -32,10 +33,13 @@ public:
 
 private:
     void setupUi();
+    void newColumn();
 
     QLabel *m_titleLabel;
     QHBoxLayout *m_contentLayout;
     QVBoxLayout *m_mainLayout;
+    QVBoxLayout *m_currentColumn = nullptr;
+    int m_smallCount = 0;
     QList<RibbonButton *> m_buttons;
 };
 

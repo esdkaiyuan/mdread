@@ -1,121 +1,94 @@
 # MDRead Build Guide
 
-## Quick Start: GitHub Actions (Recommended)
+## 1. GitHub Actions (recommended)
 
-The easiest way to get both Windows and macOS builds is through GitHub Actions CI/CD. You don't need Qt installed locally.
+Pushing to `main` / `master` / `develop`, opening a PR, or pushing a `v*` tag triggers `.github/workflows/build.yml`. No local Qt installation is needed.
 
-### Step 1: Create a GitHub Repository
+- Windows job: Qt 6.5.3 (`win64_msvc2019_64` ABI), Visual Studio 17 2022 generator, produces `MDRead-Windows-x64.zip`.
+- macOS job: Qt 6.5.3 (`clang_64`), produces `MDRead-macOS-x64.dmg`.
+- A `v*` tag additionally creates a GitHub Release with both artefacts.
 
-```bash
-cd MDRead
-git init
-git add .
-git commit -m "Initial commit: MDRead Markdown Editor"
-```
+Download artefacts from the **Actions** tab. There is intentionally no Linux CI job; Linux is buildable from source via `build.sh`.
 
-Go to https://github.com/new, create a repo named `MDRead`, then:
+## 2. Prerequisites for a local build
 
-```bash
-git remote add origin https://github.com/YOUR_USERNAME/MDRead.git
-git branch -M main
-git push -u origin main
-```
+| Item | Requirement |
+|---|---|
+| CMake | 3.22+ |
+| Compiler | MSVC 2022 (Windows), Clang (macOS), GCC (Linux); C++17 |
+| Qt | 6.5+, with `Core`, `Widgets`, `WebEngineWidgets`, `WebChannel`, `LinguistTools`, `PrintSupport`, `Concurrent`, `Svg` |
+| Network | Needed only for the first configure (cmark-gfm is fetched with `FetchContent`) |
 
-### Step 2: Wait for CI to Build
+`vcpkg` is **not** part of the default build. `vcpkg.json` is an optional manifest for offline / preinstalled `cmark-gfm` setups.
 
-Once pushed, GitHub Actions will automatically:
-- Build for **Windows** (MSVC 2019, x64)
-- Build for **macOS** (Clang, x64)
-- Upload both as downloadable artifacts
+## 3. Windows (local)
 
-Go to your repo > **Actions** tab to see the builds running.
-
-### Step 3: Download Your Builds
-
-After the workflow completes (about 15-20 minutes):
-1. Click the completed workflow run
-2. Scroll to **Artifacts** at the bottom
-3. Download `MDRead-Windows-x64.zip` and `MDRead-macOS-x64.dmg`
-
-### Step 4: Create a Release (Optional)
-
-To create an official release with download links:
-
-```bash
-git tag v1.0.0
-git push origin v1.0.0
-```
-
-This triggers the release job, which creates a GitHub Release page with both platform builds attached.
-
----
-
-## Local Windows Build (Optional)
-
-If you want to build locally on Windows for development:
-
-### Prerequisites
-
-1. **Visual Studio 2022** (Community edition is free)
-   - Download: https://visualstudio.microsoft.com/
-   - During install, select "Desktop development with C++"
-
-2. **CMake 3.22+**
-   - Download: https://cmake.org/download/
-   - Or install via Visual Studio (included)
-
-3. **Qt 6.5+**
-   - Download: https://www.qt.io/download-qt-installer
-   - Run the Qt Online Installer
-   - Select: Qt 6.5.x > MSVC 2019 64-bit
-   - Also select: Qt WebEngine, Qt WebChannel
-   - Note your install path (e.g., `C:\Qt\6.5.3\msvc2019_64`)
-
-### Build Commands
-
-Open **Developer Command Prompt for VS 2022**, then:
+Install Visual Studio 2022 with *Desktop development with C++*, CMake 3.22+, and Qt 6.5+ (select the **Qt WebEngine** and **Qt SVG** modules in the Qt installer).
 
 ```cmd
-cd MDRead
+set QT6_DIR=C:\Qt\6.5.3\msvc2019_64
+build.bat
+```
 
+`build.bat` accepts `clean`, `debug`, `release`, `nodeploy`, `run` and `help`. It auto-detects Qt under `C:\Qt`, `D:\Qt`, `E:\Qt` (6.5.0–6.7.3); set `QT6_DIR` to override. Output: `build\Release\MDRead.exe`.
+
+Manual equivalent:
+
+```cmd
 cmake -B build -G "Visual Studio 17 2022" -A x64 ^
     -DCMAKE_PREFIX_PATH="C:\Qt\6.5.3\msvc2019_64" ^
     -DCMAKE_BUILD_TYPE=Release
+cmake --build build --config Release --parallel
+cd build\Release && windeployqt --release MDRead.exe
+```
 
+To produce an installer: `cd build && cpack -C Release` (NSIS; the icon comes from `installer/windows/MDRead.ico`).
+
+## 4. macOS / Linux
+
+```bash
+cmake -B build -DCMAKE_BUILD_TYPE=Release \
+      -DCMAKE_PREFIX_PATH="/path/to/Qt/6.5.3/macOS" \
+      -DCMAKE_OSX_DEPLOYMENT_TARGET=12.0
 cmake --build build --config Release --parallel
 ```
 
-The executable will be at `build\Release\MDRead.exe`.
+`build.sh` wraps the Linux build and defaults to `/opt/Qt/6.5.0/gcc_64`; override `QT_DIR` as needed. On macOS use `macdeployqt MDRead.app -dmg` to create a DMG.
 
-### Run with Qt DLLs
+## 5. Optional tests
 
-Before running, deploy Qt dependencies:
-
-```cmd
-cd build\Release
-C:\Qt\6.5.3\msvc2019_64\bin\windeployqt.exe --release MDRead.exe
+```bash
+cmake -B build -DBUILD_TESTS=ON -DCMAKE_PREFIX_PATH="<path-to-Qt>"
+cmake --build build --config Release
+ctest --test-dir build --output-on-failure
 ```
 
-Now you can run `MDRead.exe` directly.
+Tests use Qt Test (no GTest dependency). If `tests/CMakeLists.txt` is missing, CMake prints a warning and skips the test target instead of failing the configure step.
 
----
+## 6. Regenerating design resources
 
-## Project Structure Summary
+The icon set and the paired light/dark style sheets are generated so both themes stay structurally identical:
 
-```
-MDRead/
-  .github/workflows/build.yml    <- CI/CD for both platforms
-  CMakeLists.txt                  <- Build configuration
-  src/                            <- All C++ source code
-  resources/                      <- Themes, translations, icons
-  installer/                      <- Platform-specific packaging
-  BUILD_GUIDE.md                  <- This file
+```bash
+python tools/generate_icons.py     # SVG icons, app_icon.png, MDRead.ico
+python tools/generate_themes.py    # light.qss and dark.qss from one template
 ```
 
-## Troubleshooting
+Both scripts use only the Python standard library. After regenerating, rebuild so `resources.qrc` picks up the files.
 
-**"Qt6 not found"**: Make sure CMAKE_PREFIX_PATH points to your Qt installation.
+## 7. Runtime layout
 
-**"cmark-gfm download failed"**: CMake downloads cmark-gfm automatically via FetchContent. Make sure you have internet access during the first build.
+CMake deploys the compiled `.qm` catalogues to `<exe dir>/translations` after every build and installs them to `bin/translations`, matching `TranslationManager`'s lookup path. Themes, preview CSS and icons are compiled into the binary via `resources.qrc`, so they need no separate files at runtime.
 
-**"WebEngine module not found"**: Ensure you installed the Qt WebEngine module in the Qt installer.
+`DOCX` export additionally requires `pandoc` on `PATH`; KaTeX, Mermaid and highlight.js in the preview load from a CDN and need internet access.
+
+## 8. Troubleshooting
+
+| Symptom | Fix |
+|---|---|
+| `Qt6 not found` | Point `CMAKE_PREFIX_PATH` / `QT6_DIR` at the Qt installation matching your compiler ABI. |
+| `Qt6Svg` / `Qt6LinguistTools` missing | Re-run the Qt installer and enable those modules; CI installs `qtsvg`. |
+| `cmark-gfm download failed` | First configure needs internet access to GitHub. |
+| `WebEngineWidgets` not found | Install the Qt WebEngine module. |
+| Ribbon shows no icons | Re-run `tools/generate_icons.py`, then reconfigure so AUTORCC rebuilds. |
+| UI does not switch language | Confirm `<exe dir>/translations/mdread_zh_CN.qm` exists; the app logs a warning otherwise. |

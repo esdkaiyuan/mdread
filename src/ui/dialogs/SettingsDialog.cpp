@@ -2,6 +2,7 @@
 #include "app/AppConfig.h"
 #include "core/i18n/TranslationManager.h"
 #include "core/theme/ThemeManager.h"
+#include "ui/preview/PreviewTheme.h"
 
 #include <QVBoxLayout>
 #include <QHBoxLayout>
@@ -102,8 +103,8 @@ QWidget *SettingsDialog::createPreviewPage()
     auto *layout = new QFormLayout(page);
 
     m_previewThemeCombo = new QComboBox();
-    m_previewThemeCombo->addItem("GitHub", "github");
-    m_previewThemeCombo->addItem("Vue", "vue");
+    for (const auto &t : PreviewTheme::instance().availableThemes())
+        m_previewThemeCombo->addItem(t.name, t.id);
     layout->addRow(tr("Preview Theme:"), m_previewThemeCombo);
 
     return page;

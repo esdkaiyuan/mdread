@@ -29,6 +29,13 @@ desktop.ini
 # Compiled translations
 resources/translations/*.qm
 
+# Local tool logs (Qt installers, ad-hoc builds) - never commit
+*.log
+aqtinstall.log
+
+# Local assistant workspace data (not part of the source tree)
+.workbuddy/
+
 # Dependencies
 _deps/
 vcpkg_installed/

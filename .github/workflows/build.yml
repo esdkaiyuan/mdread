@@ -28,7 +28,7 @@ jobs:
         host: windows
         target: desktop
         arch: win64_msvc2019_64
-        modules: 'qtwebengine qtwebchannel qtpositioning'
+        modules: 'qtwebengine qtwebchannel qtpositioning qtsvg'
         cache: true
 
     - name: Configure CMake
@@ -45,8 +45,11 @@ jobs:
       run: |
         mkdir -p deploy
         cp build/${{ env.BUILD_TYPE }}/MDRead.exe deploy/
+        if [ -d build/${{ env.BUILD_TYPE }}/translations ]; then
+          cp -r build/${{ env.BUILD_TYPE }}/translations deploy/
+        fi
         cd deploy
-        windeployqt --release --no-translations --no-opengl-sw MDRead.exe
+        windeployqt --release --no-opengl-sw MDRead.exe
       shell: bash
 
     - name: Package ZIP
@@ -77,7 +80,7 @@ jobs:
         host: mac
         target: desktop
         arch: clang_64
-        modules: 'qtwebengine qtwebchannel qtpositioning'
+        modules: 'qtwebengine qtwebchannel qtpositioning qtsvg'
         cache: true
 
     - name: Configure CMake

@@ -12,38 +12,21 @@ OutlineView::OutlineView(QWidget *parent)
 
 void OutlineView::setupUi()
 {
+    setObjectName(QStringLiteral("sidePanel"));
     m_layout = new QVBoxLayout(this);
     m_layout->setContentsMargins(0, 0, 0, 0);
     m_layout->setSpacing(0);
 
     m_titleLabel = new QLabel(tr("Outline"), this);
-    m_titleLabel->setStyleSheet(
-        "QLabel { font-weight: bold; font-size: 12px; color: #555; "
-        "padding: 6px 8px; background: #f0f0f0; }");
+    m_titleLabel->setObjectName(QStringLiteral("panelTitle"));
     m_layout->addWidget(m_titleLabel);
 
     m_treeWidget = new QTreeWidget(this);
+    m_treeWidget->setObjectName(QStringLiteral("outlineTree"));
     m_treeWidget->setHeaderHidden(true);
     m_treeWidget->setIndentation(16);
     m_treeWidget->setAnimated(true);
     m_treeWidget->setRootIsDecorated(true);
-    m_treeWidget->setStyleSheet(R"(
-        QTreeWidget {
-            border: none;
-            background: #fafafa;
-            font-size: 13px;
-        }
-        QTreeWidget::item {
-            padding: 3px 4px;
-        }
-        QTreeWidget::item:selected {
-            background: #d0e0f0;
-            color: #333;
-        }
-        QTreeWidget::item:hover:!selected {
-            background: #e8ecef;
-        }
-    )");
 
     m_layout->addWidget(m_treeWidget, 1);
 

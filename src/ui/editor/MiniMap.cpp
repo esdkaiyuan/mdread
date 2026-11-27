@@ -1,7 +1,9 @@
 #include "MiniMap.h"
 #include "MarkdownEditor.h"
+#include "core/theme/ThemeManager.h"
 #include <QScrollBar>
 #include <QMouseEvent>
+#include <QTimer>
 #include <QPainter>
 
 namespace mdread {
@@ -20,12 +22,29 @@ MiniMap::MiniMap(MarkdownEditor *editor, QWidget *parent)
     setFrameStyle(QFrame::NoFrame);
     setCursor(Qt::PointingHandCursor);
 
-    connect(m_editor, &QPlainTextEdit::textChanged, this, &MiniMap::syncFromEditor);
+    // Debounced content sync to stay smooth on large documents
+    m_syncTimer = new QTimer(this);
+    m_syncTimer->setSingleShot(true);
+    m_syncTimer->setInterval(200);
+    connect(m_syncTimer, &QTimer::timeout, this, &MiniMap::syncFromEditor);
+    connect(m_editor, &QPlainTextEdit::textChanged, this, [this]() { m_syncTimer->start(); });
+
+    syncFromEditor();
 }
 
 void MiniMap::syncFromEditor()
 {
     setPlainText(m_editor->toPlainText());
+    syncViewport();
+}
+
+void MiniMap::syncViewport()
+{
+    auto *esb = m_editor->verticalScrollBar();
+    auto *msb = verticalScrollBar();
+    if (esb->maximum() > 0)
+        msb->setValue(qRound(static_cast<double>(esb->value()) / esb->maximum() * msb->maximum()));
+    viewport()->update();
 }
 
 void MiniMap::mousePressEvent(QMouseEvent *event)
@@ -53,7 +72,8 @@ void MiniMap::paintEvent(QPaintEvent *event)
     // Draw viewport indicator
     QPainter painter(viewport());
     painter.setOpacity(0.15);
-    painter.setBrush(QColor("#2b579a"));
+    painter.setBrush(ThemeManager::instance().colorScheme().accentColor);
+    painter.setPen(Qt::NoPen);
 
     int editorMax = m_editor->verticalScrollBar()->maximum();
     if (editorMax <= 0) return;

@@ -1,7 +1,11 @@
 #include "MarkdownEditor.h"
 #include "SyntaxHighlighter.h"
 #include "LineNumberArea.h"
+#include "MiniMap.h"
+#include "AutoCompleter.h"
 #include "app/AppConfig.h"
+#include "core/theme/ThemeManager.h"
+#include "core/io/EncodingDetector.h"
 #include <QFile>
 #include <QTextStream>
 #include <QFileInfo>
@@ -10,9 +14,40 @@
 #include <QTimer>
 #include <QKeyEvent>
 #include <QScrollBar>
+#include <QAbstractItemView>
 #include <QRegularExpression>
+#include <QStringDecoder>
+#include <climits>
 
 namespace mdread {
+
+namespace {
+QString decodeBytes(const QByteArray &data, QString &encName)
+{
+    encName = EncodingDetector::detect(data);
+    if (encName == QLatin1String("UTF-16LE")) {
+        QStringDecoder dec(QStringConverter::Utf16LE);
+        QString s = dec.decode(data);
+        s.remove(0, s.startsWith(QChar(0xFEFF)) ? 1 : 0);
+        return s;
+    }
+    if (encName == QLatin1String("UTF-16BE")) {
+        QStringDecoder dec(QStringConverter::Utf16BE);
+        return dec.decode(data);
+    }
+    if (encName == QLatin1String("GBK")) {
+        QStringDecoder dec("GBK");
+        if (dec.isValid())
+            return dec.decode(data);
+        return QString::fromLocal8Bit(data); // system codepage (GBK on zh-CN Windows)
+    }
+    // UTF-8
+    QString s = QString::fromUtf8(data);
+    if (s.startsWith(QChar(0xFEFF)))
+        s.remove(0, 1);
+    return s;
+}
+} // namespace
 
 MarkdownEditor::MarkdownEditor(QWidget *parent) : QPlainTextEdit(parent) { setupEditor(); setupConnections(); }
 MarkdownEditor::~MarkdownEditor() = default;
@@ -32,7 +67,51 @@ void MarkdownEditor::setupEditor()
     setFrameStyle(QFrame::NoFrame);
     setCursorWidth(2);
     setAcceptDrops(true);
+
+    // Minimap sidebar (architecture plan: ui/editor/MiniMap)
+    m_showMiniMap = c.showMiniMap();
+    m_miniMap = new MiniMap(this, this);
+    m_miniMap->setVisible(m_showMiniMap);
+    connect(verticalScrollBar(), &QScrollBar::valueChanged,
+            m_miniMap, &MiniMap::syncViewport);
+
+    // Markdown auto completion (architecture plan: ui/editor/AutoCompleter)
+    m_completer = new AutoCompleter(this);
+    m_completer->setWidget(this);
+
+    // Theme-aware colors (current line, search highlights)
+    applyThemeColors();
+    connect(&ThemeManager::instance(), &ThemeManager::colorSchemeChanged,
+            this, [this](const ThemeManager::ColorScheme &) { applyThemeColors(); });
+
     updateLineNumberAreaWidth(0);
+    highlightCurrentLine();
+}
+
+int MarkdownEditor::updateViewportWidth() const
+{
+    return lineNumberAreaWidth() + (m_showMiniMap && m_miniMap ? m_miniMap->width() : 0);
+}
+
+void MarkdownEditor::applyThemeColors()
+{
+    const auto &scheme = ThemeManager::instance().colorScheme();
+    const int luma = (scheme.editorBg.red() * 299 + scheme.editorBg.green() * 587
+                      + scheme.editorBg.blue() * 114) / 1000;
+    const bool dark = luma < 128;
+
+    m_currentLineBg = scheme.editorLineHighlight;
+    m_searchBg = scheme.searchHighlight;
+    m_searchCurrentBg = scheme.searchCurrent;
+
+    // Canvas colours are painted manually, so they must follow the theme too.
+    m_lineNumberBg = dark ? QColor("#202020") : QColor("#F5F6F7");
+    m_lineNumberFg = dark ? QColor("#7E7E7E") : QColor("#8A8A8A");
+    m_lineNumberActiveFg = scheme.accentColor;
+    m_searchFg = dark ? QColor("#F0F0F0") : QColor("#242424");
+
+    if (m_lineNumberArea)
+        m_lineNumberArea->update();
     highlightCurrentLine();
 }
 
@@ -51,10 +130,15 @@ void MarkdownEditor::setupConnections()
 
 bool MarkdownEditor::openFile(const QString &path)
 {
-    QFile f(path); if (!f.open(QIODevice::ReadOnly|QIODevice::Text)) return false;
-    QTextStream in(&f); in.setEncoding(QStringConverter::Utf8);
-    setPlainText(in.readAll()); f.close();
-    m_filePath = path; document()->setModified(false); emit filePathChanged(m_filePath); return true;
+    QFile f(path);
+    if (!f.open(QIODevice::ReadOnly)) return false;
+    QByteArray data = f.readAll();
+    f.close();
+    setPlainText(decodeBytes(data, m_encoding));
+    m_filePath = path;
+    document()->setModified(false);
+    emit filePathChanged(m_filePath);
+    return true;
 }
 
 bool MarkdownEditor::saveFile(const QString &path)
@@ -164,13 +248,13 @@ int MarkdownEditor::lineNumberAreaWidth() const
 
 void MarkdownEditor::lineNumberAreaPaintEvent(QPaintEvent *event)
 {
-    QPainter p(m_lineNumberArea); p.fillRect(event->rect(), QColor("#f5f5f5"));
+    QPainter p(m_lineNumberArea); p.fillRect(event->rect(), m_lineNumberBg);
     QTextBlock b=firstVisibleBlock(); int bn=b.blockNumber();
     int top=qRound(blockBoundingGeometry(b).translated(contentOffset()).top());
     int bot=top+qRound(blockBoundingRect(b).height()); int cur=textCursor().blockNumber();
     while(b.isValid()&&top<=event->rect().bottom()){
         if(b.isVisible()&&bot>=event->rect().top()){
-            p.setPen(bn==cur?QColor("#2b579a"):QColor("#999"));
+            p.setPen(bn==cur?m_lineNumberActiveFg:m_lineNumberFg);
             p.setFont(bn==cur?QFont(font().family(),font().pointSize(),QFont::Bold):font());
             p.drawText(0,top,m_lineNumberArea->width()-6,fontMetrics().height(),Qt::AlignRight,QString::number(bn+1));
         }
@@ -179,17 +263,92 @@ void MarkdownEditor::lineNumberAreaPaintEvent(QPaintEvent *event)
 }
 
 void MarkdownEditor::setShowLineNumbers(bool s) { m_showLineNumbers=s; m_lineNumberArea->setVisible(s); updateLineNumberAreaWidth(0); }
+void MarkdownEditor::setShowMiniMap(bool s)
+{
+    m_showMiniMap = s;
+    if (m_miniMap) {
+        m_miniMap->setVisible(s);
+        if (s) m_miniMap->raise();
+    }
+    updateLineNumberAreaWidth(0);
+}
+QString MarkdownEditor::detectedEncoding() const { return m_encoding.isEmpty() ? QStringLiteral("UTF-8") : m_encoding; }
 void MarkdownEditor::setEditorFont(const QFont &f) { setFont(f); setTabStopDistance(fontMetrics().horizontalAdvance(' ')*AppConfig::instance().tabWidth()); updateLineNumberAreaWidth(0); }
 void MarkdownEditor::setDarkMode(bool d) { m_highlighter->setDarkMode(d); }
 
+void MarkdownEditor::setWordWrapModeEnabled(bool wrap)
+{
+    setWordWrapMode(wrap ? QTextOption::WrapAtWordBoundaryOrAnywhere : QTextOption::NoWrap);
+    setLineWrapMode(wrap ? WidgetWidth : NoWrap);
+}
+
 void MarkdownEditor::resizeEvent(QResizeEvent *e)
-{ QPlainTextEdit::resizeEvent(e); QRect cr=contentsRect(); m_lineNumberArea->setGeometry(cr.left(),cr.top(),lineNumberAreaWidth(),cr.height()); }
+{
+    QPlainTextEdit::resizeEvent(e);
+    QRect cr=contentsRect();
+    m_lineNumberArea->setGeometry(cr.left(),cr.top(),lineNumberAreaWidth(),cr.height());
+    if (m_miniMap && m_showMiniMap)
+        m_miniMap->setGeometry(cr.right() - m_miniMap->width() + 1, cr.top(), m_miniMap->width(), cr.height());
+}
 
 void MarkdownEditor::keyPressEvent(QKeyEvent *e)
 {
+    // Auto-completer popup navigation
+    if (m_completer && m_completer->popup() && m_completer->popup()->isVisible()) {
+        switch (e->key()) {
+        case Qt::Key_Return:
+        case Qt::Key_Enter:
+        case Qt::Key_Tab:
+            if (m_completer->popup()->currentIndex().isValid()) {
+                insertCompletion(m_completer->currentCompletion());
+                e->accept();
+                return;
+            }
+            break;
+        case Qt::Key_Escape:
+            m_completer->popup()->hide();
+            e->accept();
+            return;
+        default:
+            break;
+        }
+    }
     if(e->key()==Qt::Key_Tab){handleTabKey();return;}
     if(e->key()==Qt::Key_Return||e->key()==Qt::Key_Enter){handleReturnKey();return;}
     QPlainTextEdit::keyPressEvent(e);
+    maybeShowCompleter();
+}
+
+void MarkdownEditor::maybeShowCompleter()
+{
+    if (!m_completer) return;
+    auto c = textCursor();
+    QString blockText = c.block().text().left(c.positionInBlock());
+    auto m = QRegularExpression("(\\S+)$").match(blockText);
+    if (!m.hasMatch() || m.captured(1).length() < 2) {
+        m_completer->popup()->hide();
+        return;
+    }
+    m_completer->setCompletionPrefix(m.captured(1));
+    if (m_completer->completionCount() == 0) {
+        m_completer->popup()->hide();
+        return;
+    }
+    QRect cr = cursorRect();
+    cr.setWidth(m_completer->popup()->sizeHintForColumn(0) + 30);
+    cr.setHeight(m_completer->popup()->sizeHintForRow(0) * 2);
+    m_completer->complete(cr);
+}
+
+void MarkdownEditor::insertCompletion(const QString &completion)
+{
+    auto c = textCursor();
+    QString blockText = c.block().text().left(c.positionInBlock());
+    auto m = QRegularExpression("(\\S+)$").match(blockText);
+    int prefixLen = m.hasMatch() ? m.captured(1).length() : 0;
+    for (int i = 0; i < prefixLen; ++i) c.deletePreviousChar();
+    c.insertText(completion);
+    m_completer->popup()->hide();
 }
 
 void MarkdownEditor::handleTabKey() { textCursor().insertText("    "); }
@@ -212,14 +371,19 @@ void MarkdownEditor::handleReturnKey()
     } else { auto im=QRegularExpression("^(\\s+)").match(cl); c.insertText(im.hasMatch()?"\n"+im.captured(1):"\n"); }
 }
 
-void MarkdownEditor::updateLineNumberAreaWidth(int) { setViewportMargins(lineNumberAreaWidth(),0,0,0); }
+void MarkdownEditor::updateLineNumberAreaWidth(int) { setViewportMargins(lineNumberAreaWidth(),0,updateViewportWidth()-lineNumberAreaWidth(),0); }
 void MarkdownEditor::updateLineNumberArea(const QRect &r, int dy)
 { if(dy) m_lineNumberArea->scroll(0,dy); else m_lineNumberArea->update(0,r.y(),m_lineNumberArea->width(),r.height()); if(r.contains(viewport()->rect())) updateLineNumberAreaWidth(0); }
 
 void MarkdownEditor::highlightCurrentLine()
 {
     QList<QTextEdit::ExtraSelection> sl;
-    if(!isReadOnly()){ QTextEdit::ExtraSelection s; s.format.setBackground(QColor("#f0f4ff")); s.format.setProperty(QTextFormat::FullWidthSelection,true); s.cursor=textCursor(); s.cursor.clearSelection(); sl.append(s); }
+    if(!isReadOnly()){
+        QTextEdit::ExtraSelection s;
+        s.format.setBackground(m_currentLineBg);
+        s.format.setProperty(QTextFormat::FullWidthSelection,true);
+        s.cursor=textCursor(); s.cursor.clearSelection(); sl.append(s);
+    }
     setExtraSelections(sl);
 }
 
@@ -260,19 +424,19 @@ int MarkdownEditor::findAndHighlight(const QString &kw, const FindOptions &opts)
     while(it.hasNext()){auto m=it.next();m_searchPositions.append(m.capturedStart());m_searchLengths.append(m.capturedLength());}
     QList<QTextEdit::ExtraSelection> sels;
     if(!isReadOnly()){
-        QTextEdit::ExtraSelection ls;ls.format.setBackground(QColor("#f0f4ff"));
+        QTextEdit::ExtraSelection ls;ls.format.setBackground(m_currentLineBg);
         ls.format.setProperty(QTextFormat::FullWidthSelection,true);
         ls.cursor=textCursor();ls.cursor.clearSelection();sels.append(ls);
     }
     int cp=textCursor().position();m_currentMatchIndex=-1;int cd=INT_MAX;
     for(int i=0;i<m_searchPositions.size();++i){
-        QTextEdit::ExtraSelection s;s.format.setBackground(QColor("#fff3a8"));s.format.setForeground(QColor("#333"));
+        QTextEdit::ExtraSelection s;s.format.setBackground(m_searchBg);s.format.setForeground(m_searchFg);
         QTextCursor tc(document());tc.setPosition(m_searchPositions[i]);
         tc.setPosition(m_searchPositions[i]+m_searchLengths[i],QTextCursor::KeepAnchor);
         s.cursor=tc;sels.append(s);
         int d=qAbs(m_searchPositions[i]-cp);if(d<cd){cd=d;m_currentMatchIndex=i;}
     }
-    if(m_currentMatchIndex>=0){int si=m_currentMatchIndex+1;if(si<sels.size()){sels[si].format.setBackground(QColor("#ff9632"));sels[si].format.setForeground(QColor("#fff"));}}
+    if(m_currentMatchIndex>=0){int si=m_currentMatchIndex+1;if(si<sels.size()){sels[si].format.setBackground(m_searchCurrentBg);sels[si].format.setForeground(QColor("#fff"));}}
     setExtraSelections(sels);
     emit searchMatchesChanged(m_currentMatchIndex,m_searchPositions.size());
     return m_searchPositions.size();

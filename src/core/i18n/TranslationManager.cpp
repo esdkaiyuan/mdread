@@ -1,9 +1,11 @@
 #include "TranslationManager.h"
 #include "app/AppConfig.h"
+#include "utils/Logger.h"
 #include <QLocale>
 #include <QDir>
 #include <QCoreApplication>
 #include <QLibraryInfo>
+#include <QStringList>
 
 namespace mdread {
 
@@ -55,19 +57,45 @@ void TranslationManager::switchLanguage(const QString &locale)
     m_app->removeTranslator(&m_appTranslator);
     m_app->removeTranslator(&m_qtTranslator);
 
-    // Load app translations
-    QString translationsDir = QCoreApplication::applicationDirPath() + "/translations";
+    const QString baseName = QStringLiteral("mdread_%1").arg(locale);
+    const QString exeDir = QCoreApplication::applicationDirPath();
 
-    // Also try resource path
-    if (m_appTranslator.load(QString("mdread_%1").arg(locale), translationsDir)) {
-        m_app->installTranslator(&m_appTranslator);
-    } else if (m_appTranslator.load(QString(":/translations/mdread_%1").arg(locale))) {
-        m_app->installTranslator(&m_appTranslator);
+    // CMake copies the compiled .qm files to <exe dir>/translations after
+    // each build and installs them to bin/translations. The extra locations
+    // cover in-tree runs, macOS bundles and developer checkouts.
+    const QStringList searchDirs = {
+        exeDir + QStringLiteral("/translations"),
+        exeDir,
+        exeDir + QStringLiteral("/../translations"),
+        QDir::currentPath() + QStringLiteral("/translations"),
+        QStringLiteral(":/translations")
+    };
+
+    if (locale.startsWith(QLatin1String("en"))) {
+        // English is the source language; tr() already returns English.
+        Logger::instance().info(QStringLiteral("Using built-in English strings"));
+    } else {
+        bool loaded = false;
+        for (const QString &dir : searchDirs) {
+            if (m_appTranslator.load(baseName, dir)) {
+                loaded = true;
+                break;
+            }
+        }
+        if (loaded) {
+            m_app->installTranslator(&m_appTranslator);
+            Logger::instance().info(QStringLiteral("Loaded translation %1").arg(baseName));
+        } else {
+            Logger::instance().warning(
+                QStringLiteral("Translation catalog %1.qm not found in: %2")
+                    .arg(baseName, searchDirs.join(QLatin1String(", "))));
+        }
     }
 
-    // Load Qt base translations
-    if (m_qtTranslator.load(QString("qt_%1").arg(locale),
-                            QLibraryInfo::path(QLibraryInfo::TranslationsPath))) {
+    // Qt base translations (standard dialogs, etc.)
+    const QString qtName = QStringLiteral("qt_%1").arg(locale);
+    if (m_qtTranslator.load(qtName, QLibraryInfo::path(QLibraryInfo::TranslationsPath))
+        || m_qtTranslator.load(qtName, exeDir + QStringLiteral("/translations"))) {
         m_app->installTranslator(&m_qtTranslator);
     }
 
