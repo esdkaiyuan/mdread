@@ -1,4 +1,5 @@
 #include "QuickAccessToolbar.h"
+#include "ui/DesignTokens.h"
 #include "ui/IconProvider.h"
 #include "core/io/RecentFiles.h"
 #include <QFrame>
@@ -17,8 +18,9 @@ void QuickAccessToolbar::setupUi()
     setObjectName(QStringLiteral("quickAccessToolbar"));
 
     m_layout = new QHBoxLayout(this);
-    m_layout->setContentsMargins(10, 3, 10, 3);
-    m_layout->setSpacing(2);
+    m_layout->setContentsMargins(tokens::RibbonGroupMarginH, tokens::Space4,
+                                 tokens::RibbonGroupMarginH, tokens::Space4);
+    m_layout->setSpacing(tokens::Space2);
 
     m_btnNew = addNamedAction(QStringLiteral("new"), tr("New"));
     m_btnOpen = addNamedAction(QStringLiteral("open"), tr("Open"));
@@ -47,7 +49,7 @@ void QuickAccessToolbar::setupUi()
     connect(&IconProvider::instance(), &IconProvider::iconsChanged,
             this, &QuickAccessToolbar::refreshIcons);
 
-    setFixedHeight(32);
+    setFixedHeight(tokens::RibbonQatHeight);
 }
 
 void QuickAccessToolbar::refreshRecentMenu()
@@ -90,8 +92,8 @@ QToolButton *QuickAccessToolbar::addAction(const QIcon &icon, const QString &too
     btn->setToolTip(tooltip);
     btn->setAutoRaise(true);
     btn->setFocusPolicy(Qt::NoFocus);
-    btn->setIconSize(QSize(16, 16));
-    btn->setFixedSize(26, 26);
+    btn->setIconSize(QSize(tokens::IconSmall, tokens::IconSmall));
+    btn->setFixedSize(tokens::RibbonQatButton, tokens::RibbonQatButton);
     btn->setCursor(Qt::PointingHandCursor);
     m_layout->addWidget(btn);
     m_buttons.append(btn);
@@ -100,14 +102,17 @@ QToolButton *QuickAccessToolbar::addAction(const QIcon &icon, const QString &too
 
 void QuickAccessToolbar::addSeparator()
 {
+    // Explicit spacers rather than margins on a 1px widget: a fixed-width
+    // frame with contents margins gets squeezed by the layout.
+    m_layout->addSpacing(tokens::Space4);
     auto *sep = new QFrame(this);
     sep->setObjectName(QStringLiteral("qatSeparator"));
     // Hairline is drawn entirely by the theme QSS (background colour).
     sep->setFrameShape(QFrame::NoFrame);
-    sep->setFixedWidth(1);
-    sep->setFixedHeight(16);
-    sep->setContentsMargins(4, 0, 4, 0);
+    sep->setFixedWidth(tokens::RibbonDividerWidth);
+    sep->setFixedHeight(tokens::RibbonGroupCaption);
     m_layout->addWidget(sep);
+    m_layout->addSpacing(tokens::Space4);
 }
 
 void QuickAccessToolbar::retranslateUi()

@@ -1,7 +1,9 @@
 #include "ExportDialog.h"
+#include "DialogKit.h"
 #include "app/AppConfig.h"
 #include "ui/preview/PreviewTheme.h"
 #include <QVBoxLayout>
+#include <QHBoxLayout>
 #include <QFormLayout>
 #include <QDialogButtonBox>
 #include <QPushButton>
@@ -13,13 +15,10 @@ namespace mdread {
 ExportDialog::ExportDialog(QWidget *parent) : QDialog(parent)
 {
     setWindowTitle(tr("Export Document"));
-    setMinimumWidth(460);
+    setMinimumWidth(tokens::DialogMinWidth);
 
-    auto *layout = new QFormLayout(this);
-    layout->setContentsMargins(20, 18, 20, 16);
-    layout->setHorizontalSpacing(14);
-    layout->setVerticalSpacing(10);
-    layout->setFieldGrowthPolicy(QFormLayout::AllNonFixedFieldsGrow);
+    auto *outer = ui::dialogLayout(this);
+    auto *layout = ui::formLayout();
 
     m_formatCombo = new QComboBox();
     m_formatCombo->addItem("PDF", "pdf");
@@ -34,9 +33,12 @@ ExportDialog::ExportDialog(QWidget *parent) : QDialog(parent)
     layout->addRow(tr("Theme:"), m_themeCombo);
 
     auto *pathLayout = new QHBoxLayout();
+    pathLayout->setContentsMargins(0, 0, 0, 0);
+    pathLayout->setSpacing(tokens::Space8);
     m_pathEdit = new QLineEdit();
     m_pathEdit->setPlaceholderText(tr("Output file path..."));
     auto *browseBtn = new QPushButton(tr("Browse..."));
+    browseBtn->setMinimumHeight(tokens::ControlHeightDefault);
     pathLayout->addWidget(m_pathEdit, 1);
     pathLayout->addWidget(browseBtn);
     layout->addRow(tr("Output:"), pathLayout);
@@ -58,10 +60,24 @@ ExportDialog::ExportDialog(QWidget *parent) : QDialog(parent)
         tr("Note: DOCX export requires Pandoc; math/Mermaid rendering requires an internet connection."));
     note->setObjectName(QStringLiteral("hintLabel"));
     note->setWordWrap(true);
-    layout->addRow(note);
 
-    auto *btns = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel);
-    layout->addRow(btns);
+    outer->addLayout(layout);
+    // A note is prose, not a field: let it span both columns.
+    outer->addWidget(note);
+
+    auto *btns = ui::dialogButtons(this,
+        QDialogButtonBox::Ok | QDialogButtonBox::Cancel);
+    outer->addWidget(btns, 0, Qt::AlignRight);
+    if (auto *ok = btns->button(QDialogButtonBox::Ok))
+        ok->setDefault(true);
+
+    // Reading order matches the visual order of the fields.
+    setTabOrder(m_formatCombo, m_themeCombo);
+    setTabOrder(m_themeCombo, m_pathEdit);
+    setTabOrder(m_pathEdit, browseBtn);
+    setTabOrder(browseBtn, m_pageSizeCombo);
+    setTabOrder(m_pageSizeCombo, m_marginSpin);
+    setTabOrder(m_marginSpin, m_tocCheck);
 
     // Restore last export settings
     auto &cfg = AppConfig::instance();

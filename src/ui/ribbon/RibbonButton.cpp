@@ -1,4 +1,5 @@
 #include "RibbonButton.h"
+#include "ui/DesignTokens.h"
 #include "ui/IconProvider.h"
 #include <QSizePolicy>
 
@@ -55,14 +56,16 @@ void RibbonButton::applyStyle()
 
     if (m_size == ButtonSize::Large) {
         setToolButtonStyle(Qt::ToolButtonTextUnderIcon);
-        setIconSize(QSize(32, 32));
-        setFixedSize(78, 72);
+        setIconSize(QSize(tokens::IconLarge, tokens::IconLarge));
+        setFixedSize(tokens::RibbonLargeWidth, tokens::RibbonLargeHeight);
         setProperty("ribbonSize", "large");
     } else {
         setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
-        setIconSize(QSize(16, 16));
-        setMinimumHeight(24);
-        setMaximumHeight(26);
+        setIconSize(QSize(tokens::IconSmall, tokens::IconSmall));
+        // Three small rows must total one large button (3 x 24 = 72) so the
+        // two button classes share the same command height.
+        setFixedHeight(tokens::RibbonSmallHeight);
+        setMinimumWidth(tokens::RibbonSmallMinWidth);
         setProperty("ribbonSize", "small");
     }
 

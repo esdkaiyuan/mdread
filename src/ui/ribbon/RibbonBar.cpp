@@ -1,6 +1,7 @@
 #include "RibbonBar.h"
 #include "RibbonTab.h"
 #include "QuickAccessToolbar.h"
+#include "ui/DesignTokens.h"
 #include <QTabBar>
 #include <QFrame>
 #include <QMouseEvent>
@@ -29,7 +30,7 @@ void RibbonBar::setupUi()
     auto *accent = new QFrame(this);
     accent->setObjectName(QStringLiteral("ribbonAccentLine"));
     accent->setFrameShape(QFrame::NoFrame);
-    accent->setFixedHeight(2);
+    accent->setFixedHeight(tokens::RibbonAccentLine);
     m_mainLayout->addWidget(accent);
 
     // Ribbon pages. All colours live in light.qss / dark.qss so a theme
@@ -41,9 +42,11 @@ void RibbonBar::setupUi()
         bar->setObjectName(QStringLiteral("ribbonTabBar"));
     m_tabWidget->setDocumentMode(false);
     m_tabWidget->setTabPosition(QTabWidget::North);
-    // Three stacked small buttons + group caption need ~102px of command
-    // area; let the content determine the height instead of clipping it.
-    m_tabWidget->setMinimumHeight(128);
+    // Deterministic ribbon height: a 30px tab strip above a 100px command
+    // pane (72px command height + 16px caption + padding). A minimum rather
+    // than a fixed height, so a theme with a taller tab strip can never clip
+    // the command area.
+    m_tabWidget->setMinimumHeight(tokens::RibbonTabBarHeight + tokens::RibbonPaneHeight);
 
     m_mainLayout->addWidget(m_tabWidget);
 }

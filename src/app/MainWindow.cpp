@@ -20,6 +20,7 @@
 #include "ui/dialogs/ImageDialog.h"
 #include "ui/dialogs/AboutDialog.h"
 #include "ui/dialogs/ThemeCustomizeDialog.h"
+#include "ui/dialogs/DialogKit.h"
 #include "core/markdown/MarkdownParser.h"
 #include "core/markdown/ExportEngine.h"
 #include "core/search/SearchEngine.h"
@@ -28,6 +29,7 @@
 #include "core/io/RecentFiles.h"
 #include "ui/preview/PreviewTheme.h"
 #include "ui/IconProvider.h"
+#include "ui/DesignTokens.h"
 #include <QColor>
 #include <QFileDialog>
 #include <QShortcut>
@@ -40,6 +42,7 @@
 #include <QTextBlock>
 #include <QDialog>
 #include <QDialogButtonBox>
+#include <QGridLayout>
 #include <QVBoxLayout>
 #include <QLabel>
 #include <QTextDocument>
@@ -55,13 +58,13 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
     m_syncScroll=nullptr;
     setupUi(); setupShortcuts(); connectSignals(); applyThemeIcons();
     auto &cfg=AppConfig::instance();
-    if(!cfg.windowGeometry().isEmpty()) restoreGeometry(cfg.windowGeometry()); else resize(1280,800);
+    if(!cfg.windowGeometry().isEmpty()) restoreGeometry(cfg.windowGeometry()); else resize(tokens::WindowDefaultWidth,tokens::WindowDefaultHeight);
     if(!cfg.windowState().isEmpty()) restoreState(cfg.windowState());
     m_editorTabs->newTab();
 }
 MainWindow::~MainWindow()=default;
 
-void MainWindow::setupUi() { setWindowTitle("MDRead"); setMinimumSize(900,600); setupRibbon(); setupCentralArea(); setupStatusBar(); }
+void MainWindow::setupUi() { setWindowTitle("MDRead"); setMinimumSize(tokens::WindowMinWidth,tokens::WindowMinHeight); setupRibbon(); setupCentralArea(); setupStatusBar(); }
 
 void MainWindow::setupRibbon()
 {
@@ -204,25 +207,37 @@ void MainWindow::setupToolsTab()
 
 void MainWindow::setupCentralArea()
 {
-    m_fileTree=new FileTreeView(this); m_fileTree->setMinimumWidth(180); m_fileTree->setMaximumWidth(320);
+    // Region widths come from DesignTokens so the three panels agree on a
+    // single min/preferred/max progression instead of three ad-hoc ranges.
+    m_fileTree=new FileTreeView(this);
+    m_fileTree->setMinimumWidth(tokens::SidebarMin);
+    m_fileTree->setMaximumWidth(tokens::SidebarMax);
     m_editorTabs=new EditorTabWidget(this);
     m_preview=new PreviewPanel(this);
     m_preview->setPreviewTheme(AppConfig::instance().previewTheme());
     m_preview->setDarkMode(ThemeManager::instance().isDark());
-    m_outline=new OutlineView(this); m_outline->setMinimumWidth(160); m_outline->setMaximumWidth(280);
+    m_outline=new OutlineView(this);
+    m_outline->setMinimumWidth(tokens::OutlineMin);
+    m_outline->setMaximumWidth(tokens::OutlineMax);
     m_searchPanel=new SearchPanel(this); m_searchPanel->setVisible(false);
-    m_searchPanel->setMinimumWidth(260); m_searchPanel->setMaximumWidth(400);
+    m_searchPanel->setMinimumWidth(tokens::SearchMin);
+    m_searchPanel->setMaximumWidth(tokens::SearchMax);
     m_centerSplitter=new QSplitter(Qt::Horizontal,this);
+    m_centerSplitter->setHandleWidth(tokens::SplitterHandle);
     m_centerSplitter->addWidget(m_editorTabs); m_centerSplitter->addWidget(m_preview);
     m_centerSplitter->setStretchFactor(0,1); m_centerSplitter->setStretchFactor(1,1);
-    m_centerSplitter->setSizes({500,500});
+    m_centerSplitter->setSizes({1,1});
     auto *ls=new QSplitter(Qt::Vertical,this);
+    ls->setHandleWidth(tokens::SplitterHandle);
     ls->addWidget(m_fileTree); ls->addWidget(m_searchPanel);
     ls->setStretchFactor(0,1); ls->setStretchFactor(1,1);
     m_mainSplitter=new QSplitter(Qt::Horizontal,this);
+    m_mainSplitter->setHandleWidth(tokens::SplitterHandle);
     m_mainSplitter->addWidget(ls); m_mainSplitter->addWidget(m_centerSplitter); m_mainSplitter->addWidget(m_outline);
     m_mainSplitter->setStretchFactor(0,0); m_mainSplitter->setStretchFactor(1,1); m_mainSplitter->setStretchFactor(2,0);
-    m_mainSplitter->setSizes({220,800,200});
+    // Sidebars keep their preferred width; the centre takes the remainder.
+    m_mainSplitter->setSizes({tokens::SidebarPreferred, tokens::CenterPreferred,
+                              tokens::OutlinePreferred});
     setCentralWidget(m_mainSplitter);
 }
 
@@ -350,7 +365,7 @@ void MainWindow::setViewMode(int m)
     if(m==3){
         m_editorTabs->setVisible(true);m_preview->setVisible(true);
         m_centerSplitter->setOrientation(Qt::Vertical);
-        m_centerSplitter->setSizes({500,500});
+        m_centerSplitter->setSizes({1,1});
         m_statusBar->setViewMode(tr("Split Vertical"));
         return;
     }
@@ -359,7 +374,7 @@ void MainWindow::setViewMode(int m)
     switch(m){
     case 0:m_editorTabs->setVisible(true);m_preview->setVisible(false);m_statusBar->setViewMode(tr("Editor"));break;
     case 1:m_editorTabs->setVisible(false);m_preview->setVisible(true);m_statusBar->setViewMode(tr("Preview"));break;
-    default:m_editorTabs->setVisible(true);m_preview->setVisible(true);m_centerSplitter->setSizes({500,500});m_statusBar->setViewMode(tr("Split View"));break;
+    default:m_editorTabs->setVisible(true);m_preview->setVisible(true);m_centerSplitter->setSizes({1,1});m_statusBar->setViewMode(tr("Split View"));break;
     }
 }
 
@@ -435,22 +450,39 @@ void MainWindow::showWordCountDialog()
 
     QDialog d(this);
     d.setWindowTitle(tr("Document Statistics"));
-    auto *l=new QVBoxLayout(&d);
-    auto row=[&](const QString &k,const QString &v){
-        return QString("<tr><td><b>%1</b></td><td>%2</td></tr>").arg(k,v);
+    d.setMinimumWidth(tokens::DialogMinWidth);
+
+    // A real grid rather than an HTML table in a QLabel: the two columns line
+    // up with the dialog's content margin and values are selectable.
+    auto *outer = ui::dialogLayout(&d);
+    auto *grid = new QGridLayout();
+    grid->setContentsMargins(0, 0, 0, 0);
+    grid->setHorizontalSpacing(tokens::Space24);
+    grid->setVerticalSpacing(tokens::DialogRowSpacing);
+    grid->setColumnStretch(1, 1);
+
+    int statRow = 0;
+    auto addRow = [&](const QString &key, const QString &value) {
+        auto *k = new QLabel(key, &d);
+        k->setObjectName(QStringLiteral("hintLabel"));
+        auto *v = new QLabel(value, &d);
+        v->setAlignment(Qt::AlignRight | Qt::AlignVCenter);
+        v->setTextInteractionFlags(Qt::TextSelectableByMouse);
+        grid->addWidget(k, statRow, 0);
+        grid->addWidget(v, statRow, 1);
+        ++statRow;
     };
-    auto *lbl=new QLabel(&d);
-    lbl->setText(QLatin1String("<table width='100%'>")+row(tr("Words"),QString::number(words))
-        +row(tr("Characters"),QString::number(text.length()))
-        +row(tr("Lines"),QString::number(lines))
-        +row(tr("Paragraphs"),QString::number(paragraphs))
-        +row(tr("Reading Time"),readingTime)
-        +QLatin1String("</table>"));
-    l->addWidget(lbl);
-    auto *btns=new QDialogButtonBox(QDialogButtonBox::Ok,&d);
-    connect(btns,&QDialogButtonBox::accepted,&d,&QDialog::accept);
-    l->addWidget(btns);
-    d.setMinimumWidth(320);
+    addRow(tr("Words"), QString::number(words));
+    addRow(tr("Characters"), QString::number(text.length()));
+    addRow(tr("Lines"), QString::number(lines));
+    addRow(tr("Paragraphs"), QString::number(paragraphs));
+    addRow(tr("Reading Time"), readingTime);
+
+    outer->addLayout(grid);
+
+    auto *btns = ui::dialogButtons(&d, QDialogButtonBox::Ok);
+    ui::connectDialogButtons(&d, btns);
+    outer->addWidget(btns, 0, Qt::AlignRight);
     d.exec();
 }
 void MainWindow::showSettingsDialog()

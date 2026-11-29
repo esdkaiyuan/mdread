@@ -1,4 +1,5 @@
 #include "SettingsDialog.h"
+#include "DialogKit.h"
 #include "app/AppConfig.h"
 #include "core/i18n/TranslationManager.h"
 #include "core/theme/ThemeManager.h"
@@ -24,22 +25,23 @@ SettingsDialog::SettingsDialog(QWidget *parent)
 void SettingsDialog::setupUi()
 {
     setWindowTitle(tr("Settings"));
-    setMinimumSize(520, 420);
+    setMinimumSize(tokens::DialogTabbedWidth, tokens::DialogTabbedHeight);
 
-    auto *mainLayout = new QVBoxLayout(this);
-    mainLayout->setContentsMargins(16, 14, 16, 14);
-    mainLayout->setSpacing(12);
+    auto *mainLayout = ui::dialogLayout(this);
 
     m_tabs = new QTabWidget(this);
     m_tabs->setObjectName(QStringLiteral("settingsTabs"));
     m_tabs->addTab(createGeneralPage(), tr("General"));
     m_tabs->addTab(createEditorPage(), tr("Editor"));
     m_tabs->addTab(createPreviewPage(), tr("Preview"));
-    mainLayout->addWidget(m_tabs);
+    mainLayout->addWidget(m_tabs, 1);
 
-    auto *btnBox = new QDialogButtonBox(
-        QDialogButtonBox::Ok | QDialogButtonBox::Cancel | QDialogButtonBox::Apply, this);
-    mainLayout->addWidget(btnBox);
+    auto *btnBox = ui::dialogButtons(this, QDialogButtonBox::Ok
+                                             | QDialogButtonBox::Cancel
+                                             | QDialogButtonBox::Apply);
+    mainLayout->addWidget(btnBox, 0, Qt::AlignRight);
+    if (auto *ok = btnBox->button(QDialogButtonBox::Ok))
+        ok->setDefault(true);
 
     connect(btnBox, &QDialogButtonBox::accepted, this, &SettingsDialog::onAccepted);
     connect(btnBox, &QDialogButtonBox::rejected, this, &QDialog::reject);
@@ -50,11 +52,7 @@ void SettingsDialog::setupUi()
 QWidget *SettingsDialog::createGeneralPage()
 {
     auto *page = new QWidget();
-    auto *layout = new QFormLayout(page);
-    layout->setContentsMargins(16, 16, 16, 16);
-    layout->setHorizontalSpacing(14);
-    layout->setVerticalSpacing(10);
-    layout->setFieldGrowthPolicy(QFormLayout::AllNonFixedFieldsGrow);
+    auto *layout = ui::pageFormLayout(page);
 
     m_languageCombo = new QComboBox();
     for (const auto &lang : TranslationManager::instance().availableLanguages()) {
@@ -78,11 +76,7 @@ QWidget *SettingsDialog::createGeneralPage()
 QWidget *SettingsDialog::createEditorPage()
 {
     auto *page = new QWidget();
-    auto *layout = new QFormLayout(page);
-    layout->setContentsMargins(16, 16, 16, 16);
-    layout->setHorizontalSpacing(14);
-    layout->setVerticalSpacing(10);
-    layout->setFieldGrowthPolicy(QFormLayout::AllNonFixedFieldsGrow);
+    auto *layout = ui::pageFormLayout(page);
 
     m_fontCombo = new QFontComboBox();
     m_fontCombo->setFontFilters(QFontComboBox::MonospacedFonts);
@@ -111,11 +105,7 @@ QWidget *SettingsDialog::createEditorPage()
 QWidget *SettingsDialog::createPreviewPage()
 {
     auto *page = new QWidget();
-    auto *layout = new QFormLayout(page);
-    layout->setContentsMargins(16, 16, 16, 16);
-    layout->setHorizontalSpacing(14);
-    layout->setVerticalSpacing(10);
-    layout->setFieldGrowthPolicy(QFormLayout::AllNonFixedFieldsGrow);
+    auto *layout = ui::pageFormLayout(page);
 
     m_previewThemeCombo = new QComboBox();
     for (const auto &t : PreviewTheme::instance().availableThemes())

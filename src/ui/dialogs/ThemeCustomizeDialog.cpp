@@ -1,4 +1,5 @@
 #include "ThemeCustomizeDialog.h"
+#include "DialogKit.h"
 
 #include <QVBoxLayout>
 #include <QHBoxLayout>
@@ -21,11 +22,9 @@ ThemeCustomizeDialog::ThemeCustomizeDialog(QWidget *parent)
 void ThemeCustomizeDialog::setupUi()
 {
     setWindowTitle(tr("Customize Theme Colors"));
-    setMinimumSize(620, 580);
+    setMinimumSize(tokens::DialogWideWidth, tokens::DialogWideHeight);
 
-    auto *mainLayout = new QVBoxLayout(this);
-    mainLayout->setContentsMargins(16, 14, 16, 14);
-    mainLayout->setSpacing(12);
+    auto *mainLayout = ui::dialogLayout(this);
 
     // ── Preset selector ──
     auto *presetLayout = new QHBoxLayout();
@@ -49,12 +48,12 @@ void ThemeCustomizeDialog::setupUi()
     auto *scrollArea = new QScrollArea();
     scrollArea->setWidgetResizable(true);
     scrollArea->setFrameStyle(QFrame::NoFrame);
-    scrollArea->setMinimumWidth(340);
+    scrollArea->setMinimumWidth(tokens::DialogWideWidth / 2);
 
     auto *colorWidget = new QWidget();
     auto *colorLayout = new QVBoxLayout(colorWidget);
-    colorLayout->setSpacing(4);
-    colorLayout->setContentsMargins(0, 0, 8, 0);
+    colorLayout->setSpacing(tokens::Space4);
+    colorLayout->setContentsMargins(0, 0, tokens::Space8, 0);
 
     // Build the color → pointer mapping
     m_colorMap["accentColor"]       = &m_scheme.accentColor;
@@ -135,13 +134,14 @@ void ThemeCustomizeDialog::setupUi()
     pvLayout->addWidget(m_pvRibbon);
 
     auto *pvBody = new QHBoxLayout();
-    pvBody->setSpacing(1);
+    pvBody->setSpacing(tokens::Hairline);
     pvBody->setContentsMargins(0, 0, 0, 0);
 
     m_pvSidebar = new QWidget();
     m_pvSidebar->setFixedWidth(60);
     auto *sideLayout = new QVBoxLayout(m_pvSidebar);
-    sideLayout->setContentsMargins(4, 8, 4, 4);
+    sideLayout->setContentsMargins(tokens::Space4, tokens::Space8,
+                                   tokens::Space4, tokens::Space4);
     m_pvSidebarText = new QLabel("docs/\n  api.md\n  guide.md\nsrc/");
     m_pvSidebarText->setStyleSheet("font-size: 9px; font-family: monospace;");
     sideLayout->addWidget(m_pvSidebarText);
@@ -149,7 +149,8 @@ void ThemeCustomizeDialog::setupUi()
 
     m_pvEditor = new QWidget();
     auto *edLayout = new QVBoxLayout(m_pvEditor);
-    edLayout->setContentsMargins(6, 8, 6, 4);
+    edLayout->setContentsMargins(tokens::Space6, tokens::Space8,
+                                 tokens::Space6, tokens::Space4);
     m_pvEditorText = new QLabel("# Hello\n\nThis is **bold**\nand *italic* text.\n\n```\ncode block\n```");
     m_pvEditorText->setStyleSheet("font-size: 9px; font-family: monospace;");
     edLayout->addWidget(m_pvEditorText);
@@ -180,12 +181,16 @@ void ThemeCustomizeDialog::setupUi()
     btnLayout->addWidget(btnReset);
     btnLayout->addStretch();
 
-    auto *btnBox = new QDialogButtonBox(
-        QDialogButtonBox::Ok | QDialogButtonBox::Cancel | QDialogButtonBox::Apply);
+    auto *btnBox = ui::dialogButtons(this, QDialogButtonBox::Ok
+                                             | QDialogButtonBox::Cancel
+                                             | QDialogButtonBox::Apply);
     connect(btnBox, &QDialogButtonBox::accepted, this, [this]() { onApply(); accept(); });
     connect(btnBox, &QDialogButtonBox::rejected, this, &QDialog::reject);
     connect(btnBox->button(QDialogButtonBox::Apply), &QPushButton::clicked,
             this, &ThemeCustomizeDialog::onApply);
+    if (auto *ok = btnBox->button(QDialogButtonBox::Ok))
+        ok->setDefault(true);
+    btnReset->setMinimumHeight(tokens::ControlHeightDefault);
     btnLayout->addWidget(btnBox);
 
     mainLayout->addLayout(btnLayout);
@@ -197,15 +202,15 @@ QWidget *ThemeCustomizeDialog::createColorRow(const QString &label,
 {
     auto *row = new QWidget();
     auto *layout = new QHBoxLayout(row);
-    layout->setContentsMargins(0, 2, 0, 2);
-    layout->setSpacing(8);
+    layout->setContentsMargins(0, tokens::Space2, 0, tokens::Space2);
+    layout->setSpacing(tokens::Space8);
 
     auto *lbl = new QLabel(label);
     lbl->setFixedWidth(130);
     layout->addWidget(lbl);
 
     auto *btn = new QPushButton();
-    btn->setFixedSize(60, 24);
+    btn->setFixedSize(60, tokens::ControlHeightCompact);
     btn->setProperty("roleKey", roleKey);
     btn->setCursor(Qt::PointingHandCursor);
     layout->addWidget(btn);

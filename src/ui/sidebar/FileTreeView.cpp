@@ -1,8 +1,11 @@
 #include "FileTreeView.h"
+#include "ui/DesignTokens.h"
+#include "ui/IconProvider.h"
 #include <QHeaderView>
 #include <QFileDialog>
-#include <QApplication>
-#include <QStyle>
+#include <QHBoxLayout>
+#include <QLabel>
+#include <QSize>
 
 namespace mdread {
 
@@ -17,24 +20,45 @@ void FileTreeView::setupUi()
     setObjectName(QStringLiteral("sidePanel"));
     m_layout = new QVBoxLayout(this);
     m_layout->setContentsMargins(0, 0, 0, 0);
-    m_layout->setSpacing(2);
+    m_layout->setSpacing(tokens::Space2);
 
-    // Header with open folder button
-    auto *headerLayout = new QHBoxLayout();
-    headerLayout->setContentsMargins(4, 4, 4, 0);
+    // Panel anatomy shared with the outline and search panels: a 28px
+    // header band (caption + actions), then a local filter row.
+    auto *header = new QWidget(this);
+    header->setObjectName(QStringLiteral("panelHeader"));
+    header->setFixedHeight(tokens::PanelHeaderHeight);
+    auto *headerLayout = new QHBoxLayout(header);
+    headerLayout->setContentsMargins(tokens::Space8, 0, tokens::Space4, 0);
+    headerLayout->setSpacing(tokens::Space4);
 
-    m_btnOpenFolder = new QToolButton(this);
-    m_btnOpenFolder->setIcon(QApplication::style()->standardIcon(QStyle::SP_DirOpenIcon));
+    auto *title = new QLabel(tr("Files"), header);
+    title->setObjectName(QStringLiteral("panelTitle"));
+    headerLayout->addWidget(title);
+    headerLayout->addStretch(1);
+
+    m_btnOpenFolder = new QToolButton(header);
+    m_btnOpenFolder->setObjectName(QStringLiteral("panelHeaderButton"));
+    m_btnOpenFolder->setIcon(IconProvider::instance().icon(QStringLiteral("open")));
+    m_btnOpenFolder->setIconSize(QSize(tokens::IconSmall, tokens::IconSmall));
+    m_btnOpenFolder->setFixedSize(tokens::PanelIconButton, tokens::PanelIconButton);
     m_btnOpenFolder->setToolTip(tr("Open Folder"));
-    m_btnOpenFolder->setAutoRaise(true);
+    m_btnOpenFolder->setCursor(Qt::PointingHandCursor);
     headerLayout->addWidget(m_btnOpenFolder);
+    // Rendered icons carry the theme colour, so re-render on a theme switch.
+    connect(&IconProvider::instance(), &IconProvider::iconsChanged, this, [this]() {
+        m_btnOpenFolder->setIcon(IconProvider::instance().icon(QStringLiteral("open")));
+    });
 
+    m_layout->addWidget(header);
+
+    auto *filterRow = new QHBoxLayout();
+    filterRow->setContentsMargins(tokens::Space8, tokens::Space6,
+                                  tokens::Space8, 0);
     m_filterEdit = new QLineEdit(this);
     m_filterEdit->setPlaceholderText(tr("Filter files..."));
     m_filterEdit->setClearButtonEnabled(true);
-    headerLayout->addWidget(m_filterEdit);
-
-    m_layout->addLayout(headerLayout);
+    filterRow->addWidget(m_filterEdit);
+    m_layout->addLayout(filterRow);
 
     // Tree view
     m_model = new QFileSystemModel(this);
@@ -46,7 +70,7 @@ void FileTreeView::setupUi()
     m_treeView->setModel(m_model);
     m_treeView->setHeaderHidden(true);
     m_treeView->setAnimated(true);
-    m_treeView->setIndentation(16);
+    m_treeView->setIndentation(tokens::TreeIndent);
     m_treeView->setSortingEnabled(true);
     m_treeView->sortByColumn(0, Qt::AscendingOrder);
 

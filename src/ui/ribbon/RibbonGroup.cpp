@@ -1,5 +1,6 @@
 #include "RibbonGroup.h"
 #include "RibbonButton.h"
+#include "ui/DesignTokens.h"
 #include <QFrame>
 
 namespace mdread {
@@ -18,15 +19,18 @@ void RibbonGroup::setupUi()
     setObjectName(QStringLiteral("ribbonGroup"));
 
     m_mainLayout = new QVBoxLayout(this);
-    m_mainLayout->setContentsMargins(8, 4, 8, 2);
-    m_mainLayout->setSpacing(2);
+    m_mainLayout->setContentsMargins(tokens::RibbonGroupMarginH,
+                                     tokens::RibbonGroupMarginTop,
+                                     tokens::RibbonGroupMarginH,
+                                     tokens::RibbonGroupMarginBottom);
+    m_mainLayout->setSpacing(tokens::Space2);
 
     // Content area: columns of stacked small buttons, exactly like Office.
     auto *contentWidget = new QWidget(this);
     contentWidget->setObjectName(QStringLiteral("ribbonGroupContent"));
     m_contentLayout = new QHBoxLayout(contentWidget);
     m_contentLayout->setContentsMargins(0, 0, 0, 0);
-    m_contentLayout->setSpacing(4);
+    m_contentLayout->setSpacing(tokens::Space4);
     m_contentLayout->setAlignment(Qt::AlignLeft | Qt::AlignVCenter);
 
     m_mainLayout->addWidget(contentWidget, 1);
@@ -35,7 +39,7 @@ void RibbonGroup::setupUi()
     m_titleLabel = new QLabel(this);
     m_titleLabel->setObjectName(QStringLiteral("ribbonGroupTitle"));
     m_titleLabel->setAlignment(Qt::AlignCenter);
-    m_titleLabel->setFixedHeight(16);
+    m_titleLabel->setFixedHeight(tokens::RibbonGroupCaption);
     m_mainLayout->addWidget(m_titleLabel, 0);
 }
 
@@ -43,7 +47,8 @@ void RibbonGroup::newColumn()
 {
     m_currentColumn = new QVBoxLayout();
     m_currentColumn->setContentsMargins(0, 0, 0, 0);
-    m_currentColumn->setSpacing(1);
+    // Rows must total exactly RibbonLargeHeight, so no gap between them.
+    m_currentColumn->setSpacing(tokens::RibbonColumnSpacing);
     m_currentColumn->setAlignment(Qt::AlignVCenter | Qt::AlignLeft);
     m_contentLayout->addLayout(m_currentColumn);
     m_smallCount = 0;
@@ -82,9 +87,13 @@ void RibbonGroup::addSeparator()
     auto *sep = new QFrame(this);
     sep->setObjectName(QStringLiteral("ribbonGroupSeparator"));
     sep->setFrameShape(QFrame::NoFrame);
-    sep->setFixedWidth(1);
-    sep->setFixedHeight(48);
+    sep->setFixedWidth(tokens::RibbonDividerWidth);
+    sep->setFixedHeight(tokens::RibbonDividerHeight);
     m_contentLayout->addWidget(sep);
+    // A divider ends the current run: the next button must start a new column
+    // instead of stacking below the line.
+    m_currentColumn = nullptr;
+    m_smallCount = 0;
 }
 
 void RibbonGroup::setTitle(const QString &title)

@@ -1,4 +1,5 @@
 #include "PreviewPanel.h"
+#include "ui/DesignTokens.h"
 #include "PreviewTheme.h"
 #include "core/markdown/DocumentStyle.h"
 #include <QWebEngineView>
@@ -34,14 +35,15 @@ void PreviewPanel::setupUi()
 
     m_topBar = new QWidget(this);
     m_topBar->setObjectName(QStringLiteral("previewToolbar"));
-    m_topBar->setFixedHeight(32);
+    m_topBar->setFixedHeight(tokens::ToolbarHeight);
     auto *barLayout = new QHBoxLayout(m_topBar);
-    barLayout->setContentsMargins(8, 3, 8, 3);
-    barLayout->setSpacing(8);
+    barLayout->setContentsMargins(tokens::ToolbarMarginH, tokens::Space4,
+                                  tokens::ToolbarMarginH, tokens::Space4);
+    barLayout->setSpacing(tokens::Space8);
 
     m_themeCombo = new QComboBox(m_topBar);
     m_themeCombo->setObjectName(QStringLiteral("previewThemeCombo"));
-    m_themeCombo->setMinimumWidth(128);
+    m_themeCombo->setMinimumWidth(tokens::ToolbarComboWidth);
     for (const auto &t : PreviewTheme::instance().availableThemes())
         m_themeCombo->addItem(t.name, t.id);
     m_themeCombo->setToolTip(tr("Preview Theme"));

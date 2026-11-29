@@ -1,6 +1,8 @@
 #include "OutlineView.h"
+#include "ui/DesignTokens.h"
 #include <QLabel>
 #include <QHeaderView>
+#include <QHBoxLayout>
 
 namespace mdread {
 
@@ -17,14 +19,23 @@ void OutlineView::setupUi()
     m_layout->setContentsMargins(0, 0, 0, 0);
     m_layout->setSpacing(0);
 
-    m_titleLabel = new QLabel(tr("Outline"), this);
+    // Shared panel anatomy: a 28px header band, then the content.
+    auto *header = new QWidget(this);
+    header->setObjectName(QStringLiteral("panelHeader"));
+    header->setFixedHeight(tokens::PanelHeaderHeight);
+    auto *headerLayout = new QHBoxLayout(header);
+    headerLayout->setContentsMargins(tokens::Space8, 0, tokens::Space4, 0);
+    headerLayout->setSpacing(tokens::Space4);
+    m_titleLabel = new QLabel(tr("Outline"), header);
     m_titleLabel->setObjectName(QStringLiteral("panelTitle"));
-    m_layout->addWidget(m_titleLabel);
+    headerLayout->addWidget(m_titleLabel);
+    headerLayout->addStretch(1);
+    m_layout->addWidget(header);
 
     m_treeWidget = new QTreeWidget(this);
     m_treeWidget->setObjectName(QStringLiteral("outlineTree"));
     m_treeWidget->setHeaderHidden(true);
-    m_treeWidget->setIndentation(16);
+    m_treeWidget->setIndentation(tokens::TreeIndent);
     m_treeWidget->setAnimated(true);
     m_treeWidget->setRootIsDecorated(true);
 

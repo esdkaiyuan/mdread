@@ -1,5 +1,6 @@
 #include "RibbonTab.h"
 #include "RibbonGroup.h"
+#include "ui/DesignTokens.h"
 #include <QFrame>
 
 namespace mdread {
@@ -15,7 +16,7 @@ void RibbonTab::setupUi()
     setObjectName(QStringLiteral("ribbonTab"));
 
     m_layout = new QHBoxLayout(this);
-    m_layout->setContentsMargins(6, 0, 6, 0);
+    m_layout->setContentsMargins(tokens::Space6, 0, tokens::Space6, 0);
     m_layout->setSpacing(0);
     m_layout->setAlignment(Qt::AlignLeft);
 
@@ -41,10 +42,10 @@ void RibbonTab::addGroup(RibbonGroup *group)
         auto *sep = new QFrame(this);
         sep->setObjectName(QStringLiteral("ribbonTabSeparator"));
         sep->setFrameShape(QFrame::NoFrame);
-        sep->setFixedWidth(1);
+        sep->setFixedWidth(tokens::RibbonDividerWidth);
         // Keep the hairline shorter than the group so it reads as a divider
         // between commands rather than a full-height border.
-        sep->setFixedHeight(72);
+        sep->setFixedHeight(tokens::RibbonDividerHeight);
         m_layout->insertWidget(insertPos, sep, 0, Qt::AlignVCenter);
         insertPos++;
     }

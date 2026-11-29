@@ -1,6 +1,7 @@
 #include "LanguageDialog.h"
+#include "DialogKit.h"
 #include "core/i18n/TranslationManager.h"
-#include <QVBoxLayout>
+
 #include <QDialogButtonBox>
 #include <QLabel>
 
@@ -9,12 +10,12 @@ namespace mdread {
 LanguageDialog::LanguageDialog(QWidget *parent) : QDialog(parent)
 {
     setWindowTitle(tr("Select Language"));
-    setMinimumSize(320, 240);
+    setMinimumWidth(tokens::DialogCompactWidth);
 
-    auto *layout = new QVBoxLayout(this);
-    layout->setContentsMargins(20, 18, 20, 16);
-    layout->setSpacing(10);
-    layout->addWidget(new QLabel(tr("Choose your preferred language:")));
+    auto *layout = ui::dialogLayout(this);
+
+    auto *prompt = new QLabel(tr("Choose your preferred language:"), this);
+    layout->addWidget(prompt);
 
     m_list = new QListWidget(this);
     auto &tm = TranslationManager::instance();
@@ -27,12 +28,13 @@ LanguageDialog::LanguageDialog(QWidget *parent) : QDialog(parent)
             m_list->setCurrentItem(item);
     }
     m_list->setObjectName(QStringLiteral("languageList"));
+    m_list->setMinimumHeight(tokens::DialogListMinHeight);
     layout->addWidget(m_list, 1);
 
-    auto *btns = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel);
-    connect(btns, &QDialogButtonBox::accepted, this, &QDialog::accept);
-    connect(btns, &QDialogButtonBox::rejected, this, &QDialog::reject);
-    layout->addWidget(btns);
+    auto *btns = ui::dialogButtons(this,
+        QDialogButtonBox::Ok | QDialogButtonBox::Cancel);
+    ui::connectDialogButtons(this, btns);
+    layout->addWidget(btns, 0, Qt::AlignRight);
 }
 
 QString LanguageDialog::selectedLocale() const

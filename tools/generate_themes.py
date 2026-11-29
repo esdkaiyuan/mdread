@@ -103,6 +103,8 @@ QTabWidget#ribbonTabWidget::pane {
     top: -1px;
 }
 QTabBar#ribbonTabBar { background: $chrome; border: none; }
+/* Tab strip height = 30px: 7px padding + a 16px line box. Matches
+   tokens::RibbonTabBarHeight so the ribbon never jumps when a tab changes. */
 QTabBar#ribbonTabBar::tab {
     background: transparent;
     color: $text_muted;
@@ -119,6 +121,8 @@ QTabBar#ribbonTabBar::tab:selected {
     font-weight: 600;
 }
 QTabBar#ribbonTabBar::tab:hover:!selected { background: $hover; color: $text; }
+/* Optically align the first tab caption with the first quick-access icon. */
+QTabBar#ribbonTabBar::tab:first { margin-left: 8px; }
 
 /* ---- Ribbon groups and command buttons ----------------------------- */
 #ribbonTab { background: $chrome; }
@@ -128,6 +132,8 @@ QTabBar#ribbonTabBar::tab:hover:!selected { background: $hover; color: $text; }
     font-size: 11px;
     padding-bottom: 1px;
 }
+/* Ribbon command buttons. Heights are fixed in C++ (24px small, 72px
+   large) so the three-row column totals exactly one large button. */
 #ribbonButton {
     color: $text;
     background: transparent;
@@ -195,16 +201,30 @@ QTabBar#editorTabBar::close-button {
 }
 QTabBar#editorTabBar::close-button:hover { background: $hover; }
 
-/* ---- Side panels ----------------------------------------------------- */
+/* ---- Side panels -----------------------------------------------------
+   Every panel shares one anatomy: a 28px header band (title + optional
+   actions), an optional local toolbar, then the content. The band owns the
+   background and the rule; the caption inside it is transparent. */
 #sidePanel { background: $surface_alt; }
-#panelTitle {
+#panelHeader {
     background: $chrome;
-    color: $text_muted;
     border-bottom: 1px solid $border;
-    padding: 7px 10px;
+}
+#panelTitle {
+    background: transparent;
+    color: $text_muted;
+    padding: 0 2px;
     font-size: 11px;
     font-weight: 600;
 }
+#panelHeaderButton {
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: 4px;
+    padding: 2px;
+}
+#panelHeaderButton:hover { background: $hover; border-color: $border; }
+#panelHeaderButton:pressed { background: $selected; }
 QTreeView, QTreeWidget, QListWidget, QListView {
     background: $surface_alt;
     color: $text;
@@ -282,13 +302,16 @@ QTabWidget#settingsTabs QTabBar::tab:hover:!selected {
 }
 
 /* ---- Inputs ---------------------------------------------------------- */
+/* Control height = 28px (tokens::ControlHeightDefault):
+   18px content + 2 x 4px padding + 2 x 1px border. Every input, combo and
+   push button in the app derives from this one line. */
 QLineEdit, QSpinBox, QDoubleSpinBox, QComboBox, QTextBrowser {
     background: $surface;
     color: $text;
     border: 1px solid $border_strong;
     border-radius: 4px;
-    padding: 5px 8px;
-    min-height: 20px;
+    padding: 4px 8px;
+    min-height: 18px;
     selection-background-color: $selection;
 }
 QLineEdit:hover, QSpinBox:hover, QDoubleSpinBox:hover, QComboBox:hover {
@@ -351,7 +374,6 @@ QCheckBox, QRadioButton { color: $text; spacing: 8px; }
 QCheckBox:disabled, QRadioButton:disabled { color: $disabled; }
 QCheckBox::indicator, QRadioButton::indicator {
     width: 16px;
-    height: 16px;
     border: 1px solid $border_strong;
     border-radius: 3px;
     background: $surface;
@@ -395,8 +417,8 @@ QPushButton {
     color: $text;
     border: 1px solid $border_strong;
     border-radius: 4px;
-    padding: 6px 16px;
-    min-height: 20px;
+    padding: 4px 14px;
+    min-height: 18px;
 }
 QPushButton:hover { background: $hover; border-color: $accent_soft; }
 QPushButton:pressed { background: $selected; border-color: $accent; }
@@ -462,10 +484,13 @@ QStatusBar#mdStatusBar {
     border-top: 1px solid $border;
     color: $text_muted;
     font-size: 11px;
-    min-height: 24px;
+    min-height: 26px;
 }
 QStatusBar::item { border: none; }
 #statusLabel { color: $text_muted; padding: 2px 8px; font-size: 11px; }
+/* Hairline between status cells; the frame is 1 x 14 px and takes its
+   colour from here, never from the widget. */
+#statusSeparator { background: $border_strong; border: none; }
 #statusButton {
     color: $text_muted;
     background: transparent;

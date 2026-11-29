@@ -1,6 +1,24 @@
 #include "StatusBar.h"
+#include "ui/DesignTokens.h"
+#include <QFrame>
 
 namespace mdread {
+
+namespace {
+
+/// Hairline between two status cells. QStatusBar draws no separators of its
+/// own, which made the right-hand cluster read as one run of loose text.
+QFrame *makeSeparator(QWidget *parent)
+{
+    auto *sep = new QFrame(parent);
+    sep->setObjectName(QStringLiteral("statusSeparator"));
+    sep->setFrameShape(QFrame::NoFrame);
+    sep->setFixedWidth(tokens::RibbonDividerWidth);
+    sep->setFixedHeight(tokens::StatusSeparatorHeight);
+    return sep;
+}
+
+} // namespace
 
 StatusBar::StatusBar(QWidget *parent)
     : QStatusBar(parent)
@@ -14,17 +32,20 @@ void StatusBar::setupUi()
     // active theme instead of being pinned to hard-coded colours.
     setObjectName(QStringLiteral("mdStatusBar"));
     setSizeGripEnabled(false);
+    setMinimumHeight(tokens::StatusBarHeight);
 
     // Cursor position
     m_cursorLabel = new QLabel(tr("Ln 1, Col 1"), this);
     m_cursorLabel->setObjectName(QStringLiteral("statusLabel"));
-    m_cursorLabel->setMinimumWidth(90);
+    m_cursorLabel->setMinimumWidth(tokens::StatusCellMinWidth);
     addWidget(m_cursorLabel);
+
+    addWidget(makeSeparator(this));
 
     // Word count
     m_wordCountLabel = new QLabel(tr("0 words"), this);
     m_wordCountLabel->setObjectName(QStringLiteral("statusLabel"));
-    m_wordCountLabel->setMinimumWidth(90);
+    m_wordCountLabel->setMinimumWidth(tokens::StatusCellMinWidth);
     addWidget(m_wordCountLabel);
 
     // Encoding (right side)
@@ -36,10 +57,14 @@ void StatusBar::setupUi()
             this, &StatusBar::encodingButtonClicked);
     addPermanentWidget(m_encodingButton);
 
+    addPermanentWidget(makeSeparator(this));
+
     // File type
     m_fileTypeLabel = new QLabel("Markdown", this);
     m_fileTypeLabel->setObjectName(QStringLiteral("statusLabel"));
     addPermanentWidget(m_fileTypeLabel);
+
+    addPermanentWidget(makeSeparator(this));
 
     // View mode
     m_viewModeButton = new QPushButton(tr("Split View"), this);
@@ -49,6 +74,8 @@ void StatusBar::setupUi()
     connect(m_viewModeButton, &QPushButton::clicked,
             this, &StatusBar::viewModeButtonClicked);
     addPermanentWidget(m_viewModeButton);
+
+    addPermanentWidget(makeSeparator(this));
 
     // Language
     m_languageButton = new QPushButton("English", this);

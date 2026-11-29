@@ -1,4 +1,5 @@
 #include "MiniMap.h"
+#include "ui/DesignTokens.h"
 #include "MarkdownEditor.h"
 #include "core/theme/ThemeManager.h"
 #include <QScrollBar>
@@ -15,7 +16,7 @@ MiniMap::MiniMap(MarkdownEditor *editor, QWidget *parent)
     setVerticalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
     setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
     setTextInteractionFlags(Qt::NoTextInteraction);
-    setFixedWidth(120);
+    setFixedWidth(tokens::MiniMapWidth);
     setFont(QFont(editor->font().family(), 2));
     setWordWrapMode(QTextOption::NoWrap);
     setLineWrapMode(NoWrap);

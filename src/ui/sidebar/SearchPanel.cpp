@@ -1,4 +1,5 @@
 #include "SearchPanel.h"
+#include "ui/DesignTokens.h"
 #include "core/search/SearchEngine.h"
 #include <QHeaderView>
 #include <QHBoxLayout>
@@ -28,7 +29,21 @@ void SearchPanel::setupUi()
 {
     setObjectName(QStringLiteral("sidePanel"));
     auto *ml = new QVBoxLayout(this);
-    ml->setContentsMargins(0,0,0,0);
+    ml->setContentsMargins(0, 0, 0, 0);
+    ml->setSpacing(0);
+
+    auto *header = new QWidget(this);
+    header->setObjectName(QStringLiteral("panelHeader"));
+    header->setFixedHeight(tokens::PanelHeaderHeight);
+    auto *headerLayout = new QHBoxLayout(header);
+    headerLayout->setContentsMargins(tokens::Space8, 0, tokens::Space4, 0);
+    headerLayout->setSpacing(tokens::Space4);
+    auto *title = new QLabel(tr("Search"), header);
+    title->setObjectName(QStringLiteral("panelTitle"));
+    headerLayout->addWidget(title);
+    headerLayout->addStretch(1);
+    ml->addWidget(header);
+
     m_tabs = new QTabWidget(this);
     m_tabs->setObjectName(QStringLiteral("sideTabs"));
     m_tabs->setDocumentMode(true);
@@ -41,8 +56,9 @@ QWidget *SearchPanel::createFileSearchPage()
 {
     auto *p = new QWidget();
     auto *l = new QVBoxLayout(p);
-    l->setContentsMargins(8,8,8,8);
-    l->setSpacing(6);
+    l->setContentsMargins(tokens::Space8, tokens::Space8,
+                          tokens::Space8, tokens::Space8);
+    l->setSpacing(tokens::Space6);
 
     m_fileFindEdit = new QLineEdit(p);
     m_fileFindEdit->setPlaceholderText(tr("Find..."));
@@ -52,8 +68,8 @@ QWidget *SearchPanel::createFileSearchPage()
     auto *nav = new QHBoxLayout();
     m_btnFilePrev = new QPushButton(tr("< Prev"), p);
     m_btnFileNext = new QPushButton(tr("Next >"), p);
-    m_btnFilePrev->setMinimumWidth(72);
-    m_btnFileNext->setMinimumWidth(72);
+    m_btnFilePrev->setMinimumWidth(tokens::SearchNavButtonWidth);
+    m_btnFileNext->setMinimumWidth(tokens::SearchNavButtonWidth);
     m_fileMatchLabel = new QLabel(p);
     m_fileMatchLabel->setObjectName(QStringLiteral("hintLabel"));
     nav->addWidget(m_btnFilePrev);
@@ -111,8 +127,9 @@ QWidget *SearchPanel::createGlobalSearchPage()
 {
     auto *p = new QWidget();
     auto *l = new QVBoxLayout(p);
-    l->setContentsMargins(8,8,8,8);
-    l->setSpacing(6);
+    l->setContentsMargins(tokens::Space8, tokens::Space8,
+                          tokens::Space8, tokens::Space8);
+    l->setSpacing(tokens::Space6);
 
     m_globalFindEdit = new QLineEdit(p);
     m_globalFindEdit->setPlaceholderText(tr("Search in all files..."));
@@ -146,7 +163,7 @@ QWidget *SearchPanel::createGlobalSearchPage()
 
     m_globalProgress = new QProgressBar(p);
     m_globalProgress->setVisible(false);
-    m_globalProgress->setFixedHeight(4);
+    m_globalProgress->setFixedHeight(tokens::Space4);
     m_globalProgress->setTextVisible(false);
     l->addWidget(m_globalProgress);
 
