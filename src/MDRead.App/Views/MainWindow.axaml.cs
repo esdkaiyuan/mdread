@@ -35,6 +35,9 @@ public partial class MainWindow : Window
     /// <summary>Exports the open document as a PDF; used by the headless smoke test.</summary>
     public bool ExportPdf(string path) => Shell.ExportPdf(path);
 
+    /// <summary>Closes the dialog in front; used by the headless smoke test.</summary>
+    public void DismissTopDialog() => Shell.DismissTopDialog();
+
     private async void OnClosing(object? sender, WindowClosingEventArgs e)
     {
         if (_closeConfirmed)
@@ -53,15 +56,20 @@ public partial class MainWindow : Window
 
     protected override void OnClosed(EventArgs e)
     {
-        AppState.Update(s =>
+        // A run that forced its own size — a screenshot, a smoke test — must not
+        // write that size back as the user's preference.
+        if (LaunchOptions.Width is null && LaunchOptions.Height is null)
         {
-            s.WindowMaximized = WindowState == WindowState.Maximized;
-            if (WindowState == WindowState.Normal)
+            AppState.Update(s =>
             {
-                s.WindowWidth = Width;
-                s.WindowHeight = Height;
-            }
-        });
+                s.WindowMaximized = WindowState == WindowState.Maximized;
+                if (WindowState == WindowState.Normal)
+                {
+                    s.WindowWidth = Width;
+                    s.WindowHeight = Height;
+                }
+            });
+        }
 
         base.OnClosed(e);
     }

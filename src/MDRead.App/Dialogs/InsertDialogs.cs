@@ -12,10 +12,10 @@ public sealed record ImageRequest(string Path, string AltText);
 /// <summary>The two insert dialogs. Both are small forms, so they share a file.</summary>
 public static class InsertDialogs
 {
-    public static async Task<TableRequest?> ShowTableAsync(Window owner)
+    public static async Task<TableRequest?> ShowTableAsync(DialogHost host)
     {
-        var window = DialogKit.CreateFrame(Localizer.T("Dlg.Table"), out var content, width: 380);
-        var footer = DialogKit.CreateFooter(window);
+        var card = DialogKit.CreateFrame(Localizer.T("Dlg.Table"), out var content, width: 380);
+        var footer = DialogKit.CreateFooter(card);
 
         var rows = new NumericUpDown { Value = 3, Minimum = 1, Maximum = 50, Increment = 1, FormatString = "0" };
         var columns = new NumericUpDown { Value = 3, Minimum = 1, Maximum = 12, Increment = 1, FormatString = "0" };
@@ -27,28 +27,28 @@ public static class InsertDialogs
 
         TableRequest? result = null;
         footer.Children.Add(DialogKit.FooterButton(
-            new DialogButton(Localizer.T("Dlg.Cancel"), null), window, _ => window.Close()));
+            new DialogButton(Localizer.T("Dlg.Cancel"), null), card, card.Close));
         footer.Children.Add(DialogKit.FooterButton(
-            new DialogButton(Localizer.T("Dlg.Ok"), "ok", IsDefault: true, IsAccent: true), window, _ =>
+            new DialogButton(Localizer.T("Dlg.Ok"), "ok", IsDefault: true, IsAccent: true), card, _ =>
             {
                 result = new TableRequest(
                     (int)(rows.Value ?? 3),
                     (int)(columns.Value ?? 3),
                     header.IsChecked == true);
-                window.Close();
+                card.Close(result);
             }));
 
-        await window.ShowDialog(owner);
+        await host.ShowAsync(card);
         return result;
     }
 
-    public static async Task<ImageRequest?> ShowImageAsync(Window owner)
+    public static async Task<ImageRequest?> ShowImageAsync(DialogHost host)
     {
-        var window = DialogKit.CreateFrame(Localizer.T("Dlg.Image"), out var content, width: 540);
-        var footer = DialogKit.CreateFooter(window);
+        var card = DialogKit.CreateFrame(Localizer.T("Dlg.Image"), out var content, width: 540);
+        var footer = DialogKit.CreateFooter(card);
 
-        var pathBox = new TextBox { MinWidth = 300 };
-        var altBox = new TextBox { MinWidth = 300 };
+        var pathBox = new TextBox();
+        var altBox = new TextBox();
 
         var browse = new Button { Content = Localizer.T("Dlg.Browse"), MinWidth = 84 };
         var pathRow = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto") };
@@ -62,7 +62,10 @@ public static class InsertDialogs
 
         browse.Click += async (_, _) =>
         {
-            var files = await window.StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
+            if (host.Storage is not { } storage)
+                return;
+
+            var files = await storage.OpenFilePickerAsync(new FilePickerOpenOptions
             {
                 Title = Localizer.T("Dlg.Image"),
                 AllowMultiple = false,
@@ -82,19 +85,19 @@ public static class InsertDialogs
 
         ImageRequest? result = null;
         footer.Children.Add(DialogKit.FooterButton(
-            new DialogButton(Localizer.T("Dlg.Cancel"), null), window, _ => window.Close()));
+            new DialogButton(Localizer.T("Dlg.Cancel"), null), card, card.Close));
         footer.Children.Add(DialogKit.FooterButton(
-            new DialogButton(Localizer.T("Dlg.Ok"), "ok", IsDefault: true, IsAccent: true), window, _ =>
+            new DialogButton(Localizer.T("Dlg.Ok"), "ok", IsDefault: true, IsAccent: true), card, _ =>
             {
                 var path = pathBox.Text?.Trim() ?? string.Empty;
                 if (path.Length == 0)
                     return;
 
                 result = new ImageRequest(path, altBox.Text?.Trim() ?? string.Empty);
-                window.Close();
+                card.Close(result);
             }));
 
-        await window.ShowDialog(owner);
+        await host.ShowAsync(card);
         return result;
     }
 }

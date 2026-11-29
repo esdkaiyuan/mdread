@@ -95,6 +95,9 @@
     <sys:String x:Key="Status.Saved">已保存</sys:String>
     <sys:String x:Key="Status.Modified">未保存的更改</sys:String>
     <sys:String x:Key="Status.Untitled">未命名</sys:String>
+    <sys:String x:Key="Status.EncodingTip">用其他编码重新打开</sys:String>
+    <sys:String x:Key="Status.LineEndingTip">保存时使用的换行符</sys:String>
+    <sys:String x:Key="Status.ViewModeTip">在编辑器、预览与分栏之间切换</sys:String>
 
     <sys:String x:Key="Dlg.Ok">确定</sys:String>
     <sys:String x:Key="Dlg.Cancel">取消</sys:String>

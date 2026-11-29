@@ -17,18 +17,15 @@
                 <Button x:Name="EncodingButton"
                         Classes="panelHeader"
                         FontSize="11.5"
-                        Content="UTF-8"
-                        ToolTip.Tip="Reopen with a different encoding" />
+                        Content="UTF-8" />
                 <Button x:Name="LineEndingButton"
                         Classes="panelHeader"
                         FontSize="11.5"
-                        Content="LF"
-                        ToolTip.Tip="Line ending" />
+                        Content="LF" />
                 <Button x:Name="ViewModeButton"
                         Classes="panelHeader"
                         FontSize="11.5"
-                        Content="Split"
-                        ToolTip.Tip="Switch view" />
+                        Content="Split" />
             </StackPanel>
         </Grid>
     </Border>

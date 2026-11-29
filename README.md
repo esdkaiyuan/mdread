@@ -6,6 +6,10 @@ same UI code.
 
 ![MDRead](docs/screenshot-light.png)
 
+On a phone the same interface narrows to one column, the side panel turns into a
+sheet, and dialogs turn into cards: see `docs/screenshot-phone.png`,
+`docs/screenshot-phone-panel.png` and `docs/screenshot-phone-dialog.png`.
+
 ## Why this is a rewrite
 
 The first version was Qt 6 / C++. It was a good editor, but it could not be built
@@ -66,6 +70,7 @@ src/
 tests/
   MDRead.Core.Tests/  40 tests over the parts that are easy to get wrong.
 tools/pdf_probe.py    Reads an exported PDF back and checks its structure.
+tools/png_probe.py    Reads pixels out of a screenshot without any image library.
 legacy/qt/            The previous Qt implementation, kept for reference.
 ```
 
@@ -89,8 +94,12 @@ legacy/qt/            The previous Qt implementation, kept for reference.
   Simplified Chinese, ribbon with File/Home/Insert/View/Help, status bar with
   encoding and line-ending menus, a side panel you can drag wider.
 - **Small screens** — below 780 px the ribbon folds to its tab strip, the panes
-  become one at a time, and the side panel becomes a sheet over the document
-  instead of a column beside it.
+  become one at a time, the status bar drops the counters that no longer fit, and
+  the side panel becomes a sheet over the document instead of a column beside it.
+- **Dialogs everywhere** — settings, export, insert, recent files, about and the
+  unsaved-changes prompt are built as cards and then hosted: a modal window on a
+  desktop, a centred card on a scrim over the document where the platform has one
+  view instead of windows. The same dialog code runs on both.
 - **Export** — self-contained HTML (styles embedded, opens offline) and a real
   PDF, laid out at A4 and rendered at 150 dpi.
 
@@ -111,6 +120,10 @@ legacy/qt/            The previous Qt implementation, kept for reference.
 - **Commands live in one place.** `IMainCommands` is implemented once by the
   shell, so the ribbon, the keyboard and the panels cannot disagree about what
   "Save" does.
+- **A dialog is a card, not a window.** The dialog modules build content and a
+  footer and hand them to a host; the host decides whether that becomes a modal
+  window or a centred card on the in-app layer. That one split is what makes the
+  phone build possible — a phone has no second window to open.
 
 ## Checking it without looking at it
 
@@ -122,6 +135,21 @@ dotnet run --project src/MDRead.Desktop -- \
 ```
 
 `--panel` opens the side panel first, which is how the phone sheet is checked.
+`--overlay` draws dialogs as cards inside the view instead of opening windows —
+what a phone does — and `--dialog=<about|settings|export|recent|shortcuts|
+language|unsaved>` opens one before the frame is taken. A dialog that really is a
+window gets captured next to the main frame, with a `-dialog` suffix, because it
+is not part of the window's visual tree:
+
+```bash
+dotnet run --project src/MDRead.Desktop -- --overlay --dialog=settings \
+  --theme=light --width=430 --height=860 --shot=out/phone-dialog.png docs/sample.md
+```
+
+Add `--dialog-close=<ms>` to dismiss that dialog before the frame is taken: the
+shot then has no card and no scrim, which is how the dismissal path gets checked
+instead of assumed.
+
 `--pdf=out/file.pdf` exports instead of taking a picture, and
 `tools/pdf_probe.py` reads that file back — page count, cross-reference offsets,
 and the first page out as a PNG — so a broken writer fails a command rather than
@@ -132,6 +160,16 @@ dotnet run --project src/MDRead.Desktop -- --pdf=out/sample.pdf docs/sample.md
 python tools/pdf_probe.py out/sample.pdf out/page1.png 1
 ```
 
+`tools/png_probe.py` answers the other half of the question. A screenshot shows
+that a card is there; sampling a pixel says whether the scrim behind it is 40%
+black, whether a border sits on the expected column, or whether a label was
+painted over by the field next to it:
+
+```bash
+python tools/png_probe.py pixel out/phone-dialog.png 200 13 5 700
+python tools/png_probe.py crop  out/phone-dialog.png out/zoom.png 20 425 400 60 3
+```
+
 These are how the screenshots in `docs/` were produced, and how layout
 regressions get caught in a build script.
 
@@ -139,12 +177,13 @@ regressions get caught in a build script.
 
 - **No minimap or multi-cursor.** Both are real features, neither is needed for
   the editing loop the editor is built around.
-- **Dialogs are windows.** On the phone heads the file, folder and save pickers
-  work — they only need a top level — but every dialog (settings, export, about,
-  the unsaved-changes prompt) needs a window and is therefore desktop-only. An
-  in-app modal host is the next piece of work for a phone release.
-- **A phone release also needs its own chrome.** The layout adapts, but the tab
-  strip is sized for a mouse and the ribbon assumes a pointer.
+- **iOS is unbuilt.** The head project is there, but it needs a Mac with Xcode;
+  nothing on this machine can compile or run it, so it stays unverified rather
+  than claimed.
+- **A phone release still needs its own chrome.** The layout adapts and every
+  dialog now works without a window, but the tab strip is sized for a mouse and
+  the ribbon assumes a pointer: those want a thumb-sized toolbar before this is a
+  phone application rather than a desktop one that fits.
 
 ## 中文说明
 
@@ -160,5 +199,7 @@ MDRead 是一个 Markdown 编辑器，支持实时预览、文件树、大纲和
 - 运行测试：`dotnet test MDRead.slnx`
 - 导出：HTML（样式内嵌，离线可看）与 PDF（A4，150 dpi）
 - 窄窗口（<780 px）下功能区收成标签条，左右分栏变单栏，侧边栏改为浮层
+- 对话框（设置 / 导出 / 插入 / 最近文件 / 关于 / 未保存提示）在桌面端是独立窗口，
+  在只有一个视图的手机端是盖在正文上的一张卡片，代码只有一份
 
 `legacy/qt/` 保留上一版 Qt 实现，仅供对照。

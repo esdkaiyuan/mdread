@@ -30,6 +30,18 @@ public static class LaunchOptions
     /// <summary>When set, the document is exported as a PDF here and the app quits.</summary>
     public static string? PdfPath { get; set; }
 
+    /// <summary>
+    /// Draws dialogs inside the view instead of opening a window, which is what a
+    /// phone does. Used to photograph the card on a desktop.
+    /// </summary>
+    public static bool OverlayDialogs { get; set; }
+
+    /// <summary>Opens this dialog at startup; see <c>--dialog</c>.</summary>
+    public static string? Dialog { get; set; }
+
+    /// <summary>Dismisses the start-up dialog after this many milliseconds.</summary>
+    public static int? CloseDialogAfter { get; set; }
+
     public static void Parse(IEnumerable<string> args)
     {
         foreach (var arg in args)
@@ -38,6 +50,10 @@ public static class LaunchOptions
                 ScreenshotPath = arg["--shot=".Length..];
             else if (arg.StartsWith("--pdf=", StringComparison.Ordinal))
                 PdfPath = arg["--pdf=".Length..];
+            else if (arg.StartsWith("--dialog=", StringComparison.Ordinal))
+                Dialog = arg["--dialog=".Length..];
+            else if (arg.StartsWith("--dialog-close=", StringComparison.Ordinal))
+                CloseDialogAfter = int.TryParse(arg["--dialog-close=".Length..], out var ms) ? ms : null;
             else if (arg.StartsWith("--theme=", StringComparison.Ordinal))
                 ThemeOverride = arg["--theme=".Length..];
             else if (arg.StartsWith("--width=", StringComparison.Ordinal))
@@ -46,6 +62,8 @@ public static class LaunchOptions
                 Height = double.TryParse(arg["--height=".Length..], out var h) ? h : null;
             else if (arg == "--panel")
                 OpenPanel = true;
+            else if (arg == "--overlay")
+                OverlayDialogs = true;
             else if (!arg.StartsWith('-'))
                 DocumentToOpen = arg;
         }

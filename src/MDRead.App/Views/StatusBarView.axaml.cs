@@ -1,6 +1,7 @@
 using Avalonia.Controls;
 using Avalonia.Markup.Xaml;
 using MDRead.App.Localization;
+using MDRead.App.Services;
 using MDRead.Core.Documents;
 using MDRead.Core.Settings;
 
@@ -82,9 +83,10 @@ public partial class StatusBarView : UserControl
                 ? $"{_documentName} · {Localizer.T("Status.Modified")}"
                 : $"{_documentName} · {Localizer.T("Status.Saved")}";
 
-        StateText.Foreground = Avalonia.Application.Current?.FindResource("AppTextMuted")
-                                   as Avalonia.Media.IBrush
-                               ?? Avalonia.Media.Brushes.Gray;
+        // The token, resolved for the current theme. Looking the brush up on the
+        // Application alone finds nothing here — the colours live in the theme
+        // dictionaries, and a miss used to fall through to plain grey.
+        StateText.Foreground = ThemeResources.Brush("AppTextMuted", Avalonia.Media.Color.FromRgb(0x65, 0x6D, 0x76));
 
         EncodingButton.Content = _encoding.Name;
         EncodingButton.IsEnabled = _documentName is not null;
@@ -106,5 +108,20 @@ public partial class StatusBarView : UserControl
             _ => Localizer.T("Btn.Split"),
         };
 
+        ToolTip.SetTip(EncodingButton, Localizer.T("Status.EncodingTip"));
+        ToolTip.SetTip(LineEndingButton, Localizer.T("Status.LineEndingTip"));
+        ToolTip.SetTip(ViewModeButton, Localizer.T("Status.ViewModeTip"));
+    }
+
+    /// <summary>
+    /// Drops the read-only counters when the strip has no room for them. The
+    /// buttons stay: they are the only way to change encoding and line ending on
+    /// a phone, where there is no ribbon room for them either.
+    /// </summary>
+    public void SetCompact(bool compact)
+    {
+        CountText.IsVisible = !compact;
+        StateText.IsVisible = !compact;
+        ViewModeButton.IsVisible = !compact;
     }
 }

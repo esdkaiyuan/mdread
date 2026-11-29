@@ -1,8 +1,8 @@
 using Avalonia;
 using Avalonia.Controls;
-using Avalonia.Input;
 using Avalonia.Layout;
 using Avalonia.Media;
+using MDRead.App.Services;
 
 namespace MDRead.App.Dialogs;
 
@@ -15,49 +15,22 @@ public sealed record DialogButton(string Label, string? Result = null, bool IsDe
 /// </summary>
 /// <remarks>
 /// Built in code rather than per-dialog XAML so every dialog inherits the same
-/// spacing, the same footer and the same behaviour on Escape.
+/// spacing, the same footer and the same behaviour on Escape. Nothing here
+/// decides whether the result is a window or an overlay — that belongs to
+/// <see cref="DialogHost"/>, and it is what makes the phone build work.
 /// </remarks>
 public static class DialogKit
 {
-    public static Window CreateFrame(string title, out StackPanel content, double width = 460)
+    public static DialogCard CreateFrame(string title, out StackPanel content, double width = 460)
     {
-        content = new StackPanel { Spacing = 14 };
-
-        var root = new DockPanel { Margin = new Thickness(22, 18, 22, 16) };
-        var body = content;
-        root.Children.Add(body);
-
-        var window = new Window
-        {
-            Title = title,
-            Width = width,
-            SizeToContent = SizeToContent.Height,
-            CanResize = false,
-            WindowStartupLocation = WindowStartupLocation.CenterOwner,
-            Background = Application.Current?.FindResource("AppBackground") as IBrush,
-            Content = root,
-        };
-
-        // Every dialog can be dismissed with Escape, whether or not it has a
-        // Cancel button to click.
-        window.KeyDown += (_, e) =>
-        {
-            if (e.Key != Key.Escape)
-                return;
-
-            e.Handled = true;
-            window.Close();
-        };
-
-        return window;
+        var card = new DialogCard(title, width);
+        content = card.Content;
+        return card;
     }
 
     /// <summary>Builds the footer and returns the row so the caller can add buttons.</summary>
-    public static StackPanel CreateFooter(Window window)
+    public static StackPanel CreateFooter(DialogCard card)
     {
-        if (window.Content is not DockPanel root)
-            throw new InvalidOperationException("Dialog frame expected a DockPanel root.");
-
         var footer = new StackPanel
         {
             Orientation = Orientation.Horizontal,
@@ -65,15 +38,14 @@ public static class DialogKit
             Spacing = 8,
         };
 
-        if (root.Children.Count > 0 && root.Children[0] is Control body)
-            body.Margin = new Thickness(0, 0, 0, 16);
-
-        DockPanel.SetDock(footer, Dock.Bottom);
-        root.Children.Add(footer);
+        // Space between the body and the buttons, set once here so no dialog has
+        // to remember it.
+        card.Content.Margin = new Thickness(0, 0, 0, 16);
+        card.Footer = footer;
         return footer;
     }
 
-    public static Button FooterButton(DialogButton spec, Window window, Action<object?> close)
+    public static Button FooterButton(DialogButton spec, DialogCard card, Action<object?> close)
     {
         var button = new Button
         {
@@ -96,39 +68,36 @@ public static class DialogKit
     /// Shows a message with the given buttons and returns the chosen result, or
     /// null when the dialog was dismissed.
     /// </summary>
-    public static async Task<string?> AskAsync(Window owner, string title, string message,
+    public static async Task<string?> AskAsync(DialogHost host, string title, string message,
                                                params DialogButton[] buttons)
     {
         if (buttons.Length == 0)
             buttons = [new DialogButton("OK", "ok", IsDefault: true, IsAccent: true)];
 
-        var window = CreateFrame(title, out var content);
-        var footer = CreateFooter(window);
+        var card = CreateFrame(title, out var content);
+        var footer = CreateFooter(card);
 
         content.Children.Add(new TextBlock
         {
             Text = message,
             TextWrapping = TextWrapping.Wrap,
-            Foreground = Application.Current?.FindResource("AppText") as IBrush,
+            Foreground = ThemeResources.Brush("AppText", Color.FromRgb(0x1F, 0x23, 0x28)),
         });
 
-        object? result = null;
         foreach (var spec in buttons)
-            footer.Children.Add(FooterButton(spec, window, value =>
-            {
-                result = value;
-                window.Close();
-            }));
+            footer.Children.Add(FooterButton(spec, card, card.Close));
 
-        if (owner.IsVisible)
-            await window.ShowDialog(owner);
-        else
-            window.Show();
-
+        var result = await host.ShowAsync(card);
         return result as string;
     }
 
     /// <summary>A label/value row, used by the settings and export dialogs.</summary>
+    /// <remarks>
+    /// The editor is stretched into the value column and carries no minimum of
+    /// its own. A minimum wider than the column is not clamped on a narrow
+    /// screen: Avalonia centres the overflow, so the field slides left and paints
+    /// over its label. The card's width is what keeps a field wide enough.
+    /// </remarks>
     public static Grid Field(string label, Control editor, double labelWidth = 110)
     {
         var grid = new Grid
@@ -140,20 +109,18 @@ public static class DialogKit
         {
             Text = label,
             VerticalAlignment = VerticalAlignment.Center,
-            Foreground = Application.Current?.FindResource("AppTextMuted") as IBrush,
+            Foreground = ThemeResources.Brush("AppTextMuted", Color.FromRgb(0x65, 0x6D, 0x76)),
         };
+
+        // Combos and boxes size to their content unless told otherwise, which
+        // leaves a form with a ragged right edge. One rule here keeps every row
+        // the same width, on a phone and on a desktop.
+        editor.HorizontalAlignment = HorizontalAlignment.Stretch;
 
         Grid.SetColumn(text, 0);
         Grid.SetColumn(editor, 1);
         grid.Children.Add(text);
         grid.Children.Add(editor);
         return grid;
-    }
-
-    public static TextBox PathField(string value, out Button browse)
-    {
-        var box = new TextBox { Text = value, MinWidth = 260 };
-        browse = new Button { Content = "…", MinWidth = 34 };
-        return box;
     }
 }

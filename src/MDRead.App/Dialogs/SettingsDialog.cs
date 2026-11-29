@@ -2,6 +2,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Layout;
 using Avalonia.Media;
+using MDRead.App.Services;
 using MDRead.App.Localization;
 using MDRead.Core.Settings;
 
@@ -20,13 +21,13 @@ public static class SettingsDialog
         "Segoe UI, sans-serif",
     ];
 
-    public static async Task<AppSettings?> ShowAsync(Window owner, AppSettings current)
+    public static async Task<AppSettings?> ShowAsync(DialogHost host, AppSettings current)
     {
-        var window = DialogKit.CreateFrame(Localizer.T("Dlg.Settings"), out var content, width: 500);
-        var footer = DialogKit.CreateFooter(window);
+        var card = DialogKit.CreateFrame(Localizer.T("Dlg.Settings"), out var content, width: 500);
+        var footer = DialogKit.CreateFooter(card);
 
         // Editor
-        var fontBox = new ComboBox { ItemsSource = FontChoices, SelectedIndex = 0, MinWidth = 260 };
+        var fontBox = new ComboBox { ItemsSource = FontChoices, SelectedIndex = 0 };
         var match = Array.FindIndex(FontChoices,
             f => string.Equals(f, current.EditorFontFamily, StringComparison.OrdinalIgnoreCase));
         fontBox.SelectedIndex = match >= 0 ? match : 0;
@@ -96,9 +97,9 @@ public static class SettingsDialog
 
         AppSettings? result = null;
         footer.Children.Add(DialogKit.FooterButton(
-            new DialogButton(Localizer.T("Dlg.Cancel"), null), window, _ => window.Close()));
+            new DialogButton(Localizer.T("Dlg.Cancel"), null), card, card.Close));
         footer.Children.Add(DialogKit.FooterButton(
-            new DialogButton(Localizer.T("Dlg.Ok"), "ok", IsDefault: true, IsAccent: true), window, _ =>
+            new DialogButton(Localizer.T("Dlg.Ok"), "ok", IsDefault: true, IsAccent: true), card, _ =>
             {
                 current.EditorFontFamily = fontBox.SelectedItem as string ?? FontChoices[0];
                 current.EditorFontSize = (double)(sizeBox.Value ?? 14);
@@ -114,10 +115,10 @@ public static class SettingsDialog
                 current.Language = Localizer.Available[Math.Max(0, languageBox.SelectedIndex)].Code;
 
                 result = current;
-                window.Close();
+                card.Close(result);
             }));
 
-        await window.ShowDialog(owner);
+        await host.ShowAsync(card);
         return result;
     }
 
@@ -126,7 +127,7 @@ public static class SettingsDialog
         Text = text,
         FontSize = 11,
         FontWeight = FontWeight.SemiBold,
-        Foreground = Application.Current?.FindResource("AppTextMuted") as IBrush,
+        Foreground = ThemeResources.Brush("AppTextMuted", Color.FromRgb(0x65, 0x6D, 0x76)),
         Margin = new Thickness(0, 6, 0, 0),
     };
 

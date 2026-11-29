@@ -36,6 +36,7 @@ public partial class MainView : UserControl, IMainCommands
     private int _untitledCounter;
     private bool _compact;
     private CancellationTokenSource? _folderSearch;
+    private DialogHost? _dialogs;
 
     public MainView()
     {
@@ -61,16 +62,96 @@ public partial class MainView : UserControl, IMainCommands
             Dispatcher.UIThread.Post(() => SetPanelVisible(true, persist: false),
                                      DispatcherPriority.Loaded);
         }
+
+        if (LaunchOptions.Dialog is { } startupDialog)
+        {
+            // Same reason: the card needs the view measured to size itself.
+            Dispatcher.UIThread.Post(() => ShowStartupDialog(startupDialog),
+                                     DispatcherPriority.Loaded);
+        }
     }
 
-    private Window? Owner => TopLevel.GetTopLevel(this) as Window;
+    /// <summary>
+    /// Closes whatever dialog is in front, as the cancel button would. Exposed so
+    /// the screenshot harness can prove a card can be dismissed and the document
+    /// underneath still works.
+    /// </summary>
+    public void DismissTopDialog() => Dialogs?.DismissTop();
+
+    /// <summary>
+    /// Opens one dialog from the command line. It exists so the in-view card can
+    /// be photographed without a person clicking through to it, which is the only
+    /// way to check the phone layout from a build script.
+    /// </summary>
+    private void ShowStartupDialog(string name)
+    {
+        switch (name)
+        {
+            case "about":
+                ShowAbout();
+                break;
+            case "settings":
+                OpenSettings();
+                break;
+            case "export":
+                ExportDocument();
+                break;
+            case "recent":
+                ShowRecentFiles();
+                break;
+            case "shortcuts":
+                ShowShortcuts();
+                break;
+            case "language":
+                ShowLanguageChooser();
+                break;
+            case "unsaved":
+                // Draws the same three-button card the close path uses, without
+                // dirtying a real buffer — a probe that edits a document can end
+                // up saving it, and a screenshot run must not write anything.
+                if (Dialogs is { } unsavedHost)
+                {
+                    var label = _active?.DisplayName ?? Localizer.T("Status.Untitled");
+                    _ = DialogKit.AskAsync(unsavedHost,
+                        Localizer.T("Dlg.UnsavedTitle"),
+                        $"{label}\n\n{Localizer.T("Dlg.UnsavedBody")}",
+                        new DialogButton(Localizer.T("Dlg.Save"), "save", IsDefault: true, IsAccent: true),
+                        new DialogButton(Localizer.T("Dlg.Discard"), "discard"),
+                        new DialogButton(Localizer.T("Dlg.Cancel"), "cancel"));
+                }
+
+                break;
+        }
+    }
 
     /// <summary>
     /// The host that can show a file picker. It is the window on a desktop and
     /// the single view on a phone, which is why the pickers do not go through
-    /// <see cref="Owner"/> — that would leave Open and Save dead on a phone.
+    /// <see cref="Dialogs"/> — that would leave Open and Save dead on a phone.
     /// </summary>
     private TopLevel? Host => TopLevel.GetTopLevel(this);
+
+    /// <summary>
+    /// Where dialogs go. Built on first use: the control has no top level until
+    /// it is attached, and on a phone that top level is a view rather than a
+    /// window, which is what makes the host draw cards instead of opening one.
+    /// </summary>
+    private DialogHost? Dialogs
+    {
+        get
+        {
+            if (_dialogs is not null)
+                return _dialogs;
+
+            if (TopLevel.GetTopLevel(this) is not { } host)
+                return null;
+
+            _dialogs = new DialogHost(host, DialogLayer,
+                preferLayer: LaunchOptions.OverlayDialogs);
+
+            return _dialogs;
+        }
+    }
 
     /// <summary>Named columns do not generate fields, so the first one is reached by index.</summary>
     private ColumnDefinition PanelColumn => ShellGrid.ColumnDefinitions[0];
@@ -218,11 +299,11 @@ public partial class MainView : UserControl, IMainCommands
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            // No window means no dialog to put it in (the phone heads); the file
-            // simply does not open rather than taking the process down.
-            if (Owner is { } errorOwner)
+            // Without a top level there is nowhere to put the message (during
+            // shutdown, say); the file simply does not open.
+            if (Dialogs is { } dialogs)
             {
-                _ = DialogKit.AskAsync(errorOwner, "MDRead", ex.Message,
+                _ = DialogKit.AskAsync(dialogs, "MDRead", ex.Message,
                     new DialogButton(Localizer.T("Dlg.Close"), "ok", IsDefault: true, IsAccent: true));
             }
         }
@@ -269,11 +350,14 @@ public partial class MainView : UserControl, IMainCommands
         if (!document.IsModified)
             return true;
 
-        if (Owner is not { } owner)
+        // On a phone this used to bail out for want of a window, which turned a
+        // close into silent data loss. The host draws a card now, so the
+        // question can always be asked.
+        if (Dialogs is not { } dialogs)
             return true;
 
         var choice = await DialogKit.AskAsync(
-            owner,
+            dialogs,
             Localizer.T("Dlg.UnsavedTitle"),
             $"{document.DisplayName}\n\n{Localizer.T("Dlg.UnsavedBody")}",
             new DialogButton(Localizer.T("Dlg.Save"), "save", IsDefault: true, IsAccent: true),
@@ -330,9 +414,9 @@ public partial class MainView : UserControl, IMainCommands
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            if (Owner is { } errorOwner)
+            if (Dialogs is { } dialogs)
             {
-                await DialogKit.AskAsync(errorOwner, "MDRead", ex.Message,
+                await DialogKit.AskAsync(dialogs, "MDRead", ex.Message,
                     new DialogButton(Localizer.T("Dlg.Close"), "ok", IsDefault: true, IsAccent: true));
             }
 
@@ -500,6 +584,7 @@ public partial class MainView : UserControl, IMainCommands
         _compact = compact;
 
         Ribbon.SetCompact(compact);
+        Status.SetCompact(compact);
 
         // Widening the window brings back the panel the user had open; narrowing
         // it starts from the document, because a sheet over the text on launch
@@ -632,10 +717,10 @@ public partial class MainView : UserControl, IMainCommands
 
     private async Task InsertImageAsync()
     {
-        if (Owner is not { } owner)
+        if (Dialogs is not { } dialogs)
             return;
 
-        var request = await InsertDialogs.ShowImageAsync(owner);
+        var request = await InsertDialogs.ShowImageAsync(dialogs);
         if (request is null)
             return;
 
@@ -669,10 +754,10 @@ public partial class MainView : UserControl, IMainCommands
 
     private async Task InsertTableAsync()
     {
-        if (Owner is not { } owner)
+        if (Dialogs is not { } dialogs)
             return;
 
-        var request = await InsertDialogs.ShowTableAsync(owner);
+        var request = await InsertDialogs.ShowTableAsync(dialogs);
         if (request is null)
             return;
 
@@ -797,10 +882,10 @@ public partial class MainView : UserControl, IMainCommands
 
     private async Task ShowLanguageAsync()
     {
-        if (Owner is not { } owner)
+        if (Dialogs is not { } dialogs)
             return;
 
-        var code = await LanguageDialog.ShowAsync(owner);
+        var code = await LanguageDialog.ShowAsync(dialogs);
         if (code is not null)
             SetLanguage(code);
     }
@@ -815,7 +900,7 @@ public partial class MainView : UserControl, IMainCommands
 
     private async Task OpenSettingsAsync()
     {
-        if (Owner is not { } owner)
+        if (Dialogs is not { } dialogs)
             return;
 
         var previousTheme = AppState.Settings.Theme;
@@ -825,7 +910,7 @@ public partial class MainView : UserControl, IMainCommands
         // otherwise leave unsaved changes behind that the exit handler writes out.
         var snapshot = AppState.Settings.ToJson();
 
-        var updated = await SettingsDialog.ShowAsync(owner, AppState.Settings);
+        var updated = await SettingsDialog.ShowAsync(dialogs, AppState.Settings);
         if (updated is null)
         {
             AppState.Replace(AppSettings.FromJson(snapshot));
@@ -848,18 +933,18 @@ public partial class MainView : UserControl, IMainCommands
 
     private async Task ShowAboutAsync()
     {
-        if (Owner is { } owner)
-            await AboutDialog.ShowAsync(owner);
+        if (Dialogs is { } dialogs)
+            await AboutDialog.ShowAsync(dialogs);
     }
 
     public void ShowShortcuts() => _ = ShowShortcutsAsync();
 
     private async Task ShowShortcutsAsync()
     {
-        if (Owner is not { } owner)
+        if (Dialogs is not { } dialogs)
             return;
 
-        await DialogKit.AskAsync(owner, Localizer.T("Dlg.Shortcuts"), Localizer.T("Dlg.Shortcuts.List"),
+        await DialogKit.AskAsync(dialogs, Localizer.T("Dlg.Shortcuts"), Localizer.T("Dlg.Shortcuts.List"),
             new DialogButton(Localizer.T("Dlg.Close"), "ok", IsDefault: true, IsAccent: true));
     }
 
@@ -867,10 +952,10 @@ public partial class MainView : UserControl, IMainCommands
 
     private async Task ShowRecentFilesAsync()
     {
-        if (Owner is not { } owner)
+        if (Dialogs is not { } dialogs)
             return;
 
-        var path = await RecentDialog.ShowAsync(owner, AppState.Settings.RecentFiles);
+        var path = await RecentDialog.ShowAsync(dialogs, AppState.Settings.RecentFiles);
         if (string.IsNullOrEmpty(path))
             return;
 
@@ -881,7 +966,7 @@ public partial class MainView : UserControl, IMainCommands
             AppState.Update(s => s.RecentFiles.RemoveAll(p =>
                 string.Equals(p, path, StringComparison.OrdinalIgnoreCase)));
 
-            await DialogKit.AskAsync(owner, Localizer.T("Dlg.Recent"),
+            await DialogKit.AskAsync(dialogs, Localizer.T("Dlg.Recent"),
                 $"{path}\n\n{Localizer.T("Panel.NoFilesHint")}",
                 new DialogButton(Localizer.T("Dlg.Close"), "ok", IsDefault: true, IsAccent: true));
             return;
@@ -894,12 +979,12 @@ public partial class MainView : UserControl, IMainCommands
 
     private async Task ReloadAsync()
     {
-        if (_active is null || Owner is not { } owner)
+        if (_active is null || Dialogs is not { } dialogs)
             return;
 
         if (_active.FilePath is null)
         {
-            await DialogKit.AskAsync(owner, Localizer.T("Dlg.Reload.Title"),
+            await DialogKit.AskAsync(dialogs, Localizer.T("Dlg.Reload.Title"),
                 Localizer.T("Dlg.Reload.Missing"),
                 new DialogButton(Localizer.T("Dlg.Close"), "ok", IsDefault: true, IsAccent: true));
             return;
@@ -907,7 +992,7 @@ public partial class MainView : UserControl, IMainCommands
 
         if (_active.IsModified)
         {
-            var choice = await DialogKit.AskAsync(owner, Localizer.T("Dlg.Reload.Title"),
+            var choice = await DialogKit.AskAsync(dialogs, Localizer.T("Dlg.Reload.Title"),
                 $"{_active.DisplayName}\n\n{Localizer.T("Dlg.Reload.Body")}",
                 new DialogButton(Localizer.T("Dlg.Discard"), "reload", IsDefault: true, IsAccent: true),
                 new DialogButton(Localizer.T("Dlg.Cancel"), "cancel"));
@@ -922,7 +1007,7 @@ public partial class MainView : UserControl, IMainCommands
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            await DialogKit.AskAsync(owner, Localizer.T("Dlg.Reload.Title"), ex.Message,
+            await DialogKit.AskAsync(dialogs, Localizer.T("Dlg.Reload.Title"), ex.Message,
                 new DialogButton(Localizer.T("Dlg.Close"), "ok", IsDefault: true, IsAccent: true));
             return;
         }
@@ -946,10 +1031,10 @@ public partial class MainView : UserControl, IMainCommands
 
     private async Task ExportAsync()
     {
-        if (_active is null || Owner is not { } owner)
+        if (_active is null || Dialogs is not { } dialogs)
             return;
 
-        var request = await ExportDialog.ShowAsync(owner, _active.FilePath, _active.DisplayName);
+        var request = await ExportDialog.ShowAsync(dialogs, _active.FilePath, _active.DisplayName);
         if (request is null)
             return;
 
@@ -976,7 +1061,7 @@ public partial class MainView : UserControl, IMainCommands
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException)
         {
-            await DialogKit.AskAsync(owner, Localizer.T("Dlg.Export"), ex.Message,
+            await DialogKit.AskAsync(dialogs, Localizer.T("Dlg.Export"), ex.Message,
                 new DialogButton(Localizer.T("Dlg.Close"), "ok", IsDefault: true, IsAccent: true));
         }
     }
@@ -1123,7 +1208,7 @@ public partial class MainView : UserControl, IMainCommands
 
     private void ShowEncodingMenu()
     {
-        if (_active is null || Owner is not { } owner)
+        if (_active is null)
             return;
 
         var flyout = new MenuFlyout();
@@ -1192,6 +1277,15 @@ public partial class MainView : UserControl, IMainCommands
 
     private void OnWindowKeyDown(object? sender, KeyEventArgs e)
     {
+        // A modal card swallows Escape even when the key lands somewhere the card
+        // does not see — focus can stay in the editor behind it.
+        if (Dialogs is { HasOpenDialog: true } && e.Key == Key.Escape)
+        {
+            Dialogs.DismissTop();
+            e.Handled = true;
+            return;
+        }
+
         if (!e.KeyModifiers.HasFlag(KeyModifiers.Control))
             return;
 

@@ -1,7 +1,7 @@
 using Avalonia;
 using Avalonia.Controls;
-using Avalonia.Layout;
 using Avalonia.Media;
+using MDRead.App.Services;
 using MDRead.App.Localization;
 
 namespace MDRead.App.Dialogs;
@@ -9,10 +9,10 @@ namespace MDRead.App.Dialogs;
 public static class LanguageDialog
 {
     /// <summary>Returns the chosen language code, or null when cancelled.</summary>
-    public static async Task<string?> ShowAsync(Window owner)
+    public static async Task<string?> ShowAsync(DialogHost host)
     {
-        var window = DialogKit.CreateFrame(Localizer.T("Dlg.Language"), out var content, width: 340);
-        var footer = DialogKit.CreateFooter(window);
+        var card = DialogKit.CreateFrame(Localizer.T("Dlg.Language"), out var content, width: 340);
+        var footer = DialogKit.CreateFooter(card);
 
         var list = new ListBox { MinHeight = 90 };
         foreach (var (code, label) in Localizer.Available)
@@ -34,33 +34,34 @@ public static class LanguageDialog
 
         string? result = null;
         footer.Children.Add(DialogKit.FooterButton(
-            new DialogButton(Localizer.T("Dlg.Cancel"), null), window, _ => window.Close()));
+            new DialogButton(Localizer.T("Dlg.Cancel"), null), card, card.Close));
         footer.Children.Add(DialogKit.FooterButton(
-            new DialogButton(Localizer.T("Dlg.Ok"), "ok", IsDefault: true, IsAccent: true), window, _ =>
+            new DialogButton(Localizer.T("Dlg.Ok"), "ok", IsDefault: true, IsAccent: true), card, _ =>
             {
                 if (list.SelectedItem is ListBoxItem { Tag: string code })
                     result = code;
-                window.Close();
+
+                card.Close(result);
             }));
 
-        await window.ShowDialog(owner);
+        await host.ShowAsync(card);
         return result;
     }
 }
 
 public static class AboutDialog
 {
-    public static async Task ShowAsync(Window owner)
+    public static async Task ShowAsync(DialogHost host)
     {
-        var window = DialogKit.CreateFrame("MDRead", out var content, width: 380);
-        var footer = DialogKit.CreateFooter(window);
+        var card = DialogKit.CreateFrame("MDRead", out var content, width: 380);
+        var footer = DialogKit.CreateFooter(card);
 
         content.Children.Add(new TextBlock
         {
             Text = "MDRead",
             FontSize = 26,
             FontWeight = FontWeight.Bold,
-            Foreground = Application.Current?.FindResource("AppText") as IBrush,
+            Foreground = ThemeResources.Brush("AppText", Color.FromRgb(0x1F, 0x23, 0x28)),
         });
 
         content.Children.Add(new TextBlock
@@ -73,7 +74,7 @@ public static class AboutDialog
         {
             Text = Localizer.T("Dlg.About.Tagline"),
             TextWrapping = TextWrapping.Wrap,
-            Foreground = Application.Current?.FindResource("AppText") as IBrush,
+            Foreground = ThemeResources.Brush("AppText", Color.FromRgb(0x1F, 0x23, 0x28)),
         });
 
         content.Children.Add(new TextBlock
@@ -86,9 +87,9 @@ public static class AboutDialog
 
         footer.Children.Add(DialogKit.FooterButton(
             new DialogButton(Localizer.T("Dlg.Close"), "close", IsDefault: true, IsAccent: true),
-            window, _ => window.Close()));
+            card, card.Close));
 
-        await window.ShowDialog(owner);
+        await host.ShowAsync(card);
     }
 }
 
@@ -96,10 +97,10 @@ public static class AboutDialog
 public static class RecentDialog
 {
     /// <summary>Returns the chosen path, or null when the dialog was dismissed.</summary>
-    public static async Task<string?> ShowAsync(Window owner, IReadOnlyList<string> files)
+    public static async Task<string?> ShowAsync(DialogHost host, IReadOnlyList<string> files)
     {
-        var window = DialogKit.CreateFrame(Localizer.T("Dlg.Recent"), out var content, width: 520);
-        var footer = DialogKit.CreateFooter(window);
+        var card = DialogKit.CreateFrame(Localizer.T("Dlg.Recent"), out var content, width: 520);
+        var footer = DialogKit.CreateFooter(card);
 
         string? result = null;
         ListBox? list = null;
@@ -141,7 +142,7 @@ public static class RecentDialog
                 if (list.SelectedItem is ListBoxItem { Tag: string path })
                 {
                     result = path;
-                    window.Close();
+                    card.Close(result);
                 }
             };
 
@@ -149,18 +150,18 @@ public static class RecentDialog
         }
 
         footer.Children.Add(DialogKit.FooterButton(
-            new DialogButton(Localizer.T("Dlg.Cancel"), null), window, _ => window.Close()));
+            new DialogButton(Localizer.T("Dlg.Cancel"), null), card, card.Close));
 
         footer.Children.Add(DialogKit.FooterButton(
-            new DialogButton(Localizer.T("Dlg.Ok"), "ok", IsDefault: true, IsAccent: true), window, _ =>
+            new DialogButton(Localizer.T("Dlg.Ok"), "ok", IsDefault: true, IsAccent: true), card, _ =>
             {
                 if (list?.SelectedItem is ListBoxItem { Tag: string path })
                     result = path;
 
-                window.Close();
+                card.Close(result);
             }));
 
-        await window.ShowDialog(owner);
+        await host.ShowAsync(card);
         return result;
     }
 }

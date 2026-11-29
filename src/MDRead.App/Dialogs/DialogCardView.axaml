@@ -1,0 +1,54 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="MDRead.App.Dialogs.DialogCardView"
+             Focusable="True"
+             HorizontalAlignment="Center"
+             VerticalAlignment="Center"
+             Margin="16">
+    <!-- The in-view shape of a dialog: the same card the desktop would put in a
+         window, drawn on a layer over the document. Everything here reads themed
+         resources, so switching theme while it is open repaints it too. -->
+    <UserControl.Transitions>
+        <Transitions>
+            <DoubleTransition Property="Opacity" Duration="0:0:0.12" />
+        </Transitions>
+    </UserControl.Transitions>
+
+    <Border Background="{DynamicResource AppSurface}"
+            BorderBrush="{DynamicResource AppBorder}"
+            BorderThickness="1"
+            CornerRadius="10"
+            Padding="20,16,20,16"
+            BoxShadow="0 10 30 0 #40000000">
+        <Grid RowDefinitions="Auto,*,Auto">
+            <Grid x:Name="TitleRow"
+                  ColumnDefinitions="*,Auto"
+                  Margin="0,0,0,12"
+                  IsVisible="False">
+                <TextBlock x:Name="TitleText"
+                           FontSize="14"
+                           FontWeight="SemiBold"
+                           VerticalAlignment="Center"
+                           TextTrimming="CharacterEllipsis" />
+
+                <Button x:Name="CloseButton"
+                        Grid.Column="1"
+                        Classes="panelHeader"
+                        Content="×"
+                        FontSize="15"
+                        Padding="8,2"
+                        Margin="8,0,0,0"
+                        ToolTip.Tip="{DynamicResource Dlg.Close}" />
+            </Grid>
+
+            <ScrollViewer x:Name="BodyHost"
+                          Grid.Row="1"
+                          VerticalScrollBarVisibility="Auto"
+                          HorizontalScrollBarVisibility="Disabled" />
+
+            <ContentControl x:Name="FooterHost"
+                            Grid.Row="2"
+                            IsVisible="False" />
+        </Grid>
+    </Border>
+</UserControl>

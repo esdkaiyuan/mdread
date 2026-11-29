@@ -21,10 +21,10 @@ public sealed record ExportRequest(string Path, ExportFormat Format, ExportTheme
 
 public static class ExportDialog
 {
-    public static async Task<ExportRequest?> ShowAsync(Window owner, string? documentPath, string suggestedName)
+    public static async Task<ExportRequest?> ShowAsync(DialogHost host, string? documentPath, string suggestedName)
     {
-        var window = DialogKit.CreateFrame(Localizer.T("Dlg.Export"), out var content, width: 520);
-        var footer = DialogKit.CreateFooter(window);
+        var card = DialogKit.CreateFrame(Localizer.T("Dlg.Export"), out var content, width: 520);
+        var footer = DialogKit.CreateFooter(card);
 
         var formatBox = new ComboBox
         {
@@ -35,7 +35,6 @@ public static class ExportDialog
                 Localizer.T("Dlg.Export.Markdown"),
             },
             SelectedIndex = 0,
-            MinWidth = 220,
         };
 
         var themeBox = new ComboBox
@@ -46,13 +45,11 @@ public static class ExportDialog
                 Localizer.T("Dlg.Theme.Dark"),
             },
             SelectedIndex = 0,
-            MinWidth = 160,
         };
 
         var pathBox = new TextBox
         {
             Text = SuggestPath(documentPath, suggestedName, ".html"),
-            MinWidth = 300,
         };
         // Long paths would otherwise show only their tail.
         pathBox.CaretIndex = 0;
@@ -69,6 +66,7 @@ public static class ExportDialog
         content.Children.Add(DialogKit.Field(Localizer.T("Dlg.Export.Format"), formatBox));
         content.Children.Add(DialogKit.Field(Localizer.T("Dlg.Export.Theme"), themeBox));
         content.Children.Add(DialogKit.Field(Localizer.T("Dlg.Export.Path"), pathRow, labelWidth: 80));
+
 
         var note = new TextBlock
         {
@@ -94,9 +92,9 @@ public static class ExportDialog
 
         ExportRequest? result = null;
         footer.Children.Add(DialogKit.FooterButton(
-            new DialogButton(Localizer.T("Dlg.Cancel"), null), window, _ => window.Close()));
+            new DialogButton(Localizer.T("Dlg.Cancel"), null), card, card.Close));
         footer.Children.Add(DialogKit.FooterButton(
-            new DialogButton(Localizer.T("Dlg.Ok"), "ok", IsDefault: true, IsAccent: true), window, _ =>
+            new DialogButton(Localizer.T("Dlg.Ok"), "ok", IsDefault: true, IsAccent: true), card, _ =>
             {
                 var path = pathBox.Text?.Trim() ?? string.Empty;
                 if (path.Length == 0)
@@ -106,10 +104,10 @@ public static class ExportDialog
                     path,
                     SelectedFormat(),
                     themeBox.SelectedIndex == 1 ? ExportTheme.Dark : ExportTheme.Light);
-                window.Close();
+                card.Close(result);
             }));
 
-        await window.ShowDialog(owner);
+        await host.ShowAsync(card);
         return result;
 
         ExportFormat SelectedFormat() => formatBox.SelectedIndex switch
@@ -128,10 +126,13 @@ public static class ExportDialog
 
         async Task BrowseAsync()
         {
+            if (host.Storage is not { } storage)
+                return;
+
             var format = SelectedFormat();
             var extension = ExtensionFor(format).TrimStart('.');
 
-            var file = await window.StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
+            var file = await storage.SaveFilePickerAsync(new FilePickerSaveOptions
             {
                 Title = Localizer.T(format switch
                 {

@@ -1,4 +1,5 @@
 using Avalonia;
+using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
 using Avalonia.Media.Imaging;
@@ -87,20 +88,49 @@ public partial class App : Application
     /// Renders the window to a PNG and quits. Used by the build script to check
     /// layout without a person watching.
     /// </summary>
+    /// <remarks>
+    /// A dialog opened as its own window is not part of the main window's visual
+    /// tree, so it would be missing from the frame. When one is open it is
+    /// captured alongside, to a file with a "-dialog" suffix.
+    /// </remarks>
     private static async void CaptureAndExit(MainWindow window, string path)
     {
         // Give the first layout pass, the preview render and the font fallback
         // chain time to finish before the frame is taken.
         await Task.Delay(1800);
 
+        // Proving that a card can be dismissed needs the dismissal to happen
+        // before the frame, not after it: the shot then shows the document with
+        // no card and no scrim on top of it.
+        if (LaunchOptions.CloseDialogAfter is { } closeAfter)
+        {
+            await Task.Delay(Math.Max(0, closeAfter));
+            window.DismissTopDialog();
+            await Task.Delay(300);
+        }
+
+        Save(window, path);
+
+        if (window.OwnedWindows.FirstOrDefault(w => w.IsVisible) is { } dialog)
+        {
+            var directory = Path.GetDirectoryName(path) ?? ".";
+            var name = Path.GetFileNameWithoutExtension(path);
+            Save(dialog, Path.Combine(directory, name + "-dialog" + Path.GetExtension(path)));
+        }
+
+        window.Close();
+    }
+
+    private static void Save(TopLevel target, string path)
+    {
         try
         {
             var size = new PixelSize(
-                Math.Max(1, (int)Math.Ceiling(window.Bounds.Width)),
-                Math.Max(1, (int)Math.Ceiling(window.Bounds.Height)));
+                Math.Max(1, (int)Math.Ceiling(target.Bounds.Width)),
+                Math.Max(1, (int)Math.Ceiling(target.Bounds.Height)));
 
             using var bitmap = new RenderTargetBitmap(size, new Vector(96, 96));
-            bitmap.Render(window);
+            bitmap.Render(target);
 
             Directory.CreateDirectory(Path.GetDirectoryName(path)!);
             using var stream = File.Create(path);
@@ -114,7 +144,5 @@ public partial class App : Application
         {
             Console.Error.WriteLine($"capture failed: {ex.Message}");
         }
-
-        window.Close();
     }
 }

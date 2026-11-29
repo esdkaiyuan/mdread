@@ -3,85 +3,94 @@
              xmlns:views="clr-namespace:MDRead.App.Views"
              xmlns:controls="clr-namespace:MDRead.App.Controls"
              x:Class="MDRead.App.Views.MainView">
-    <DockPanel LastChildFill="True" Background="{DynamicResource AppBackground}">
-        <views:RibbonView DockPanel.Dock="Top" x:Name="Ribbon" />
+    <Grid Background="{DynamicResource AppBackground}">
+        <DockPanel LastChildFill="True">
+            <views:RibbonView DockPanel.Dock="Top" x:Name="Ribbon" />
 
-        <views:StatusBarView DockPanel.Dock="Bottom" x:Name="Status" />
+            <views:StatusBarView DockPanel.Dock="Bottom" x:Name="Status" />
 
-        <Grid x:Name="ShellGrid">
-            <Grid.ColumnDefinitions>
-                <!-- Width is set in code: it is the user's splitter position on a
-                     desktop and zero when the panel is hidden or overlaid. -->
-                <ColumnDefinition Width="264" MinWidth="200" MaxWidth="520" />
-                <ColumnDefinition Width="Auto" />
-                <ColumnDefinition Width="*" />
-            </Grid.ColumnDefinitions>
+            <Grid x:Name="ShellGrid">
+                <Grid.ColumnDefinitions>
+                    <!-- Width is set in code: it is the user's splitter position on a
+                         desktop and zero when the panel is hidden or overlaid. -->
+                    <ColumnDefinition Width="264" MinWidth="200" MaxWidth="520" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
 
-            <!-- Declared first so the overlay layer can paint over it, and so the
-                 panel sits above the scrim on a narrow window. -->
-            <DockPanel Grid.Column="2" LastChildFill="True">
-                <!-- Open document tabs -->
-                <Border DockPanel.Dock="Top"
-                        Height="34"
-                        Background="{DynamicResource AppSurface}"
-                        BorderBrush="{DynamicResource AppBorder}"
-                        BorderThickness="0,0,0,1">
-                    <ScrollViewer HorizontalScrollBarVisibility="Auto"
-                                  VerticalScrollBarVisibility="Disabled">
-                        <StackPanel x:Name="DocumentTabs"
-                                    Orientation="Horizontal"
-                                    Margin="6,0"
-                                    Spacing="2"
-                                    VerticalAlignment="Center" />
-                    </ScrollViewer>
-                </Border>
-
-                <Grid x:Name="WorkArea" ColumnDefinitions="*,4,*">
-                    <Border x:Name="EditorHost" Grid.Column="0">
-                        <controls:MarkdownEditorView x:Name="EditorView" />
+                <!-- Declared first so the overlay layer can paint over it, and so the
+                     panel sits above the scrim on a narrow window. -->
+                <DockPanel Grid.Column="2" LastChildFill="True">
+                    <!-- Open document tabs -->
+                    <Border DockPanel.Dock="Top"
+                            Height="34"
+                            Background="{DynamicResource AppSurface}"
+                            BorderBrush="{DynamicResource AppBorder}"
+                            BorderThickness="0,0,0,1">
+                        <ScrollViewer HorizontalScrollBarVisibility="Auto"
+                                      VerticalScrollBarVisibility="Disabled">
+                            <StackPanel x:Name="DocumentTabs"
+                                        Orientation="Horizontal"
+                                        Margin="6,0"
+                                        Spacing="2"
+                                        VerticalAlignment="Center" />
+                        </ScrollViewer>
                     </Border>
 
-                    <!-- A one-pixel line with a four-pixel grip: a real 1px
-                         splitter is almost impossible to catch with a mouse. -->
-                    <Border x:Name="EditorDivider"
-                            Grid.Column="1"
-                            Width="1"
-                            HorizontalAlignment="Center"
-                            Background="{DynamicResource AppBorder}"
-                            IsHitTestVisible="False" />
+                    <Grid x:Name="WorkArea" ColumnDefinitions="*,4,*">
+                        <Border x:Name="EditorHost" Grid.Column="0">
+                            <controls:MarkdownEditorView x:Name="EditorView" />
+                        </Border>
 
-                    <GridSplitter x:Name="EditorSplitter"
-                                  Grid.Column="1"
-                                  Width="4"
-                                  Background="Transparent"
-                                  ResizeDirection="Columns" />
+                        <!-- A one-pixel line with a four-pixel grip: a real 1px
+                             splitter is almost impossible to catch with a mouse. -->
+                        <Border x:Name="EditorDivider"
+                                Grid.Column="1"
+                                Width="1"
+                                HorizontalAlignment="Center"
+                                Background="{DynamicResource AppBorder}"
+                                IsHitTestVisible="False" />
 
-                    <Border x:Name="PreviewHost" Grid.Column="2">
-                        <controls:MarkdownPreviewView x:Name="PreviewView" />
-                    </Border>
-                </Grid>
-            </DockPanel>
+                        <GridSplitter x:Name="EditorSplitter"
+                                      Grid.Column="1"
+                                      Width="4"
+                                      Background="Transparent"
+                                      ResizeDirection="Columns" />
 
-            <!-- Only shown when the panel is overlaid on a narrow window. -->
-            <Border x:Name="PanelScrim"
-                    Grid.ColumnSpan="3"
-                    IsVisible="False"
-                    Background="#4D000000" />
+                        <Border x:Name="PreviewHost" Grid.Column="2">
+                            <controls:MarkdownPreviewView x:Name="PreviewView" />
+                        </Border>
+                    </Grid>
+                </DockPanel>
 
-            <views:SidePanelView x:Name="SidePanel" Grid.Column="0" />
+                <!-- Only shown when the panel is overlaid on a narrow window. -->
+                <Border x:Name="PanelScrim"
+                        Grid.ColumnSpan="3"
+                        IsVisible="False"
+                        Background="#4D000000" />
 
-            <Border x:Name="PanelDivider"
-                    Grid.Column="1"
-                    Width="1"
-                    HorizontalAlignment="Center"
-                    Background="{DynamicResource AppBorder}"
-                    IsHitTestVisible="False" />
+                <views:SidePanelView x:Name="SidePanel" Grid.Column="0" />
 
-            <GridSplitter x:Name="PanelSplitter"
-                          Grid.Column="1"
-                          Width="5"
-                          Background="Transparent"
-                          ResizeDirection="Columns" />
-        </Grid>
-    </DockPanel>
+                <Border x:Name="PanelDivider"
+                        Grid.Column="1"
+                        Width="1"
+                        HorizontalAlignment="Center"
+                        Background="{DynamicResource AppBorder}"
+                        IsHitTestVisible="False" />
+
+                <GridSplitter x:Name="PanelSplitter"
+                              Grid.Column="1"
+                              Width="5"
+                              Background="Transparent"
+                              ResizeDirection="Columns" />
+            </Grid>
+        </DockPanel>
+
+        <!-- Dialogs live here when the platform has one view instead of
+             windows. The layer covers everything, including the ribbon and the
+             status bar, and stays in the tree even when empty: it has to be
+             measured to know how much room a card can have, and an empty panel
+             has nothing to hit-test, so it blocks nothing. -->
+        <Panel x:Name="DialogLayer" />
+    </Grid>
 </UserControl>
