@@ -47,6 +47,8 @@
 #include <QLabel>
 #include <QMenu>
 #include <QCursor>
+#include <QStringDecoder>
+#include <QStringConverter>
 #include <QTextDocument>
 #include <QUrl>
 
@@ -477,6 +479,14 @@ void MainWindow::showEncodingMenu()
         auto *act=menu.addAction(codec);
         act->setCheckable(true);
         act->setChecked(codec==current);
+        // Do not offer a conversion this build cannot perform: some Qt builds
+        // ship without the GBK converter.
+        const QByteArray name=codec.toLatin1();
+        const bool available=QStringDecoder(name.constData()).isValid()
+                             && QStringEncoder(name.constData()).isValid();
+        act->setEnabled(available);
+        if(!available)
+            act->setToolTip(tr("%1 is not available in this build.").arg(codec));
         connect(act,&QAction::triggered,this,[this,codec](){
             auto *e=m_editorTabs->currentEditor();
             if(!e) return;

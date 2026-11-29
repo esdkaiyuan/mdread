@@ -67,6 +67,10 @@ QByteArray encodeText(const QString &text, const QString &encoding)
         QStringEncoder enc("GBK");
         if (enc.isValid())
             return enc.encode(text);
+        // Some Qt builds ship without the GBK converter; decodeBytes() falls
+        // back to the system code page for the same reason, so write the same
+        // way instead of silently emitting UTF-8 under a GBK label.
+        return text.toLocal8Bit();
     }
     return text.toUtf8();
 }
