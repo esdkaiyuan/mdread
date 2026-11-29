@@ -1,0 +1,107 @@
+using System.Text;
+using Markdig;
+
+namespace MDRead.Core.Export;
+
+public enum ExportTheme
+{
+    Light,
+    Dark,
+}
+
+/// <summary>
+/// Renders a document to a self-contained HTML file: stylesheet inline, no
+/// external requests, so it opens the same way on a machine with no network.
+/// </summary>
+public static class HtmlExporter
+{
+    public static string ToStandaloneHtml(string markdown, string title, ExportTheme theme)
+    {
+        var body = Markdig.Markdown.ToHtml(markdown ?? string.Empty, Markdown.MarkdownService.Pipeline);
+        var builder = new StringBuilder(body.Length + 4096);
+
+        builder.AppendLine("<!DOCTYPE html>");
+        builder.AppendLine("<html lang=\"en\">");
+        builder.AppendLine("<head>");
+        builder.AppendLine("<meta charset=\"utf-8\">");
+        builder.AppendLine("<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">");
+        builder.Append("<title>").Append(System.Net.WebUtility.HtmlEncode(title)).AppendLine("</title>");
+        builder.AppendLine("<style>");
+        builder.AppendLine(stylesheet(theme));
+        builder.AppendLine("</style>");
+        builder.AppendLine("</head>");
+        builder.AppendLine("<body>");
+        builder.AppendLine("<main class=\"markdown-body\">");
+        builder.AppendLine(body);
+        builder.AppendLine("</main>");
+        builder.AppendLine("</body>");
+        builder.AppendLine("</html>");
+        return builder.ToString();
+    }
+
+    /// <summary>Just the converted body, for callers that bring their own chrome.</summary>
+    public static string ToBodyHtml(string markdown) =>
+        Markdig.Markdown.ToHtml(markdown ?? string.Empty, Markdown.MarkdownService.Pipeline);
+
+    private static string stylesheet(ExportTheme theme)
+    {
+        var dark = theme == ExportTheme.Dark;
+        var background = dark ? "#1e1f22" : "#ffffff";
+        var foreground = dark ? "#d8dbe0" : "#1f2328";
+        var muted = dark ? "#9aa0a8" : "#656d76";
+        var border = dark ? "#3a3d42" : "#d8dee4";
+        var surface = dark ? "#26282c" : "#f6f8fa";
+        var accent = dark ? "#6cb0f5" : "#0969da";
+
+        return $$"""
+            :root { color-scheme: {{(dark ? "dark" : "light")}}; }
+            * { box-sizing: border-box; }
+            body {
+              margin: 0;
+              padding: 40px 20px 80px;
+              background: {{background}};
+              color: {{foreground}};
+              font: 16px/1.65 "Segoe UI", "Helvetica Neue", Arial, "PingFang SC", "Microsoft YaHei", sans-serif;
+              -webkit-font-smoothing: antialiased;
+            }
+            .markdown-body { max-width: 780px; margin: 0 auto; }
+            h1, h2, h3, h4, h5, h6 { margin: 1.8em 0 0.6em; line-height: 1.3; font-weight: 600; }
+            h1 { font-size: 2em; padding-bottom: 0.3em; border-bottom: 1px solid {{border}}; }
+            h2 { font-size: 1.5em; padding-bottom: 0.3em; border-bottom: 1px solid {{border}}; }
+            h3 { font-size: 1.25em; }
+            h4 { font-size: 1em; }
+            p { margin: 0 0 1em; }
+            a { color: {{accent}}; text-decoration: none; }
+            a:hover { text-decoration: underline; }
+            code {
+              font: 0.875em/1.5 "Cascadia Mono", Consolas, "SF Mono", Menlo, monospace;
+              background: {{surface}};
+              padding: 0.15em 0.4em;
+              border-radius: 4px;
+            }
+            pre {
+              background: {{surface}};
+              border: 1px solid {{border}};
+              border-radius: 8px;
+              padding: 14px 16px;
+              overflow: auto;
+            }
+            pre code { background: none; padding: 0; font-size: 0.86em; }
+            blockquote {
+              margin: 0 0 1em;
+              padding: 0.2em 1em;
+              color: {{muted}};
+              border-left: 4px solid {{border}};
+            }
+            table { border-collapse: collapse; width: 100%; margin: 0 0 1em; }
+            th, td { border: 1px solid {{border}}; padding: 7px 12px; text-align: left; }
+            th { background: {{surface}}; font-weight: 600; }
+            img { max-width: 100%; }
+            hr { border: 0; border-top: 1px solid {{border}}; margin: 2em 0; }
+            ul, ol { padding-left: 1.6em; margin: 0 0 1em; }
+            li + li { margin-top: 0.25em; }
+            ul.contains-task-list { list-style: none; padding-left: 1em; }
+            input[type="checkbox"] { margin-right: 0.5em; }
+            """;
+    }
+}

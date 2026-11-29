@@ -1,0 +1,25 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ae="clr-namespace:AvaloniaEdit;assembly=AvaloniaEdit"
+             x:Class="MDRead.App.Controls.MarkdownEditorView">
+    <Grid>
+        <ae:TextEditor x:Name="Editor"
+                       Background="{DynamicResource AppBackground}"
+                       Foreground="{DynamicResource AppText}"
+                       HorizontalScrollBarVisibility="Auto"
+                       VerticalScrollBarVisibility="Auto"
+                       Padding="8,10,0,10"
+                       BorderThickness="0" />
+
+        <!-- Shown when the current document is empty, so a blank canvas still
+             tells you what to do. -->
+        <TextBlock x:Name="Placeholder"
+                   IsHitTestVisible="False"
+                   IsVisible="False"
+                   Margin="46,14,0,0"
+                   VerticalAlignment="Top"
+                   Foreground="{DynamicResource AppTextMuted}"
+                   FontSize="14"
+                   Text="Start writing. # for a heading, - for a list, ``` for code." />
+    </Grid>
+</UserControl>

@@ -1,137 +1,56 @@
-name: Build MDRead
+name: build
 
 on:
   push:
-    branches: [ main, master, develop ]
-    tags: [ 'v*' ]
+    branches: [ main ]
   pull_request:
-    branches: [ main, master ]
+    branches: [ main ]
   workflow_dispatch:
 
-env:
-  QT_VERSION: '6.5.3'
-  BUILD_TYPE: Release
-
 jobs:
-  build-windows:
-    name: Windows Build
-    runs-on: windows-latest
+  desktop:
+    name: Desktop (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ windows-latest, ubuntu-latest, macos-latest ]
 
     steps:
-    - name: Checkout
-      uses: actions/checkout@v4
+      - uses: actions/checkout@v4
 
-    - name: Install Qt
-      uses: jurplel/install-qt-action@v4
-      with:
-        version: ${{ env.QT_VERSION }}
-        host: windows
-        target: desktop
-        arch: win64_msvc2019_64
-        modules: 'qtwebengine qtwebchannel qtpositioning qtsvg'
-        cache: true
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
 
-    - name: Configure CMake
-      run: >
-        cmake -B build
-        -G "Visual Studio 17 2022" -A x64
-        -DCMAKE_BUILD_TYPE=${{ env.BUILD_TYPE }}
-        -DCMAKE_PREFIX_PATH="${{ env.Qt6_DIR }}"
+      # MDRead.slnx deliberately excludes the phone heads, so no workloads are
+      # needed here and the build stays quick.
+      - name: Build
+        run: dotnet build MDRead.slnx -c Release
 
-    - name: Build
-      run: cmake --build build --config ${{ env.BUILD_TYPE }} --parallel
+      - name: Test
+        run: dotnet test MDRead.slnx -c Release --no-build --logger "console;verbosity=normal"
 
-    - name: Deploy Qt dependencies
-      run: |
-        mkdir -p deploy
-        cp build/${{ env.BUILD_TYPE }}/MDRead.exe deploy/
-        if [ -d build/${{ env.BUILD_TYPE }}/translations ]; then
-          cp -r build/${{ env.BUILD_TYPE }}/translations deploy/
-        fi
-        cd deploy
-        windeployqt --release --no-opengl-sw MDRead.exe
-      shell: bash
-
-    - name: Package ZIP
-      run: |
-        cd deploy
-        7z a ../MDRead-Windows-x64.zip *
-      shell: bash
-
-    - name: Upload Artifact
-      uses: actions/upload-artifact@v4
-      with:
-        name: MDRead-Windows-x64
-        path: MDRead-Windows-x64.zip
-        retention-days: 30
-
-  build-macos:
-    name: macOS Build
-    runs-on: macos-13
-
-    steps:
-    - name: Checkout
-      uses: actions/checkout@v4
-
-    - name: Install Qt
-      uses: jurplel/install-qt-action@v4
-      with:
-        version: ${{ env.QT_VERSION }}
-        host: mac
-        target: desktop
-        arch: clang_64
-        modules: 'qtwebengine qtwebchannel qtpositioning qtsvg'
-        cache: true
-
-    - name: Configure CMake
-      run: >
-        cmake -B build
-        -DCMAKE_BUILD_TYPE=${{ env.BUILD_TYPE }}
-        -DCMAKE_PREFIX_PATH="${{ env.Qt6_DIR }}"
-        -DCMAKE_OSX_DEPLOYMENT_TARGET=12.0
-
-    - name: Build
-      run: cmake --build build --config ${{ env.BUILD_TYPE }} --parallel $(sysctl -n hw.logicalcpu)
-
-    - name: Deploy Qt dependencies
-      run: |
-        cd build
-        macdeployqt MDRead.app -dmg
-        mv MDRead.dmg ../MDRead-macOS-x64.dmg
-
-    - name: Upload Artifact
-      uses: actions/upload-artifact@v4
-      with:
-        name: MDRead-macOS-x64
-        path: MDRead-macOS-x64.dmg
-        retention-days: 30
-
-  release:
-    name: Create Release
-    needs: [ build-windows, build-macos ]
+  android:
+    name: Android APK
     runs-on: ubuntu-latest
-    if: startsWith(github.ref, 'refs/tags/v')
-
-    permissions:
-      contents: write
+    # The workload download dominates the run time, so this is not on every push.
+    if: github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/')
 
     steps:
-    - name: Download Windows artifact
-      uses: actions/download-artifact@v4
-      with:
-        name: MDRead-Windows-x64
+      - uses: actions/checkout@v4
 
-    - name: Download macOS artifact
-      uses: actions/download-artifact@v4
-      with:
-        name: MDRead-macOS-x64
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
 
-    - name: Create GitHub Release
-      uses: softprops/action-gh-release@v2
-      with:
-        files: |
-          MDRead-Windows-x64.zip
-          MDRead-macOS-x64.dmg
-        generate_release_notes: true
-        draft: false
-        prerelease: false
+      - name: Install Android workload
+        run: dotnet workload install android
+
+      - name: Build
+        run: dotnet build src/MDRead.Android/MDRead.Android.csproj -c Release
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mdread-android
+          path: src/MDRead.Android/bin/Release/net10.0-android/*-Signed.apk

@@ -1,0 +1,65 @@
+using Avalonia.Controls;
+using Avalonia.Markup.Xaml;
+using MDRead.App.Services;
+
+namespace MDRead.App.Views;
+
+/// <summary>
+/// The desktop window. All behaviour lives in <see cref="MainView"/>; this class
+/// only restores the window geometry and intercepts the close so unsaved work can
+/// be dealt with first.
+/// </summary>
+public partial class MainWindow : Window
+{
+    private bool _closeConfirmed;
+
+    public MainWindow()
+    {
+        InitializeComponent();
+
+        var savedWidth = LaunchOptions.Width ?? AppState.Settings.WindowWidth;
+        var savedHeight = LaunchOptions.Height ?? AppState.Settings.WindowHeight;
+
+        Width = Math.Max(MinWidth, savedWidth);
+        Height = Math.Max(MinHeight, savedHeight);
+
+        if (AppState.Settings.WindowMaximized)
+            WindowState = WindowState.Maximized;
+
+        Closing += OnClosing;
+    }
+
+    /// <summary>Opens a document passed on the command line.</summary>
+    public void OpenInitialDocument(string path) => Shell.OpenFile(path);
+
+    private async void OnClosing(object? sender, WindowClosingEventArgs e)
+    {
+        if (_closeConfirmed)
+            return;
+
+        // The check needs to ask the user, which cannot happen synchronously; the
+        // close is cancelled and re-issued once the answer is in.
+        e.Cancel = true;
+
+        if (!await Shell.CanCloseAsync())
+            return;
+
+        _closeConfirmed = true;
+        Close();
+    }
+
+    protected override void OnClosed(EventArgs e)
+    {
+        AppState.Update(s =>
+        {
+            s.WindowMaximized = WindowState == WindowState.Maximized;
+            if (WindowState == WindowState.Normal)
+            {
+                s.WindowWidth = Width;
+                s.WindowHeight = Height;
+            }
+        });
+
+        base.OnClosed(e);
+    }
+}

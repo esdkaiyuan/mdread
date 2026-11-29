@@ -1,0 +1,35 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="MDRead.App.Views.StatusBarView">
+    <Border Background="{DynamicResource AppSurface}"
+            BorderBrush="{DynamicResource AppBorder}"
+            BorderThickness="0,1,0,0"
+            Height="{DynamicResource StatusBarHeight}"
+            Padding="12,0">
+        <Grid ColumnDefinitions="Auto,*,Auto">
+            <StackPanel Orientation="Horizontal" Spacing="14" VerticalAlignment="Center">
+                <TextBlock x:Name="PositionText" Classes="caption" />
+                <TextBlock x:Name="CountText" Classes="caption" />
+                <TextBlock x:Name="StateText" Classes="caption" />
+            </StackPanel>
+
+            <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                <Button x:Name="EncodingButton"
+                        Classes="panelHeader"
+                        FontSize="11.5"
+                        Content="UTF-8"
+                        ToolTip.Tip="Reopen with a different encoding" />
+                <Button x:Name="LineEndingButton"
+                        Classes="panelHeader"
+                        FontSize="11.5"
+                        Content="LF"
+                        ToolTip.Tip="Line ending" />
+                <Button x:Name="ViewModeButton"
+                        Classes="panelHeader"
+                        FontSize="11.5"
+                        Content="Split"
+                        ToolTip.Tip="Switch view" />
+            </StackPanel>
+        </Grid>
+    </Border>
+</UserControl>

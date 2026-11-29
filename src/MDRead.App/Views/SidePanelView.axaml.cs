@@ -1,0 +1,461 @@
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Input;
+using Avalonia.Layout;
+using Avalonia.Markup.Xaml;
+using Avalonia.Media;
+using MDRead.App.Localization;
+using MDRead.App.Services;
+using MDRead.Core.Markdown;
+using MDRead.Core.Search;
+
+namespace MDRead.App.Views;
+
+public enum PanelKind
+{
+    Files,
+    Outline,
+    Search,
+}
+
+public enum SearchScope
+{
+    Document,
+    Folder,
+}
+
+/// <summary>One row in the search result list.</summary>
+public sealed record SearchResultItem(
+    string Title,
+    string Detail,
+    string? FilePath,
+    int Line,
+    int Offset,
+    int Length);
+
+/// <summary>
+/// The left side: a file tree, the outline of the current document, and search.
+/// </summary>
+public partial class SidePanelView : UserControl
+{
+    private static readonly string[] MarkdownExtensions = [".md", ".markdown", ".mdown", ".txt"];
+
+    private static readonly string[] SkippedDirectories =
+        [".git", ".svn", ".vs", "node_modules", "bin", "obj", "packages", ".idea"];
+
+    private readonly List<Button> _tabButtons = [];
+    private PanelKind _kind = PanelKind.Files;
+    private string? _root;
+    private string _filter = string.Empty;
+
+    public SidePanelView()
+    {
+        InitializeComponent();
+
+        OpenFolderButton.Click += (_, _) => Commands?.OpenFolder();
+        FilesEmptyButton.Click += (_, _) => Commands?.OpenFolder();
+        CollapseButton.Click += (_, _) => CollapseRequested?.Invoke(this, EventArgs.Empty);
+
+        FilterBox.TextChanged += (_, _) =>
+        {
+            _filter = FilterBox.Text ?? string.Empty;
+            RebuildTree();
+        };
+
+        SearchBox.TextChanged += (_, _) => UpdateSearchSummary();
+        SearchBox.KeyDown += (_, e) =>
+        {
+            if (e.Key == Key.Enter)
+            {
+                e.Handled = true;
+                RaiseSearch();
+            }
+        };
+
+        ReplaceBox.KeyDown += (_, e) =>
+        {
+            if (e.Key == Key.Enter)
+            {
+                e.Handled = true;
+                RaiseReplaceAll();
+            }
+        };
+
+        SearchButton.Click += (_, _) => RaiseSearch();
+        ReplaceAllButton.Click += (_, _) => RaiseReplaceAll();
+
+        ScopeDocument.Click += (_, _) => SetScope(SearchScope.Document);
+        ScopeFolder.Click += (_, _) => SetScope(SearchScope.Folder);
+
+        OutlineList.SelectionChanged += (_, _) =>
+        {
+            if (OutlineList.SelectedItem is ListBoxItem { Tag: int line })
+                HeadingActivated?.Invoke(line);
+        };
+
+        ResultList.SelectionChanged += (_, _) =>
+        {
+            if (ResultList.SelectedItem is ListBoxItem { Tag: SearchResultItem item })
+                ResultActivated?.Invoke(item);
+        };
+    }
+
+    public IMainCommands? Commands { get; set; }
+
+    public event EventHandler? CollapseRequested;
+
+    public event Action<string>? FileActivated;
+
+    public event Action<int>? HeadingActivated;
+
+    public event Action<SearchResultItem>? ResultActivated;
+
+    public event Action<string, SearchOptions, SearchScope>? SearchRequested;
+
+    public event Action<string, SearchOptions>? ReplaceAllRequested;
+
+    public SearchScope Scope { get; private set; } = SearchScope.Document;
+
+    public string ReplaceBoxText => ReplaceBox.Text ?? string.Empty;
+
+    public PanelKind CurrentPanel => _kind;
+
+    public SearchOptions Options => new(CaseToggle.IsChecked == true,
+                                        WordToggle.IsChecked == true,
+                                        RegexToggle.IsChecked == true);
+
+    /// <summary>Rebuilds labels after a language switch.</summary>
+    public void Rebuild()
+    {
+        BuildPanelTabs();
+        FilesEmptyTitle.Text = Localizer.T("Panel.NoFolder");
+        FilesEmptyHint.Text = Localizer.T("Panel.NoFolderHint");
+        FilesEmptyButton.Content = Localizer.T("Panel.OpenFolder");
+        OutlineTitle.Text = Localizer.T("Panel.Outline").ToUpperInvariant();
+        OutlineEmptyTitle.Text = Localizer.T("Panel.NoHeadings");
+        OutlineEmptyHint.Text = Localizer.T("Panel.NoHeadingsHint");
+        FilterBox.PlaceholderText = Localizer.T("Panel.Filter");
+        SearchBox.PlaceholderText = Localizer.T("Panel.SearchPlaceholder");
+        ReplaceBox.PlaceholderText = Localizer.T("Panel.ReplacePlaceholder");
+        ScopeDocument.Content = Localizer.T("Panel.InDocument");
+        ScopeFolder.Content = Localizer.T("Panel.InFolder");
+        ToolTip.SetTip(CaseToggle, Localizer.T("Panel.MatchCase"));
+        ToolTip.SetTip(WordToggle, Localizer.T("Panel.WholeWord"));
+        ToolTip.SetTip(RegexToggle, Localizer.T("Panel.Regex"));
+        ToolTip.SetTip(OpenFolderButton, Localizer.T("Panel.OpenFolder"));
+        ToolTip.SetTip(SearchButton, Localizer.T("Panel.Search"));
+        ToolTip.SetTip(ReplaceAllButton, Localizer.T("Panel.ReplaceAll"));
+        UpdateSearchSummary();
+        UpdateFolderLabel();
+    }
+
+    public void Show(PanelKind kind)
+    {
+        _kind = kind;
+        FilesPage.IsVisible = kind == PanelKind.Files;
+        OutlinePage.IsVisible = kind == PanelKind.Outline;
+        SearchPage.IsVisible = kind == PanelKind.Search;
+
+        for (var i = 0; i < _tabButtons.Count; i++)
+            _tabButtons[i].Classes.Set("active", i == (int)kind);
+    }
+
+    public void FocusSearch()
+    {
+        Show(PanelKind.Search);
+        SearchBox.Focus();
+        SearchBox.SelectAll();
+    }
+
+    /// <summary>Points the tree at a folder; null shows the empty state.</summary>
+    public void SetRoot(string? directory)
+    {
+        _root = directory;
+        RebuildTree();
+        UpdateFolderLabel();
+    }
+
+    public void SetOutline(IReadOnlyList<OutlineNode> outline)
+    {
+        OutlineList.Items.Clear();
+        var flat = new List<OutlineNode>();
+        Flatten(outline, flat);
+
+        foreach (var node in flat)
+        {
+            var item = new ListBoxItem
+            {
+                Content = node.Text,
+                Tag = node.Line,
+                Padding = new Thickness(8 + (node.Level - 1) * 14, 4, 8, 4),
+                FontSize = node.Level <= 2 ? 13 : 12,
+                FontWeight = node.Level == 1 ? FontWeight.SemiBold : FontWeight.Normal,
+            };
+
+            ToolTip.SetTip(item, node.Text);
+            OutlineList.Items.Add(item);
+        }
+
+        OutlineEmpty.IsVisible = flat.Count == 0;
+        OutlineList.IsVisible = flat.Count > 0;
+    }
+
+    public void SetSearchResults(IReadOnlyList<SearchResultItem> results, string? emptyMessage = null)
+    {
+        ResultList.Items.Clear();
+        foreach (var result in results)
+        {
+            var row = new StackPanel { Spacing = 1 };
+            row.Children.Add(new TextBlock
+            {
+                Text = result.Title,
+                TextTrimming = TextTrimming.CharacterEllipsis,
+                FontSize = 12.5,
+            });
+            row.Children.Add(new TextBlock
+            {
+                Text = result.Detail,
+                Classes = { "caption" },
+                TextTrimming = TextTrimming.CharacterEllipsis,
+                FontSize = 11.5,
+            });
+
+            ResultList.Items.Add(new ListBoxItem
+            {
+                Content = row,
+                Tag = result,
+                Padding = new Thickness(8, 4, 8, 4),
+            });
+        }
+
+        var empty = results.Count == 0;
+        SearchEmpty.IsVisible = empty;
+        SearchEmpty.Text = emptyMessage ?? Localizer.T("Panel.NoResults");
+        ResultList.IsVisible = !empty;
+        UpdateSearchSummary();
+    }
+
+    public void SetFolderSearchAvailable(bool available)
+    {
+        ScopeFolder.IsEnabled = available;
+        if (!available && Scope == SearchScope.Folder)
+            SetScope(SearchScope.Document);
+    }
+
+    /// <summary>Mirrors the current match count into the summary line.</summary>
+    public void UpdateSearchSummary(int? matchCount = null)
+    {
+        var query = SearchBox.Text;
+        if (string.IsNullOrEmpty(query))
+        {
+            SearchSummary.Text = string.Empty;
+            return;
+        }
+
+        SearchSummary.Text = matchCount is null
+            ? string.Empty
+            : $"{Localizer.T("Panel.Results")}: {matchCount}";
+    }
+
+    private void SetScope(SearchScope scope)
+    {
+        Scope = scope;
+        ScopeDocument.IsChecked = scope == SearchScope.Document;
+        ScopeFolder.IsChecked = scope == SearchScope.Folder;
+        RaiseSearch();
+    }
+
+    private void RaiseSearch()
+    {
+        var query = SearchBox.Text ?? string.Empty;
+        if (query.Length == 0)
+        {
+            SetSearchResults([]);
+            return;
+        }
+
+        if (Scope == SearchScope.Folder && _root is null)
+        {
+            SetSearchResults([], Localizer.T("Panel.NoFolderSearch"));
+            return;
+        }
+
+        SearchRequested?.Invoke(query, Options, Scope);
+    }
+
+    private void RaiseReplaceAll()
+    {
+        var query = SearchBox.Text ?? string.Empty;
+        if (query.Length == 0)
+            return;
+
+        ReplaceAllRequested?.Invoke(query, Options);
+    }
+
+    private void BuildPanelTabs()
+    {
+        PanelTabs.Children.Clear();
+        _tabButtons.Clear();
+
+        (PanelKind Kind, string Key)[] tabs =
+        [
+            (PanelKind.Files, "Panel.Files"),
+            (PanelKind.Outline, "Panel.Outline"),
+            (PanelKind.Search, "Panel.Search"),
+        ];
+
+        foreach (var (kind, key) in tabs)
+        {
+            var button = new Button
+            {
+                Content = Localizer.T(key),
+                Classes = { "panelTab" },
+                FontSize = 12,
+                Padding = new Thickness(9, 4),
+            };
+            button.Click += (_, _) => Show(kind);
+            PanelTabs.Children.Add(button);
+            _tabButtons.Add(button);
+        }
+    }
+
+    private void UpdateFolderLabel()
+    {
+        FolderLabel.Text = _root is null
+            ? Localizer.T("Panel.NoFolder")
+            : Path.GetFileName(_root.TrimEnd(Path.DirectorySeparatorChar));
+    }
+
+    private void RebuildTree()
+    {
+        FileTree.Items.Clear();
+        var hasRoot = !string.IsNullOrEmpty(_root) && Directory.Exists(_root);
+
+        FilesEmpty.IsVisible = !hasRoot;
+        FileTree.IsVisible = hasRoot;
+        FilterBox.IsEnabled = hasRoot;
+
+        if (!hasRoot)
+            return;
+
+        var rootNode = BuildDirectoryNode(new DirectoryInfo(_root!), isRoot: true);
+        if (rootNode is null)
+            return;
+
+        rootNode.IsExpanded = true;
+        FileTree.Items.Add(rootNode);
+    }
+
+    /// <summary>
+    /// Builds one folder's nodes. Folders that contain no markdown are pruned so
+    /// the tree shows notes rather than every build artefact on disk.
+    /// </summary>
+    private TreeViewItem? BuildDirectoryNode(DirectoryInfo directory, bool isRoot)
+    {
+        var children = new List<TreeViewItem>();
+
+        IEnumerable<DirectoryInfo> directories;
+        IEnumerable<FileInfo> files;
+        try
+        {
+            directories = directory.EnumerateDirectories()
+                .Where(d => !d.Attributes.HasFlag(FileAttributes.Hidden)
+                            && !SkippedDirectories.Contains(d.Name, StringComparer.OrdinalIgnoreCase))
+                .OrderBy(d => d.Name, StringComparer.OrdinalIgnoreCase)
+                .ToList();
+
+            files = directory.EnumerateFiles()
+                .Where(f => MarkdownExtensions.Contains(f.Extension, StringComparer.OrdinalIgnoreCase))
+                .Where(MatchesFilter)
+                .OrderBy(f => f.Name, StringComparer.OrdinalIgnoreCase)
+                .ToList();
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return null;
+        }
+
+        foreach (var child in directories)
+        {
+            var node = BuildDirectoryNode(child, isRoot: false);
+            if (node is not null)
+                children.Add(node);
+        }
+
+        foreach (var file in files)
+            children.Add(BuildFileNode(file));
+
+        if (children.Count == 0 && !isRoot)
+            return null;
+
+        var item = new TreeViewItem
+        {
+            Header = BuildNodeHeader(isDirectory: true, directory.Name, isRoot),
+            ItemsSource = children,
+            IsExpanded = isRoot,
+        };
+
+        return item;
+    }
+
+    private TreeViewItem BuildFileNode(FileInfo file)
+    {
+        var item = new TreeViewItem
+        {
+            Header = BuildNodeHeader(isDirectory: false, Path.GetFileNameWithoutExtension(file.Name), false),
+            Tag = file.FullName,
+        };
+
+        item.DoubleTapped += (_, _) => FileActivated?.Invoke(file.FullName);
+        item.KeyDown += (_, e) =>
+        {
+            if (e.Key is Key.Enter or Key.Space)
+            {
+                e.Handled = true;
+                FileActivated?.Invoke(file.FullName);
+            }
+        };
+
+        return item;
+    }
+
+    private static Control BuildNodeHeader(bool isDirectory, string name, bool isRoot)
+    {
+        var stack = new StackPanel
+        {
+            Orientation = Orientation.Horizontal,
+            Spacing = 6,
+            VerticalAlignment = VerticalAlignment.Center,
+        };
+
+        stack.Children.Add(new TextBlock
+        {
+            Text = isDirectory ? (isRoot ? "▾" : "▸") : "·",
+            Classes = { "caption" },
+            FontSize = isDirectory ? 10 : 14,
+            VerticalAlignment = VerticalAlignment.Center,
+        });
+
+        stack.Children.Add(new TextBlock
+        {
+            Text = name,
+            FontWeight = isDirectory ? FontWeight.SemiBold : FontWeight.Normal,
+            VerticalAlignment = VerticalAlignment.Center,
+        });
+
+        return stack;
+    }
+
+    private bool MatchesFilter(FileInfo file) =>
+        _filter.Length == 0
+        || file.Name.Contains(_filter, StringComparison.OrdinalIgnoreCase);
+
+    private static void Flatten(IEnumerable<OutlineNode> nodes, List<OutlineNode> target)
+    {
+        foreach (var node in nodes)
+        {
+            target.Add(node);
+            Flatten(node.Children, target);
+        }
+    }
+}

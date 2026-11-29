@@ -1,0 +1,20 @@
+<Solution>
+  <!-- The same application plus the phone heads. Building this needs the android
+       and ios workloads:
+           dotnet workload install android ios
+       The desktop and core projects are shared, not duplicated. -->
+  <Folder Name="/src/">
+    <Project Path="src/MDRead.Core/MDRead.Core.csproj" />
+    <Project Path="src/MDRead.App/MDRead.App.csproj" />
+    <Project Path="src/MDRead.Desktop/MDRead.Desktop.csproj" />
+    <Project Path="src/MDRead.Android/MDRead.Android.csproj">
+      <Deploy />
+    </Project>
+    <Project Path="src/MDRead.iOS/MDRead.iOS.csproj">
+      <Deploy />
+    </Project>
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/MDRead.Core.Tests/MDRead.Core.Tests.csproj" />
+  </Folder>
+</Solution>

@@ -1,0 +1,30 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="MDRead.App.Views.RibbonView">
+    <Border Background="{DynamicResource AppBackground}"
+            BorderBrush="{DynamicResource AppBorder}"
+            BorderThickness="0,0,0,1">
+        <StackPanel>
+            <Grid Height="{DynamicResource RibbonTabHeight}" Margin="6,0,6,0">
+                <StackPanel x:Name="TabStrip"
+                            Orientation="Horizontal"
+                            VerticalAlignment="Stretch"
+                            Spacing="2" />
+                <Button x:Name="SettingsButton"
+                        HorizontalAlignment="Right"
+                        VerticalAlignment="Center"
+                        Classes="panelHeader"
+                        Content="⚙"
+                        FontSize="15" />
+            </Grid>
+
+            <Border x:Name="GroupBand"
+                    Background="{DynamicResource AppSurface}"
+                    BorderBrush="{DynamicResource AppBorder}"
+                    BorderThickness="0,1,0,1"
+                    Padding="8,6,8,4">
+                <StackPanel x:Name="GroupHost" Orientation="Horizontal" />
+            </Border>
+        </StackPanel>
+    </Border>
+</UserControl>

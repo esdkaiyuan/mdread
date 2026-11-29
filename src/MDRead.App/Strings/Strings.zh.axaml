@@ -1,0 +1,153 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="using:System">
+    <!-- 简体中文。键名与 Strings.en.axaml 完全一致。 -->
+
+    <sys:String x:Key="Tab.File">文件</sys:String>
+    <sys:String x:Key="Tab.Home">开始</sys:String>
+    <sys:String x:Key="Tab.Insert">插入</sys:String>
+    <sys:String x:Key="Tab.View">视图</sys:String>
+    <sys:String x:Key="Tab.Help">帮助</sys:String>
+
+    <sys:String x:Key="Grp.File">文件</sys:String>
+    <sys:String x:Key="Grp.Clipboard">剪贴板</sys:String>
+    <sys:String x:Key="Grp.Format">格式</sys:String>
+    <sys:String x:Key="Grp.Paragraph">段落</sys:String>
+    <sys:String x:Key="Grp.Insert">插入</sys:String>
+    <sys:String x:Key="Grp.Workspace">工作区</sys:String>
+    <sys:String x:Key="Grp.About">帮助</sys:String>
+
+    <sys:String x:Key="Btn.New">新建</sys:String>
+    <sys:String x:Key="Btn.NewTip">新建文档 (Ctrl+N)</sys:String>
+    <sys:String x:Key="Btn.Open">打开</sys:String>
+    <sys:String x:Key="Btn.OpenTip">打开文件 (Ctrl+O)</sys:String>
+    <sys:String x:Key="Btn.Save">保存</sys:String>
+    <sys:String x:Key="Btn.SaveTip">保存 (Ctrl+S)</sys:String>
+    <sys:String x:Key="Btn.SaveAs">另存为</sys:String>
+    <sys:String x:Key="Btn.Export">导出</sys:String>
+    <sys:String x:Key="Btn.ExportTip">导出为 HTML</sys:String>
+    <sys:String x:Key="Btn.Close">关闭</sys:String>
+    <sys:String x:Key="Btn.Exit">退出</sys:String>
+
+    <sys:String x:Key="Btn.Undo">撤销</sys:String>
+    <sys:String x:Key="Btn.Redo">重做</sys:String>
+    <sys:String x:Key="Btn.Cut">剪切</sys:String>
+    <sys:String x:Key="Btn.Copy">复制</sys:String>
+    <sys:String x:Key="Btn.Paste">粘贴</sys:String>
+
+    <sys:String x:Key="Btn.Bold">加粗</sys:String>
+    <sys:String x:Key="Btn.Italic">斜体</sys:String>
+    <sys:String x:Key="Btn.Strikethrough">删除线</sys:String>
+    <sys:String x:Key="Btn.Code">行内代码</sys:String>
+    <sys:String x:Key="Btn.Heading1">标题 1</sys:String>
+    <sys:String x:Key="Btn.Heading2">标题 2</sys:String>
+    <sys:String x:Key="Btn.Heading3">标题 3</sys:String>
+
+    <sys:String x:Key="Btn.BulletList">无序列表</sys:String>
+    <sys:String x:Key="Btn.NumberedList">有序列表</sys:String>
+    <sys:String x:Key="Btn.TaskList">任务列表</sys:String>
+    <sys:String x:Key="Btn.Quote">引用</sys:String>
+
+    <sys:String x:Key="Btn.Link">链接</sys:String>
+    <sys:String x:Key="Btn.Image">图片</sys:String>
+    <sys:String x:Key="Btn.Table">表格</sys:String>
+    <sys:String x:Key="Btn.CodeBlock">代码块</sys:String>
+    <sys:String x:Key="Btn.HorizontalRule">分隔线</sys:String>
+    <sys:String x:Key="Btn.Date">日期</sys:String>
+
+    <sys:String x:Key="Btn.Files">文件</sys:String>
+    <sys:String x:Key="Btn.Outline">大纲</sys:String>
+    <sys:String x:Key="Btn.EditorOnly">编辑</sys:String>
+    <sys:String x:Key="Btn.PreviewOnly">预览</sys:String>
+    <sys:String x:Key="Btn.Split">分栏</sys:String>
+    <sys:String x:Key="Btn.Theme">主题</sys:String>
+    <sys:String x:Key="Btn.Language">语言</sys:String>
+    <sys:String x:Key="Btn.Settings">设置</sys:String>
+    <sys:String x:Key="Btn.About">关于</sys:String>
+    <sys:String x:Key="Btn.Shortcuts">快捷键</sys:String>
+
+    <sys:String x:Key="Panel.Files">文件</sys:String>
+    <sys:String x:Key="Panel.Outline">大纲</sys:String>
+    <sys:String x:Key="Panel.Search">搜索</sys:String>
+    <sys:String x:Key="Panel.OpenFolder">打开文件夹</sys:String>
+    <sys:String x:Key="Panel.ChangeFolder">更换文件夹</sys:String>
+    <sys:String x:Key="Panel.NoFolder">尚未打开文件夹</sys:String>
+    <sys:String x:Key="Panel.NoFolderHint">打开一个文件夹，即可浏览并搜索里面的全部笔记。</sys:String>
+    <sys:String x:Key="Panel.Filter">筛选文件…</sys:String>
+    <sys:String x:Key="Panel.NoHeadings">还没有标题</sys:String>
+    <sys:String x:Key="Panel.NoHeadingsHint">在行首输入 # 即可在这里看到它。</sys:String>
+    <sys:String x:Key="Panel.NoFileOpen">未打开文档</sys:String>
+    <sys:String x:Key="Panel.SearchPlaceholder">在当前文档中搜索…</sys:String>
+    <sys:String x:Key="Panel.ReplacePlaceholder">替换为…</sys:String>
+    <sys:String x:Key="Panel.MatchCase">区分大小写</sys:String>
+    <sys:String x:Key="Panel.WholeWord">全字匹配</sys:String>
+    <sys:String x:Key="Panel.Regex">正则表达式</sys:String>
+    <sys:String x:Key="Panel.InDocument">当前文档</sys:String>
+    <sys:String x:Key="Panel.InFolder">整个文件夹</sys:String>
+    <sys:String x:Key="Panel.NoResults">没有匹配</sys:String>
+    <sys:String x:Key="Panel.Results">匹配项</sys:String>
+    <sys:String x:Key="Panel.ReplaceAll">全部替换</sys:String>
+    <sys:String x:Key="Panel.NoFolderSearch">打开文件夹后才能跨文件搜索。</sys:String>
+
+    <sys:String x:Key="Status.Line">行</sys:String>
+    <sys:String x:Key="Status.Column">列</sys:String>
+    <sys:String x:Key="Status.Saved">已保存</sys:String>
+    <sys:String x:Key="Status.Modified">未保存的更改</sys:String>
+    <sys:String x:Key="Status.Untitled">未命名</sys:String>
+
+    <sys:String x:Key="Dlg.Ok">确定</sys:String>
+    <sys:String x:Key="Dlg.Cancel">取消</sys:String>
+    <sys:String x:Key="Dlg.Close">关闭</sys:String>
+    <sys:String x:Key="Dlg.Browse">浏览…</sys:String>
+
+    <sys:String x:Key="Dlg.Settings">设置</sys:String>
+    <sys:String x:Key="Dlg.Settings.Editor">编辑器</sys:String>
+    <sys:String x:Key="Dlg.Settings.Appearance">外观</sys:String>
+    <sys:String x:Key="Dlg.Settings.General">常规</sys:String>
+    <sys:String x:Key="Dlg.Font">字体</sys:String>
+    <sys:String x:Key="Dlg.FontSize">字号</sys:String>
+    <sys:String x:Key="Dlg.TabWidth">制表宽度</sys:String>
+    <sys:String x:Key="Dlg.WordWrap">自动换行</sys:String>
+    <sys:String x:Key="Dlg.LineNumbers">显示行号</sys:String>
+    <sys:String x:Key="Dlg.Theme">主题</sys:String>
+    <sys:String x:Key="Dlg.Theme.System">跟随系统</sys:String>
+    <sys:String x:Key="Dlg.Theme.Light">浅色</sys:String>
+    <sys:String x:Key="Dlg.Theme.Dark">深色</sys:String>
+    <sys:String x:Key="Dlg.Language">语言</sys:String>
+    <sys:String x:Key="Dlg.LanguageHint">界面会立即切换。</sys:String>
+
+    <sys:String x:Key="Dlg.Export">导出</sys:String>
+    <sys:String x:Key="Dlg.Export.Format">格式</sys:String>
+    <sys:String x:Key="Dlg.Export.Html">HTML 文档</sys:String>
+    <sys:String x:Key="Dlg.Export.Markdown">Markdown 源文件</sys:String>
+    <sys:String x:Key="Dlg.Export.Path">保存到</sys:String>
+    <sys:String x:Key="Dlg.Export.Theme">配色</sys:String>
+    <sys:String x:Key="Dlg.Export.Note">导出的页面已内嵌样式，没有网络也能正常打开。</sys:String>
+
+    <sys:String x:Key="Dlg.About.Tagline">一个不打扰你的 Markdown 编辑器。</sys:String>
+    <sys:String x:Key="Dlg.About.BuiltWith">基于 Avalonia 与 .NET 构建</sys:String>
+
+    <sys:String x:Key="Dlg.Table">插入表格</sys:String>
+    <sys:String x:Key="Dlg.Table.Rows">行数</sys:String>
+    <sys:String x:Key="Dlg.Table.Columns">列数</sys:String>
+    <sys:String x:Key="Dlg.Table.Header">首行为表头</sys:String>
+
+    <sys:String x:Key="Dlg.Image">插入图片</sys:String>
+    <sys:String x:Key="Dlg.Image.Path">图片文件</sys:String>
+    <sys:String x:Key="Dlg.Image.Alt">替代文字</sys:String>
+
+    <sys:String x:Key="Dlg.Shortcuts">键盘快捷键</sys:String>
+    <sys:String x:Key="Dlg.UnsavedTitle">未保存的更改</sys:String>
+    <sys:String x:Key="Dlg.UnsavedBody">关闭前是否保存这个文档的更改？</sys:String>
+    <sys:String x:Key="Dlg.Save">保存</sys:String>
+    <sys:String x:Key="Dlg.Discard">不保存</sys:String>
+
+    <sys:String x:Key="FilePicker.OpenMarkdown">打开 Markdown 文件</sys:String>
+    <sys:String x:Key="FilePicker.SaveMarkdown">保存 Markdown 文件</sys:String>
+    <sys:String x:Key="FilePicker.MarkdownFilter">Markdown</sys:String>
+    <sys:String x:Key="FilePicker.AllFilter">所有文件</sys:String>
+    <sys:String x:Key="FilePicker.ExportHtml">导出 HTML</sys:String>
+    <sys:String x:Key="FilePicker.HtmlFilter">HTML 文档</sys:String>
+    <sys:String x:Key="FilePicker.ChooseFolder">选择文件夹</sys:String>
+    <sys:String x:Key="FilePicker.ImageFilter">图片</sys:String>
+</ResourceDictionary>

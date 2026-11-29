@@ -1,0 +1,135 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="MDRead.App.Views.SidePanelView"
+             MinWidth="220">
+    <Border Background="{DynamicResource AppSurface}"
+            BorderBrush="{DynamicResource AppBorder}"
+            BorderThickness="0,0,1,0">
+        <DockPanel LastChildFill="True">
+            <!-- Panel switcher -->
+            <Border DockPanel.Dock="Top"
+                    Height="{DynamicResource PanelHeaderHeight}"
+                    BorderBrush="{DynamicResource AppBorder}"
+                    BorderThickness="0,0,0,1"
+                    Padding="8,0">
+                <Grid ColumnDefinitions="*,Auto">
+                    <StackPanel x:Name="PanelTabs" Orientation="Horizontal" VerticalAlignment="Center" Spacing="2" />
+                    <Button x:Name="CollapseButton"
+                            Grid.Column="1"
+                            Classes="panelHeader"
+                            Content="‹"
+                            ToolTip.Tip="Hide panel"
+                            VerticalAlignment="Center" />
+                </Grid>
+            </Border>
+
+            <Grid>
+                <!-- Files -->
+                <DockPanel x:Name="FilesPage" LastChildFill="True">
+                    <StackPanel DockPanel.Dock="Top" Margin="12,10,12,6" Spacing="6">
+                        <Grid ColumnDefinitions="*,Auto">
+                            <TextBlock x:Name="FolderLabel"
+                                       Classes="caption"
+                                       VerticalAlignment="Center"
+                                       TextTrimming="CharacterEllipsis" />
+                            <Button x:Name="OpenFolderButton"
+                                    Grid.Column="1"
+                                    Classes="panelHeader"
+                                    Content="＋"
+                                    FontSize="14"
+                                    ToolTip.Tip="Open folder" />
+                        </Grid>
+                        <TextBox x:Name="FilterBox" PlaceholderText="Filter files…" Height="30" />
+                    </StackPanel>
+                    <Grid>
+                        <TreeView x:Name="FileTree" Margin="6,0,6,6" />
+                        <StackPanel x:Name="FilesEmpty"
+                                    VerticalAlignment="Center"
+                                    HorizontalAlignment="Center"
+                                    Spacing="6"
+                                    Margin="20">
+                            <TextBlock x:Name="FilesEmptyTitle"
+                                       Classes="sectionTitle"
+                                       HorizontalAlignment="Center" />
+                            <TextBlock x:Name="FilesEmptyHint"
+                                       Classes="caption"
+                                       TextAlignment="Center"
+                                       TextWrapping="Wrap"
+                                       MaxWidth="200" />
+                            <Button x:Name="FilesEmptyButton" Classes="accent" HorizontalAlignment="Center" Content="Open Folder" />
+                        </StackPanel>
+                    </Grid>
+                </DockPanel>
+
+                <!-- Outline -->
+                <DockPanel x:Name="OutlinePage" IsVisible="False" LastChildFill="True">
+                    <TextBlock DockPanel.Dock="Top"
+                               x:Name="OutlineTitle"
+                               Classes="sectionTitle"
+                               Margin="14,12,12,6" />
+                    <Grid>
+                        <ListBox x:Name="OutlineList" Margin="6,0,6,6" />
+                        <StackPanel x:Name="OutlineEmpty"
+                                    VerticalAlignment="Center"
+                                    HorizontalAlignment="Center"
+                                    Spacing="6"
+                                    Margin="20">
+                            <TextBlock x:Name="OutlineEmptyTitle" Classes="sectionTitle" HorizontalAlignment="Center" />
+                            <TextBlock x:Name="OutlineEmptyHint"
+                                       Classes="caption"
+                                       TextAlignment="Center"
+                                       TextWrapping="Wrap"
+                                       MaxWidth="200" />
+                        </StackPanel>
+                    </Grid>
+                </DockPanel>
+
+                <!-- Search -->
+                <DockPanel x:Name="SearchPage" IsVisible="False" LastChildFill="True">
+                    <StackPanel DockPanel.Dock="Top" Margin="12,10,12,6" Spacing="6">
+                        <Grid ColumnDefinitions="*,Auto">
+                            <TextBox x:Name="SearchBox" PlaceholderText="Search this document…" />
+                            <Button x:Name="SearchButton"
+                                    Grid.Column="1"
+                                    Classes="panelHeader"
+                                    Content="↵"
+                                    Margin="4,0,0,0"
+                                    ToolTip.Tip="Search" />
+                        </Grid>
+
+                        <StackPanel Orientation="Horizontal" Spacing="4">
+                            <ToggleButton x:Name="CaseToggle" Content="Aa" />
+                            <ToggleButton x:Name="WordToggle" Content="W" />
+                            <ToggleButton x:Name="RegexToggle" Content=".*" />
+                            <Border Width="1" Margin="4,3" Background="{DynamicResource AppBorder}" />
+                            <ToggleButton x:Name="ScopeDocument" Content="Document" IsChecked="True" />
+                            <ToggleButton x:Name="ScopeFolder" Content="Folder" />
+                        </StackPanel>
+
+                        <Grid ColumnDefinitions="*,Auto">
+                            <TextBox x:Name="ReplaceBox" PlaceholderText="Replace with…" />
+                            <Button x:Name="ReplaceAllButton"
+                                    Grid.Column="1"
+                                    Classes="panelHeader"
+                                    Content="⇄"
+                                    Margin="4,0,0,0"
+                                    ToolTip.Tip="Replace all" />
+                        </Grid>
+
+                        <TextBlock x:Name="SearchSummary" Classes="caption" />
+                    </StackPanel>
+
+                    <Grid>
+                        <ListBox x:Name="ResultList" Margin="6,0,6,6" />
+                        <TextBlock x:Name="SearchEmpty"
+                                   Classes="caption"
+                                   Margin="18,8"
+                                   VerticalAlignment="Top"
+                                   IsVisible="False"
+                                   TextWrapping="Wrap" />
+                    </Grid>
+                </DockPanel>
+            </Grid>
+        </DockPanel>
+    </Border>
+</UserControl>

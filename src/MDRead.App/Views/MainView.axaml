@@ -1,0 +1,63 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:views="clr-namespace:MDRead.App.Views"
+             xmlns:controls="clr-namespace:MDRead.App.Controls"
+             x:Class="MDRead.App.Views.MainView">
+    <DockPanel LastChildFill="True" Background="{DynamicResource AppBackground}">
+        <views:RibbonView DockPanel.Dock="Top" x:Name="Ribbon" />
+
+        <views:StatusBarView DockPanel.Dock="Bottom" x:Name="Status" />
+
+        <Grid>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+
+            <views:SidePanelView x:Name="SidePanel"
+                                 Grid.Column="0"
+                                 Width="264" />
+
+            <GridSplitter x:Name="PanelSplitter"
+                          Grid.Column="1"
+                          Width="1"
+                          ResizeDirection="Columns"
+                          Background="{DynamicResource AppBorder}" />
+
+            <DockPanel Grid.Column="2" LastChildFill="True">
+                <!-- Open document tabs -->
+                <Border DockPanel.Dock="Top"
+                        Height="34"
+                        Background="{DynamicResource AppSurface}"
+                        BorderBrush="{DynamicResource AppBorder}"
+                        BorderThickness="0,0,0,1">
+                    <ScrollViewer HorizontalScrollBarVisibility="Auto"
+                                  VerticalScrollBarVisibility="Disabled">
+                        <StackPanel x:Name="DocumentTabs"
+                                    Orientation="Horizontal"
+                                    Margin="6,0"
+                                    Spacing="2"
+                                    VerticalAlignment="Center" />
+                    </ScrollViewer>
+                </Border>
+
+                <Grid x:Name="WorkArea" ColumnDefinitions="*,Auto,*">
+                    <Border x:Name="EditorHost" Grid.Column="0">
+                        <controls:MarkdownEditorView x:Name="EditorView" />
+                    </Border>
+
+                    <GridSplitter x:Name="EditorSplitter"
+                                  Grid.Column="1"
+                                  Width="1"
+                                  ResizeDirection="Columns"
+                                  Background="{DynamicResource AppBorder}" />
+
+                    <Border x:Name="PreviewHost" Grid.Column="2">
+                        <controls:MarkdownPreviewView x:Name="PreviewView" />
+                    </Border>
+                </Grid>
+            </DockPanel>
+        </Grid>
+    </DockPanel>
+</UserControl>

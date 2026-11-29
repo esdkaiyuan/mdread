@@ -1,0 +1,159 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="using:System">
+    <!-- English strings. Keys are shared with Strings.zh.axaml; Localizer swaps
+         the whole dictionary, so every DynamicResource lookup repaints at once. -->
+
+    <!-- Ribbon tabs -->
+    <sys:String x:Key="Tab.File">File</sys:String>
+    <sys:String x:Key="Tab.Home">Home</sys:String>
+    <sys:String x:Key="Tab.Insert">Insert</sys:String>
+    <sys:String x:Key="Tab.View">View</sys:String>
+    <sys:String x:Key="Tab.Help">Help</sys:String>
+
+    <!-- File group -->
+    <sys:String x:Key="Grp.File">File</sys:String>
+    <sys:String x:Key="Grp.Clipboard">Clipboard</sys:String>
+    <sys:String x:Key="Grp.Format">Format</sys:String>
+    <sys:String x:Key="Grp.Paragraph">Paragraph</sys:String>
+    <sys:String x:Key="Grp.Insert">Insert</sys:String>
+    <sys:String x:Key="Grp.Workspace">Workspace</sys:String>
+    <sys:String x:Key="Grp.About">Help</sys:String>
+
+    <sys:String x:Key="Btn.New">New</sys:String>
+    <sys:String x:Key="Btn.NewTip">New document (Ctrl+N)</sys:String>
+    <sys:String x:Key="Btn.Open">Open</sys:String>
+    <sys:String x:Key="Btn.OpenTip">Open a file (Ctrl+O)</sys:String>
+    <sys:String x:Key="Btn.Save">Save</sys:String>
+    <sys:String x:Key="Btn.SaveTip">Save (Ctrl+S)</sys:String>
+    <sys:String x:Key="Btn.SaveAs">Save As</sys:String>
+    <sys:String x:Key="Btn.Export">Export</sys:String>
+    <sys:String x:Key="Btn.ExportTip">Export to HTML</sys:String>
+    <sys:String x:Key="Btn.Close">Close</sys:String>
+    <sys:String x:Key="Btn.Exit">Exit</sys:String>
+
+    <sys:String x:Key="Btn.Undo">Undo</sys:String>
+    <sys:String x:Key="Btn.Redo">Redo</sys:String>
+    <sys:String x:Key="Btn.Cut">Cut</sys:String>
+    <sys:String x:Key="Btn.Copy">Copy</sys:String>
+    <sys:String x:Key="Btn.Paste">Paste</sys:String>
+
+    <sys:String x:Key="Btn.Bold">Bold</sys:String>
+    <sys:String x:Key="Btn.Italic">Italic</sys:String>
+    <sys:String x:Key="Btn.Strikethrough">Strike</sys:String>
+    <sys:String x:Key="Btn.Code">Code</sys:String>
+    <sys:String x:Key="Btn.Heading1">H1</sys:String>
+    <sys:String x:Key="Btn.Heading2">H2</sys:String>
+    <sys:String x:Key="Btn.Heading3">H3</sys:String>
+
+    <sys:String x:Key="Btn.BulletList">Bullets</sys:String>
+    <sys:String x:Key="Btn.NumberedList">Numbered</sys:String>
+    <sys:String x:Key="Btn.TaskList">Task</sys:String>
+    <sys:String x:Key="Btn.Quote">Quote</sys:String>
+
+    <sys:String x:Key="Btn.Link">Link</sys:String>
+    <sys:String x:Key="Btn.Image">Image</sys:String>
+    <sys:String x:Key="Btn.Table">Table</sys:String>
+    <sys:String x:Key="Btn.CodeBlock">Code block</sys:String>
+    <sys:String x:Key="Btn.HorizontalRule">Divider</sys:String>
+    <sys:String x:Key="Btn.Date">Date</sys:String>
+
+    <sys:String x:Key="Btn.Files">Files</sys:String>
+    <sys:String x:Key="Btn.Outline">Outline</sys:String>
+    <sys:String x:Key="Btn.EditorOnly">Editor</sys:String>
+    <sys:String x:Key="Btn.PreviewOnly">Preview</sys:String>
+    <sys:String x:Key="Btn.Split">Split</sys:String>
+    <sys:String x:Key="Btn.Theme">Theme</sys:String>
+    <sys:String x:Key="Btn.Language">Language</sys:String>
+    <sys:String x:Key="Btn.Settings">Settings</sys:String>
+    <sys:String x:Key="Btn.About">About</sys:String>
+    <sys:String x:Key="Btn.Shortcuts">Shortcuts</sys:String>
+
+    <!-- Side panels -->
+    <sys:String x:Key="Panel.Files">Files</sys:String>
+    <sys:String x:Key="Panel.Outline">Outline</sys:String>
+    <sys:String x:Key="Panel.Search">Search</sys:String>
+    <sys:String x:Key="Panel.OpenFolder">Open Folder</sys:String>
+    <sys:String x:Key="Panel.ChangeFolder">Change Folder</sys:String>
+    <sys:String x:Key="Panel.NoFolder">No folder open</sys:String>
+    <sys:String x:Key="Panel.NoFolderHint">Open a folder to browse and search every note inside it.</sys:String>
+    <sys:String x:Key="Panel.Filter">Filter files…</sys:String>
+    <sys:String x:Key="Panel.NoHeadings">No headings yet</sys:String>
+    <sys:String x:Key="Panel.NoHeadingsHint">Start a line with # and it shows up here.</sys:String>
+    <sys:String x:Key="Panel.NoFileOpen">No document open</sys:String>
+    <sys:String x:Key="Panel.SearchPlaceholder">Search this document…</sys:String>
+    <sys:String x:Key="Panel.ReplacePlaceholder">Replace with…</sys:String>
+    <sys:String x:Key="Panel.MatchCase">Match case</sys:String>
+    <sys:String x:Key="Panel.WholeWord">Whole word</sys:String>
+    <sys:String x:Key="Panel.Regex">Regular expression</sys:String>
+    <sys:String x:Key="Panel.InDocument">Document</sys:String>
+    <sys:String x:Key="Panel.InFolder">Folder</sys:String>
+    <sys:String x:Key="Panel.NoResults">No matches</sys:String>
+    <sys:String x:Key="Panel.Results">Matches</sys:String>
+    <sys:String x:Key="Panel.ReplaceAll">Replace all</sys:String>
+    <sys:String x:Key="Panel.NoFolderSearch">Open a folder to search across files.</sys:String>
+
+    <!-- Status bar -->
+    <sys:String x:Key="Status.Line">Ln</sys:String>
+    <sys:String x:Key="Status.Column">Col</sys:String>
+    <sys:String x:Key="Status.Saved">Saved</sys:String>
+    <sys:String x:Key="Status.Modified">Unsaved changes</sys:String>
+    <sys:String x:Key="Status.Untitled">Untitled</sys:String>
+
+    <!-- Dialogs -->
+    <sys:String x:Key="Dlg.Ok">OK</sys:String>
+    <sys:String x:Key="Dlg.Cancel">Cancel</sys:String>
+    <sys:String x:Key="Dlg.Close">Close</sys:String>
+    <sys:String x:Key="Dlg.Browse">Browse…</sys:String>
+
+    <sys:String x:Key="Dlg.Settings">Settings</sys:String>
+    <sys:String x:Key="Dlg.Settings.Editor">Editor</sys:String>
+    <sys:String x:Key="Dlg.Settings.Appearance">Appearance</sys:String>
+    <sys:String x:Key="Dlg.Settings.General">General</sys:String>
+    <sys:String x:Key="Dlg.Font">Font</sys:String>
+    <sys:String x:Key="Dlg.FontSize">Size</sys:String>
+    <sys:String x:Key="Dlg.TabWidth">Tab width</sys:String>
+    <sys:String x:Key="Dlg.WordWrap">Wrap long lines</sys:String>
+    <sys:String x:Key="Dlg.LineNumbers">Show line numbers</sys:String>
+    <sys:String x:Key="Dlg.Theme">Theme</sys:String>
+    <sys:String x:Key="Dlg.Theme.System">Follow system</sys:String>
+    <sys:String x:Key="Dlg.Theme.Light">Light</sys:String>
+    <sys:String x:Key="Dlg.Theme.Dark">Dark</sys:String>
+    <sys:String x:Key="Dlg.Language">Language</sys:String>
+    <sys:String x:Key="Dlg.LanguageHint">The interface changes immediately.</sys:String>
+
+    <sys:String x:Key="Dlg.Export">Export</sys:String>
+    <sys:String x:Key="Dlg.Export.Format">Format</sys:String>
+    <sys:String x:Key="Dlg.Export.Html">HTML document</sys:String>
+    <sys:String x:Key="Dlg.Export.Markdown">Markdown source</sys:String>
+    <sys:String x:Key="Dlg.Export.Path">Save to</sys:String>
+    <sys:String x:Key="Dlg.Export.Theme">Colour scheme</sys:String>
+    <sys:String x:Key="Dlg.Export.Note">The exported page embeds its styles, so it opens correctly anywhere without a network connection.</sys:String>
+
+    <sys:String x:Key="Dlg.About.Tagline">A Markdown editor that stays out of the way.</sys:String>
+    <sys:String x:Key="Dlg.About.BuiltWith">Built with Avalonia and .NET</sys:String>
+
+    <sys:String x:Key="Dlg.Table">Insert Table</sys:String>
+    <sys:String x:Key="Dlg.Table.Rows">Rows</sys:String>
+    <sys:String x:Key="Dlg.Table.Columns">Columns</sys:String>
+    <sys:String x:Key="Dlg.Table.Header">First row is a header</sys:String>
+
+    <sys:String x:Key="Dlg.Image">Insert Image</sys:String>
+    <sys:String x:Key="Dlg.Image.Path">Image file</sys:String>
+    <sys:String x:Key="Dlg.Image.Alt">Alt text</sys:String>
+
+    <sys:String x:Key="Dlg.Shortcuts">Keyboard Shortcuts</sys:String>
+    <sys:String x:Key="Dlg.UnsavedTitle">Unsaved changes</sys:String>
+    <sys:String x:Key="Dlg.UnsavedBody">Save changes to this document before closing?</sys:String>
+    <sys:String x:Key="Dlg.Save">Save</sys:String>
+    <sys:String x:Key="Dlg.Discard">Discard</sys:String>
+
+    <sys:String x:Key="FilePicker.OpenMarkdown">Open Markdown File</sys:String>
+    <sys:String x:Key="FilePicker.SaveMarkdown">Save Markdown File</sys:String>
+    <sys:String x:Key="FilePicker.MarkdownFilter">Markdown</sys:String>
+    <sys:String x:Key="FilePicker.AllFilter">All files</sys:String>
+    <sys:String x:Key="FilePicker.ExportHtml">Export HTML</sys:String>
+    <sys:String x:Key="FilePicker.HtmlFilter">HTML document</sys:String>
+    <sys:String x:Key="FilePicker.ChooseFolder">Choose Folder</sys:String>
+    <sys:String x:Key="FilePicker.ImageFilter">Images</sys:String>
+</ResourceDictionary>

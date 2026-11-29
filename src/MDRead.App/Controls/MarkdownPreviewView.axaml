@@ -1,0 +1,13 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="MDRead.App.Controls.MarkdownPreviewView">
+    <ScrollViewer x:Name="Scroller"
+                  Background="{DynamicResource AppBackground}"
+                  HorizontalScrollBarVisibility="Disabled"
+                  VerticalScrollBarVisibility="Auto">
+        <ContentControl x:Name="Host"
+                        MaxWidth="780"
+                        HorizontalAlignment="Center"
+                        Margin="32,24,32,48" />
+    </ScrollViewer>
+</UserControl>

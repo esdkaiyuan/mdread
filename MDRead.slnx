@@ -1,0 +1,14 @@
+<Solution>
+  <!-- The desktop build. Everything here compiles with the plain .NET SDK, so
+       "dotnet build" at the repository root works on a machine that has nothing
+       but the SDK installed. The Android and iOS heads live in MDRead.Mobile.slnx
+       because they additionally need their platform workloads. -->
+  <Folder Name="/src/">
+    <Project Path="src/MDRead.Core/MDRead.Core.csproj" />
+    <Project Path="src/MDRead.App/MDRead.App.csproj" />
+    <Project Path="src/MDRead.Desktop/MDRead.Desktop.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/MDRead.Core.Tests/MDRead.Core.Tests.csproj" />
+  </Folder>
+</Solution>
