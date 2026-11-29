@@ -265,6 +265,11 @@ QTabWidget#sideTabs::pane {
     border-top: 1px solid $border;
     background: $surface_alt;
 }
+/* The bar needs a background of its own: with transparent tabs Qt falls back
+   to its own tab-bar base, which painted the strip dark in both themes. */
+QTabWidget#sideTabs QTabBar {
+    background: $surface_alt;
+}
 QTabWidget#sideTabs QTabBar::tab {
     background: transparent;
     color: $text_muted;
@@ -290,6 +295,9 @@ QTabWidget#settingsTabs::pane {
     border-radius: 6px;
     background: $surface;
     top: -1px;
+}
+QTabWidget#settingsTabs QTabBar {
+    background: transparent;
 }
 QTabWidget#settingsTabs QTabBar::tab {
     background: transparent;
@@ -373,6 +381,20 @@ QSpinBox::up-button, QDoubleSpinBox::up-button {
 QSpinBox::down-button, QDoubleSpinBox::down-button {
     subcontrol-position: bottom right;
     border-bottom-right-radius: 4px;
+}
+/* Styling a sub-control replaces the native drawing, arrows included: without
+   these the buttons are empty and the stepper looks decorative. The size is set
+   here rather than on the button so a 16px glyph is scaled into the ~11px half
+   the button gets, instead of being clipped away. */
+QSpinBox::up-arrow, QDoubleSpinBox::up-arrow {
+    image: url(:/icons/ui/chevron-up-$theme.png);
+    width: 9px;
+    height: 9px;
+}
+QSpinBox::down-arrow, QDoubleSpinBox::down-arrow {
+    image: url(:/icons/ui/chevron-$theme.png);
+    width: 9px;
+    height: 9px;
 }
 QSpinBox::up-button:hover, QDoubleSpinBox::up-button:hover,
 QSpinBox::down-button:hover, QDoubleSpinBox::down-button:hover {

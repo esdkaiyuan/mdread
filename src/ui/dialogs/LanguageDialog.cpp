@@ -20,13 +20,23 @@ LanguageDialog::LanguageDialog(QWidget *parent) : QDialog(parent)
     m_list = new QListWidget(this);
     auto &tm = TranslationManager::instance();
     for (const auto &lang : tm.availableLanguages()) {
-        auto *item = new QListWidgetItem(
-            QString("%1  (%2)").arg(lang.nativeName, lang.englishName));
+        // "English  (English)" reads like a bug; only show the translation when
+        // the two names actually differ.
+        const QString label = lang.nativeName == lang.englishName
+                                  ? lang.nativeName
+                                  : QString("%1  (%2)").arg(lang.nativeName,
+                                                            lang.englishName);
+        auto *item = new QListWidgetItem(label);
         item->setData(Qt::UserRole, lang.locale);
         m_list->addItem(item);
         if (lang.locale == tm.currentLocale())
             m_list->setCurrentItem(item);
     }
+    // The stored locale may not be one of the offered ones (first launch, or a
+    // language dropped from the build). Without a selection OK would confirm
+    // nothing at all.
+    if (!m_list->currentItem() && m_list->count() > 0)
+        m_list->setCurrentRow(0);
     m_list->setObjectName(QStringLiteral("languageList"));
     m_list->setMinimumHeight(tokens::DialogListMinHeight);
     layout->addWidget(m_list, 1);

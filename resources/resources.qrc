@@ -20,6 +20,10 @@
         <file>icons/ui/chevron-light@2x.png</file>
         <file>icons/ui/chevron-dark.png</file>
         <file>icons/ui/chevron-dark@2x.png</file>
+        <file>icons/ui/chevron-up-light.png</file>
+        <file>icons/ui/chevron-up-light@2x.png</file>
+        <file>icons/ui/chevron-up-dark.png</file>
+        <file>icons/ui/chevron-up-dark@2x.png</file>
         <file>icons/ui/check-light.png</file>
         <file>icons/ui/check-light@2x.png</file>
         <file>icons/ui/check-dark.png</file>

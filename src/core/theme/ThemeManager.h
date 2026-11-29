@@ -51,6 +51,13 @@ signals:
 private:
     ThemeManager() = default;
     void applyColorScheme(const ColorScheme &scheme);
+    /// Push the scheme into the application palette as well as the stylesheet.
+    /// A stylesheet only covers the selectors it names; Qt paints the parts it
+    /// does not name - the base of a tab bar, the viewport of a scroll area,
+    /// tool tips - from the palette. Leaving the palette at the system default
+    /// meant a light theme inherited dark chrome whenever the OS was in dark
+    /// mode.
+    void applyPalette(const ColorScheme &scheme);
     QApplication *m_app = nullptr;
     Theme m_current = Theme::Light;
     ColorScheme m_colorScheme;

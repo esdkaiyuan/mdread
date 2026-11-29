@@ -11,6 +11,19 @@
 
 namespace mdread {
 
+namespace {
+
+/// White on dark, near-black on light. The preview's caption bar was hard-coded
+/// to white and therefore vanished whenever the light scheme was previewed.
+QColor readableOn(const QColor &background)
+{
+    const int luma = (background.red() * 299 + background.green() * 587
+                      + background.blue() * 114) / 1000;
+    return luma < 140 ? QColor(Qt::white) : QColor(QStringLiteral("#333333"));
+}
+
+} // namespace
+
 ThemeCustomizeDialog::ThemeCustomizeDialog(QWidget *parent)
     : QDialog(parent)
 {
@@ -297,8 +310,8 @@ void ThemeCustomizeDialog::onReset()
 void ThemeCustomizeDialog::updatePreview()
 {
     m_pvAccentBar->setStyleSheet(QString(
-        "background: %1; color: white; font-weight: bold; font-size: 11px; padding-left: 6px;")
-        .arg(m_scheme.ribbonQatBg.name()));
+        "background: %1; color: %2; font-weight: bold; font-size: 11px; padding-left: 6px;")
+        .arg(m_scheme.ribbonQatBg.name(), readableOn(m_scheme.ribbonQatBg).name()));
 
     m_pvRibbon->setStyleSheet(QString(
         "background: %1; border-bottom: 1px solid %2;")

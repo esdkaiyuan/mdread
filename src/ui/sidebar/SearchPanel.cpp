@@ -144,8 +144,11 @@ QWidget *SearchPanel::createGlobalSearchPage()
 
     auto *opt = new QHBoxLayout();
     m_globalCaseSensitive = new QCheckBox(tr("Aa"), p);
+    m_globalCaseSensitive->setToolTip(tr("Case Sensitive"));
     m_globalWholeWord = new QCheckBox(tr("W"), p);
+    m_globalWholeWord->setToolTip(tr("Whole Word"));
     m_globalUseRegex = new QCheckBox(tr(".*"), p);
+    m_globalUseRegex->setToolTip(tr("Regular Expression"));
     opt->addWidget(m_globalCaseSensitive);
     opt->addWidget(m_globalWholeWord);
     opt->addWidget(m_globalUseRegex);

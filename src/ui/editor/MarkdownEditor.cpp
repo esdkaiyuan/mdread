@@ -114,6 +114,15 @@ void MarkdownEditor::setupEditor()
     connect(&ThemeManager::instance(), &ThemeManager::colorSchemeChanged,
             this, [this](const ThemeManager::ColorScheme &) { applyThemeColors(); });
 
+    // Follow the theme instead of waiting to be told: the editor used to open
+    // with light-theme highlighting in a dark window whenever a buffer was
+    // created through a path that forgot to forward setDarkMode().
+    m_highlighter->setDarkMode(ThemeManager::instance().isDark());
+    connect(&ThemeManager::instance(), &ThemeManager::themeChanged, this,
+            [this](ThemeManager::Theme) {
+                m_highlighter->setDarkMode(ThemeManager::instance().isDark());
+            });
+
     updateLineNumberAreaWidth(0);
     highlightCurrentLine();
 }

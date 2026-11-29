@@ -1,6 +1,7 @@
 #include "ThemeManager.h"
 #include "app/AppConfig.h"
 #include <QFile>
+#include <QPalette>
 #include <QStyleHints>
 #include <QSettings>
 
@@ -38,6 +39,7 @@ void ThemeManager::setTheme(Theme theme)
         m_colorScheme = presetScheme(theme);
         QString n = (theme == Theme::Dark) ? "dark" : "light";
         if (m_app) m_app->setStyleSheet(loadStyleSheet(n));
+        applyPalette(m_colorScheme);
         AppConfig::instance().setTheme(n);
     }
     emit themeChanged(theme);
@@ -85,6 +87,45 @@ void ThemeManager::setCustomColorScheme(const ColorScheme &s)
 void ThemeManager::applyColorScheme(const ColorScheme &s)
 {
     if (m_app) m_app->setStyleSheet(generateStyleSheet(s));
+    applyPalette(s);
+}
+
+void ThemeManager::applyPalette(const ColorScheme &s)
+{
+    if (!m_app)
+        return;
+
+    QPalette palette;
+    palette.setColor(QPalette::Window, s.tabActiveBg);
+    palette.setColor(QPalette::WindowText, s.editorText);
+    palette.setColor(QPalette::Base, s.editorBg);
+    palette.setColor(QPalette::AlternateBase, s.sidebarBg);
+    palette.setColor(QPalette::Text, s.editorText);
+    palette.setColor(QPalette::Button, s.ribbonBg);
+    palette.setColor(QPalette::ButtonText, s.editorText);
+    palette.setColor(QPalette::BrightText, s.editorText);
+    palette.setColor(QPalette::Highlight, s.selectionBg);
+    palette.setColor(QPalette::HighlightedText, s.editorText);
+    palette.setColor(QPalette::ToolTipBase, s.ribbonBg);
+    palette.setColor(QPalette::ToolTipText, s.editorText);
+    palette.setColor(QPalette::PlaceholderText, s.borderColor);
+    palette.setColor(QPalette::Link, s.accentColor);
+    // Frame shadows: Qt derives bevels from these five, and the system default
+    // produces near-black lines on a light surface.
+    palette.setColor(QPalette::Light, s.tabActiveBg);
+    palette.setColor(QPalette::Midlight, s.sidebarBg);
+    palette.setColor(QPalette::Mid, s.borderColor);
+    palette.setColor(QPalette::Dark, s.borderColor);
+    palette.setColor(QPalette::Shadow, s.borderColor);
+
+    // Disabled text has to stay legible without competing with live text.
+    QColor disabled = s.editorText;
+    disabled.setAlpha(110);
+    palette.setColor(QPalette::Disabled, QPalette::WindowText, disabled);
+    palette.setColor(QPalette::Disabled, QPalette::Text, disabled);
+    palette.setColor(QPalette::Disabled, QPalette::ButtonText, disabled);
+
+    m_app->setPalette(palette);
 }
 
 QString ThemeManager::generateStyleSheet(const ColorScheme &c) const

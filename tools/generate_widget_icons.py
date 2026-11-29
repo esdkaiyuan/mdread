@@ -19,6 +19,7 @@ OUT_DIR = ROOT / "resources" / "icons" / "ui"
 
 LIGHT = {
     "chevron": (0x5A, 0x5E, 0x63),
+    "chevron-up": (0x5A, 0x5E, 0x63),
     "close": (0x5A, 0x5E, 0x63),
     "check": (0xFF, 0xFF, 0xFF),
     "dash": (0xFF, 0xFF, 0xFF),
@@ -27,6 +28,7 @@ LIGHT = {
 # On dark chrome the accent fill is a light blue, so marks flip to near-black.
 DARK = {
     "chevron": (0xC9, 0xCD, 0xD2),
+    "chevron-up": (0xC9, 0xCD, 0xD2),
     "close": (0xC9, 0xCD, 0xD2),
     "check": (0x14, 0x20, 0x2C),
     "dash": (0x14, 0x20, 0x2C),
@@ -36,6 +38,7 @@ DARK = {
 # Strokes are polylines in a 0..1 box; circles are (cx, cy, r).
 GLYPHS = {
     "chevron": [("stroke", [(0.26, 0.40), (0.50, 0.63), (0.74, 0.40)], 0.105)],
+    "chevron-up": [("stroke", [(0.26, 0.63), (0.50, 0.40), (0.74, 0.63)], 0.105)],
     "check":   [("stroke", [(0.20, 0.52), (0.41, 0.73), (0.80, 0.28)], 0.115)],
     "dash":    [("stroke", [(0.28, 0.50), (0.72, 0.50)], 0.115)],
     "close":   [("stroke", [(0.31, 0.31), (0.69, 0.69)], 0.095),

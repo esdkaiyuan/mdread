@@ -183,6 +183,7 @@ void ExportDialog::updateSuggestedPath(bool replaceExistingSuffix)
 
     if (current.isEmpty()) {
         m_pathEdit->setText(suggestedPath(fmt));
+        m_pathEdit->setCursorPosition(0);
         return;
     }
     if (!replaceExistingSuffix)
@@ -194,6 +195,9 @@ void ExportDialog::updateSuggestedPath(bool replaceExistingSuffix)
     if (!isExportSuffix(info.suffix()))
         return;
     m_pathEdit->setText(QDir(info.absolutePath()).filePath(info.completeBaseName() + ext));
+    // A suggestion longer than the field would otherwise scroll to its last
+    // character, hiding the directory the user is about to write into.
+    m_pathEdit->setCursorPosition(0);
 }
 
 void ExportDialog::showHint(const QString &text)
