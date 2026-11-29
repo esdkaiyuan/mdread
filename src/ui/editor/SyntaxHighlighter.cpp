@@ -3,6 +3,18 @@
 
 namespace mdread {
 
+namespace {
+
+/// Consolas only ships on Windows; the rest of the list keeps inline and block
+/// code monospaced instead of silently falling back to the body font.
+QStringList monospaceFamilies()
+{
+    return {QStringLiteral("Consolas"), QStringLiteral("Menlo"),
+            QStringLiteral("DejaVu Sans Mono"), QStringLiteral("monospace")};
+}
+
+} // namespace
+
 SyntaxHighlighter::SyntaxHighlighter(QTextDocument *parent)
     : QSyntaxHighlighter(parent)
 {
@@ -40,12 +52,12 @@ void SyntaxHighlighter::setupLightFormats()
     m_strikeFormat.setForeground(QColor("#888"));
 
     // Inline code
-    m_codeInlineFormat.setFontFamily("Consolas");
+    m_codeInlineFormat.setFontFamilies(monospaceFamilies());
     m_codeInlineFormat.setForeground(QColor("#c7254e"));
     m_codeInlineFormat.setBackground(QColor("#f9f2f4"));
 
     // Code block
-    m_codeBlockFormat.setFontFamily("Consolas");
+    m_codeBlockFormat.setFontFamilies(monospaceFamilies());
     m_codeBlockFormat.setForeground(QColor("#333"));
     m_codeBlockFormat.setBackground(QColor("#f5f5f5"));
 
@@ -92,11 +104,11 @@ void SyntaxHighlighter::setupDarkFormats()
     m_strikeFormat.setFontStrikeOut(true);
     m_strikeFormat.setForeground(QColor("#808080"));
 
-    m_codeInlineFormat.setFontFamily("Consolas");
+    m_codeInlineFormat.setFontFamilies(monospaceFamilies());
     m_codeInlineFormat.setForeground(QColor("#ce9178"));
     m_codeInlineFormat.setBackground(QColor("#2d2d2d"));
 
-    m_codeBlockFormat.setFontFamily("Consolas");
+    m_codeBlockFormat.setFontFamilies(monospaceFamilies());
     m_codeBlockFormat.setForeground(QColor("#d4d4d4"));
     m_codeBlockFormat.setBackground(QColor("#1e1e1e"));
 

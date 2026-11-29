@@ -56,6 +56,9 @@ private:
     QLabel *m_emptyTitle = nullptr;
     QLabel *m_emptyHint = nullptr;
     QPushButton *m_btnEmptyOpen = nullptr;
+    // QFileSystemModel::rootPath() reports the current working directory even
+    // when no folder was ever chosen, so the panel tracks this itself.
+    bool m_hasRoot = false;
 };
 
 } // namespace mdread

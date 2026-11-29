@@ -9,8 +9,10 @@
  */
 #include <QtTest/QtTest>
 
+#include <QApplication>
 #include <QDir>
 #include <QFile>
+#include <QFileInfo>
 #include <QPushButton>
 #include <QStringConverter>
 #include <QTabBar>
@@ -19,8 +21,15 @@
 #include <QTreeWidget>
 
 #include "app/AppConfig.h"
+#include "ui/DesignTokens.h"
+#include "ui/dialogs/ExportDialog.h"
 #include "ui/editor/EditorTabWidget.h"
 #include "ui/editor/MarkdownEditor.h"
+#include "ui/ribbon/RibbonBar.h"
+#include "ui/ribbon/RibbonButton.h"
+#include "ui/ribbon/RibbonGroup.h"
+#include "ui/ribbon/RibbonTab.h"
+#include "ui/sidebar/FileTreeView.h"
 #include "ui/sidebar/OutlineView.h"
 #include "ui/statusbar/StatusBar.h"
 
@@ -64,6 +73,9 @@ private slots:
     void closingTheLastTabReopensAnEmptyBuffer();
     void outlineTracksTheCaret();
     void viewModeSurvivesRetranslate();
+    void ribbonCollapsesToTheTabStrip();
+    void exportSuggestsAPathNextToTheDocument();
+    void fileTreeStartsWithAnEmptyState();
 };
 
 void TestEditor::saveKeepsCrlf()
@@ -207,6 +219,59 @@ void TestEditor::viewModeSurvivesRetranslate()
     // actual layout was.
     bar.retranslateUi();
     QCOMPARE(countPreview(), 1);
+}
+
+void TestEditor::ribbonCollapsesToTheTabStrip()
+{
+    RibbonBar ribbon;
+    auto *tab = ribbon.addTab(QStringLiteral("Home"));
+    auto *group = tab->addGroup(QStringLiteral("Clipboard"));
+    group->addButton(new RibbonButton(QStringLiteral("copy"), QStringLiteral("Copy"),
+                                      RibbonButton::ButtonSize::Small, tab));
+
+    ribbon.show();
+    QApplication::processEvents();
+    const int expanded = ribbon.tabWidget()->height();
+    QVERIFY2(expanded >= tokens::RibbonTabBarHeight + tokens::RibbonPaneHeight,
+             qPrintable(QStringLiteral("expanded height %1").arg(expanded)));
+
+    // Collapsing used to hide the widget outright, leaving no way to restore it.
+    ribbon.setMinimized(true);
+    QApplication::processEvents();
+    QVERIFY(ribbon.tabWidget()->isVisible());
+    QVERIFY(ribbon.tabWidget()->height() <= tokens::RibbonTabBarHeight + 2);
+
+    ribbon.setMinimized(false);
+    QApplication::processEvents();
+    QCOMPARE(ribbon.tabWidget()->height(), expanded);
+}
+
+void TestEditor::exportSuggestsAPathNextToTheDocument()
+{
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    const QString docPath = dir.filePath(QStringLiteral("notes.md"));
+
+    ExportDialog dialog(nullptr, docPath);
+    QVERIFY(!dialog.outputPath().isEmpty());
+    QCOMPARE(QFileInfo(dialog.outputPath()).completeBaseName(), QStringLiteral("notes"));
+    QCOMPARE(QFileInfo(dialog.outputPath()).suffix(), QStringLiteral("pdf"));
+    QCOMPARE(QFileInfo(dialog.outputPath()).absolutePath(),
+             QFileInfo(docPath).absolutePath());
+}
+
+void TestEditor::fileTreeStartsWithAnEmptyState()
+{
+    FileTreeView tree;
+    // QFileSystemModel answers with the process working directory otherwise,
+    // which made the panel look like it had a project open.
+    QVERIFY(tree.rootPath().isEmpty());
+
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    tree.setRootPath(dir.path());
+    QCOMPARE(tree.rootPath(), dir.path());
+    QCOMPARE(AppConfig::instance().workspaceDir(), dir.path());
 }
 
 QTEST_MAIN(TestEditor)

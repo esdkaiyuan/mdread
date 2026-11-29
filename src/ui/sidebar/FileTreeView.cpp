@@ -137,9 +137,8 @@ QWidget *FileTreeView::createEmptyState()
 
 void FileTreeView::chooseRootFolder()
 {
-    const QString start = m_model->rootPath().isEmpty()
-                              ? AppConfig::instance().lastOpenDir()
-                              : m_model->rootPath();
+    const QString start = m_hasRoot ? m_model->rootPath()
+                                    : AppConfig::instance().lastOpenDir();
     const QString dir = QFileDialog::getExistingDirectory(this, tr("Open Folder"), start);
     if (!dir.isEmpty())
         setRootPath(dir);
@@ -149,9 +148,8 @@ void FileTreeView::updateEmptyState()
 {
     if (!m_stack)
         return;
-    const bool empty = m_model->rootPath().isEmpty();
-    m_stack->setCurrentIndex(empty ? 1 : 0);
-    m_filterEdit->setEnabled(!empty);
+    m_stack->setCurrentIndex(m_hasRoot ? 0 : 1);
+    m_filterEdit->setEnabled(m_hasRoot);
 }
 
 void FileTreeView::setRootPath(const QString &path)
@@ -160,7 +158,8 @@ void FileTreeView::setRootPath(const QString &path)
         return;
     const QModelIndex rootIndex = m_model->setRootPath(path);
     m_treeView->setRootIndex(rootIndex);
-    // Remember the folder: the tree used to come up empty on every launch.
+    m_hasRoot = true;
+    // Remember the folder: the tree used to come up blank on every launch.
     AppConfig::instance().setWorkspaceDir(path);
     updateEmptyState();
     emit rootPathChanged(path);
@@ -168,7 +167,9 @@ void FileTreeView::setRootPath(const QString &path)
 
 QString FileTreeView::rootPath() const
 {
-    return m_model->rootPath();
+    // Without an explicit choice the model would hand back the process working
+    // directory, which callers would then use as a search root.
+    return m_hasRoot ? m_model->rootPath() : QString();
 }
 
 void FileTreeView::onItemDoubleClicked(const QModelIndex &index)
