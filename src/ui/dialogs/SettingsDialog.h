@@ -17,6 +17,11 @@ class SettingsDialog : public QDialog
 public:
     explicit SettingsDialog(QWidget *parent = nullptr);
 
+signals:
+    /// Emitted after every successful apply (OK or Apply), so the host window
+    /// can push the new values into already-open editors and the preview.
+    void settingsApplied();
+
 private slots:
     void apply();
     void onAccepted();

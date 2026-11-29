@@ -9,6 +9,7 @@
 #include <QFile>
 #include <QTextStream>
 #include <QFileInfo>
+#include <QDir>
 #include <QPainter>
 #include <QTextBlock>
 #include <QTimer>
@@ -22,9 +23,10 @@
 namespace mdread {
 
 namespace {
-QString decodeBytes(const QByteArray &data, QString &encName)
+QString decodeBytes(const QByteArray &data, QString &encName, bool forced = false)
 {
-    encName = EncodingDetector::detect(data);
+    if (!forced)
+        encName = EncodingDetector::detect(data);
     if (encName == QLatin1String("UTF-16LE")) {
         QStringDecoder dec(QStringConverter::Utf16LE);
         QString s = dec.decode(data);
@@ -67,6 +69,9 @@ void MarkdownEditor::setupEditor()
     setFrameStyle(QFrame::NoFrame);
     setCursorWidth(2);
     setAcceptDrops(true);
+    // An empty buffer is a white void otherwise; the hint vanishes on the
+    // first keystroke and is never written to the document.
+    setPlaceholderText(tr("Start writing Markdown - # for a heading, **bold**, - for a list."));
 
     // Minimap sidebar (architecture plan: ui/editor/MiniMap)
     m_showMiniMap = c.showMiniMap();
@@ -136,8 +141,35 @@ bool MarkdownEditor::openFile(const QString &path)
     f.close();
     setPlainText(decodeBytes(data, m_encoding));
     m_filePath = path;
+    m_displayName.clear();
     document()->setModified(false);
     emit filePathChanged(m_filePath);
+    return true;
+}
+
+bool MarkdownEditor::reloadWithEncoding(const QString &encoding, QString *error)
+{
+    if (m_filePath.isEmpty()) {
+        if (error) *error = tr("Save the document before changing its encoding.");
+        return false;
+    }
+    if (document()->isModified()) {
+        if (error) *error = tr("Save your changes before changing the encoding.");
+        return false;
+    }
+    QFile f(m_filePath);
+    if (!f.open(QIODevice::ReadOnly)) {
+        if (error) *error = tr("Cannot read %1").arg(m_filePath);
+        return false;
+    }
+    const QByteArray data = f.readAll();
+    f.close();
+
+    QString forced = encoding;
+    const QString text = decodeBytes(data, forced, true);
+    m_encoding = forced;
+    setPlainText(text);
+    document()->setModified(false);
     return true;
 }
 
@@ -151,7 +183,12 @@ bool MarkdownEditor::saveFile(const QString &path)
 
 bool MarkdownEditor::saveFileAs(const QString &p) { return saveFile(p); }
 bool MarkdownEditor::isFileModified() const { return document()->isModified(); }
-QString MarkdownEditor::fileName() const { return m_filePath.isEmpty() ? tr("Untitled") : QFileInfo(m_filePath).fileName(); }
+QString MarkdownEditor::fileName() const
+{
+    if (!m_filePath.isEmpty())
+        return QFileInfo(m_filePath).fileName();
+    return m_displayName.isEmpty() ? tr("Untitled") : m_displayName;
+}
 
 void MarkdownEditor::insertFormatting(const QString &pre, const QString &suf)
 {
@@ -176,13 +213,41 @@ void MarkdownEditor::insertHeading(int lv)
 void MarkdownEditor::insertLink(const QString &url, const QString &text)
 {
     auto c=textCursor();
-    QString lt=text.isEmpty()?(c.hasSelection()?c.selectedText():tr("link text")):text;
-    c.insertText(QString("[%1](%2)").arg(lt, url.isEmpty()?"https://":url));
+    const bool hadSelection=c.hasSelection();
+    const QString label=text.isEmpty()?(hadSelection?c.selectedText():tr("link text")):text;
+    const QString target=url.isEmpty()?QStringLiteral("https://"):url;
+    const int start=c.selectionStart();
+    c.insertText(QString("[%1](%2)").arg(label,target));
+    if(text.isEmpty()&&!hadSelection){
+        // Select the placeholder label so typing replaces it, instead of
+        // leaving the caret stranded after the closing parenthesis.
+        QTextCursor sel=c;
+        sel.setPosition(start+1);
+        sel.setPosition(start+1+label.length(),QTextCursor::KeepAnchor);
+        setTextCursor(sel);
+    }
 }
 
 void MarkdownEditor::insertImage(const QString &path, const QString &alt)
 {
-    textCursor().insertText(QString("![%1](%2)").arg(alt.isEmpty()?tr("image"):alt, path.isEmpty()?"image.png":path));
+    QString target = path;
+    if (target.isEmpty()) {
+        target = QStringLiteral("image.png");
+    } else if (!m_filePath.isEmpty()) {
+        // An absolute Windows path in a Markdown body renders as a broken
+        // image: the preview resolves sources against the document folder.
+        const QString baseDir = QFileInfo(m_filePath).absolutePath();
+        const QString rel = QDir(baseDir).relativeFilePath(target);
+        target = rel.isEmpty() ? QDir::fromNativeSeparators(target) : rel;
+    }
+    target.replace('\\', '/');
+
+    const QString altText = alt.isEmpty() ? tr("image") : alt;
+    // Spaces (and parentheses) need the angle-bracket destination form.
+    const QString dest = target.contains(' ') || target.contains('(')
+                             ? QString("<%1>").arg(target)
+                             : target;
+    textCursor().insertText(QString("![%1](%2)").arg(altText, dest));
 }
 
 void MarkdownEditor::insertTable(int rows, int cols)
@@ -273,6 +338,13 @@ void MarkdownEditor::setShowMiniMap(bool s)
     updateLineNumberAreaWidth(0);
 }
 QString MarkdownEditor::detectedEncoding() const { return m_encoding.isEmpty() ? QStringLiteral("UTF-8") : m_encoding; }
+
+void MarkdownEditor::refreshStatusInfo()
+{
+    const QTextCursor c=textCursor();
+    emit cursorPositionInfo(c.blockNumber()+1,c.columnNumber()+1);
+    emit wordCountChanged(countWords(),toPlainText().length());
+}
 void MarkdownEditor::setEditorFont(const QFont &f) { setFont(f); setTabStopDistance(fontMetrics().horizontalAdvance(' ')*AppConfig::instance().tabWidth()); updateLineNumberAreaWidth(0); }
 void MarkdownEditor::setDarkMode(bool d) { m_highlighter->setDarkMode(d); }
 
@@ -351,7 +423,13 @@ void MarkdownEditor::insertCompletion(const QString &completion)
     m_completer->popup()->hide();
 }
 
-void MarkdownEditor::handleTabKey() { textCursor().insertText("    "); }
+void MarkdownEditor::handleTabKey()
+{
+    // Hard-coded four spaces ignored the configured tab width and produced a
+    // ragged indent in documents written with two.
+    const int width = qMax(1, AppConfig::instance().tabWidth());
+    textCursor().insertText(QString(width, QLatin1Char(' ')));
+}
 
 void MarkdownEditor::handleReturnKey()
 {

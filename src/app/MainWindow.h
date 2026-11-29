@@ -58,6 +58,9 @@ private:
     void toggleFileTree();
     void toggleOutline();
     void setViewMode(int mode);
+    void cycleViewMode();
+    void showEncodingMenu();
+    void applyDocumentSettings();
     void showExportDialog();
     void showSettingsDialog();
     void showLanguageDialog();
@@ -92,6 +95,9 @@ private:
     ExportEngine *m_exportEngine;
     QSplitter *m_mainSplitter;
     QSplitter *m_centerSplitter;
+    RibbonButton *m_btnFiles = nullptr;
+    RibbonButton *m_btnOutline = nullptr;
+    int m_viewMode = 2;
     QMap<QString, RibbonButton *> m_ribbonButtons;
     QStringList m_tabLabels;
     QString m_currentSearchKeyword;

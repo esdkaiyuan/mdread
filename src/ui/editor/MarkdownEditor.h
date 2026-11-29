@@ -32,11 +32,17 @@ public:
     ~MarkdownEditor() override;
 
     bool openFile(const QString &path);
+    /// Re-read the file from disk forcing a specific codec ("UTF-8", "GBK",
+    /// "UTF-16LE", "UTF-16BE"). Refuses while the buffer has unsaved edits.
+    bool reloadWithEncoding(const QString &encoding, QString *error = nullptr);
     bool saveFile(const QString &path = {});
     bool saveFileAs(const QString &path);
     QString filePath() const { return m_filePath; }
     void setFilePath(const QString &path) { m_filePath = path; }
     bool isFileModified() const;
+    /// Tab caption for a buffer that has no path yet ("Untitled 2").
+    void setDisplayName(const QString &name) { m_displayName = name; }
+    QString displayName() const { return m_displayName; }
     QString fileName() const;
 
     void insertFormatting(const QString &prefix, const QString &suffix);
@@ -75,6 +81,9 @@ public:
     void setWordWrapModeEnabled(bool wrap);
 
     QString detectedEncoding() const;
+    /// Re-emit the cursor and word-count signals for the current buffer. Used
+    //  when the tab becomes active again and no edit occurred.
+    void refreshStatusInfo();
 
 signals:
     void contentChanged(const QString &markdown);
@@ -112,6 +121,7 @@ private:
     MiniMap *m_miniMap = nullptr;
     AutoCompleter *m_completer = nullptr;
     QString m_filePath;
+    QString m_displayName;
     QString m_encoding;
     bool m_showLineNumbers = true;
     bool m_showMiniMap = false;

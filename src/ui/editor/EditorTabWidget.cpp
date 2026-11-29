@@ -39,6 +39,10 @@ MarkdownEditor *EditorTabWidget::newTab(const QString &title)
         ++m_untitledCount;
         tabTitle = tr("Untitled %1").arg(m_untitledCount);
     }
+    // Keep the caption on the editor itself: updateTabTitle() rebuilds the tab
+    // text from the editor, and without this the counter was lost the moment
+    // the buffer was modified ("Untitled 2" became "Untitled *").
+    editor->setDisplayName(tabTitle);
 
     int idx = addTab(editor, tabTitle);
     setCurrentIndex(idx);
@@ -59,6 +63,17 @@ MarkdownEditor *EditorTabWidget::openFile(const QString &path)
     if (existingIdx >= 0) {
         setCurrentIndex(existingIdx);
         return editorAt(existingIdx);
+    }
+
+    // Reuse the pristine "Untitled" buffer the window starts with instead of
+    // leaving an empty document behind every time a file is opened.
+    if (count() == 1) {
+        auto *only = editorAt(0);
+        if (only && only->filePath().isEmpty() && !only->isFileModified()
+            && only->toPlainText().isEmpty()) {
+            removeTab(0);
+            delete only;
+        }
     }
 
     auto *editor = new MarkdownEditor(this);
@@ -134,17 +149,28 @@ bool EditorTabWidget::closeTab(int index)
     auto *editor = editorAt(index);
     removeTab(index);
     delete editor;
-    emit tabCountChanged(count());
+    // Closing the last tab left a window with no document and no way to type.
+    // Recreate an empty buffer unless the whole window is going away.
+    if (count() == 0 && !m_closingAll) {
+        newTab();
+    } else {
+        emit tabCountChanged(count());
+    }
     return true;
 }
 
 bool EditorTabWidget::closeAllTabs()
 {
+    m_closingAll = true;
+    bool ok = true;
     while (count() > 0) {
-        if (!closeTab(0))
-            return false;
+        if (!closeTab(0)) {
+            ok = false;
+            break;
+        }
     }
-    return true;
+    m_closingAll = false;
+    return ok;
 }
 
 int EditorTabWidget::findTabByPath(const QString &path) const

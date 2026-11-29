@@ -4,6 +4,7 @@
 #include "core/io/RecentFiles.h"
 #include <QFrame>
 #include <QMenu>
+#include <QMouseEvent>
 
 namespace mdread {
 
@@ -76,6 +77,25 @@ QToolButton *QuickAccessToolbar::addNamedAction(const QString &iconName,
     auto *btn = addAction(IconProvider::instance().icon(iconName), tooltip);
     m_iconNames.insert(btn, iconName);
     return btn;
+}
+
+QToolButton *QuickAccessToolbar::addTrailingAction(const QString &iconName,
+                                                   const QString &tooltip)
+{
+    auto *btn = addNamedAction(iconName, tooltip);
+    // addNamedAction appended the button before the stretch; moving it behind
+    // the stretch pins it to the right edge, where Office keeps the ribbon
+    // collapse control.
+    m_layout->removeWidget(btn);
+    m_layout->addWidget(btn, 0, Qt::AlignVCenter);
+    return btn;
+}
+
+void QuickAccessToolbar::mouseDoubleClickEvent(QMouseEvent *event)
+{
+    if (event->button() == Qt::LeftButton)
+        emit ribbonToggleRequested();
+    QWidget::mouseDoubleClickEvent(event);
 }
 
 void QuickAccessToolbar::refreshIcons()

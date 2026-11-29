@@ -181,6 +181,16 @@ void AppConfig::setLastOpenDir(const QString &dir)
     m_settings.setValue("File/LastOpenDir", dir);
 }
 
+QString AppConfig::workspaceDir() const
+{
+    return m_settings.value("File/WorkspaceDir").toString();
+}
+
+void AppConfig::setWorkspaceDir(const QString &dir)
+{
+    m_settings.setValue("File/WorkspaceDir", dir);
+}
+
 // ─── Window State ───────────────────────────────────────────────
 
 QByteArray AppConfig::windowGeometry() const

@@ -48,7 +48,7 @@ private:
     void renderBody(const QString &bodyHtml);
     QString previewHtml(const QString &bodyHtml) const;
     QString loadThemeCSS(const QString &themeName) const;
-    QString rendererScripts() const;
+    QString rendererScripts(const QString &hljsCss) const;
 
     QWebEngineView *m_webView;
     QWebChannel *m_channel;
@@ -62,6 +62,7 @@ private:
     double m_lastScrollRatio = 0.0;
     qint64 m_scrollGuardUntil = 0;
     QString m_baseUrl;
+    QString m_renderedBaseUrl;
     QString m_lastBodyHtml;
 };
 

@@ -7,6 +7,7 @@
 #include <QHash>
 
 class QMenu;
+class QMouseEvent;
 
 namespace mdread {
 
@@ -22,6 +23,8 @@ public:
     explicit QuickAccessToolbar(QWidget *parent = nullptr);
 
     QToolButton *addAction(const QIcon &icon, const QString &tooltip);
+    /// Add an action pinned to the far right of the strip, past the stretch.
+    QToolButton *addTrailingAction(const QString &iconName, const QString &tooltip);
     void addSeparator();
     QList<QToolButton *> buttons() const { return m_buttons; }
 
@@ -35,6 +38,11 @@ signals:
     void newFileClicked();
     void openFileClicked();
     void openRecentFile(const QString &path);
+    /// Double-click on the empty part of the strip: Office-style ribbon toggle.
+    void ribbonToggleRequested();
+
+protected:
+    void mouseDoubleClickEvent(QMouseEvent *event) override;
 
 private:
     void setupUi();

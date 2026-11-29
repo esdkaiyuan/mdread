@@ -48,6 +48,10 @@ void PreviewPanel::setupUi()
         m_themeCombo->addItem(t.name, t.id);
     m_themeCombo->setToolTip(tr("Preview Theme"));
     barLayout->addWidget(m_themeCombo);
+    // Remember the skin the combo opened with: setCurrentIndex() on the already
+    // selected row emits nothing, so without this m_currentTheme stayed empty
+    // and the very first page load had no skin CSS at all.
+    m_currentTheme = m_themeCombo->currentData().toString();
     barLayout->addStretch(1);
 
     m_darkBtn = new QToolButton(m_topBar);
@@ -98,25 +102,29 @@ void PreviewPanel::setupUi()
     });
 }
 
-QString PreviewPanel::rendererScripts() const
+QString PreviewPanel::rendererScripts(const QString &hljsCss) const
 {
-    return QStringLiteral(R"(
+    QString scripts = QStringLiteral(R"(
 <!-- KaTeX -->
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
 <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
 <!-- highlight.js -->
-<link rel="stylesheet" id="hljs-theme" href="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.9.0/build/styles/github.min.css">
+<link rel="stylesheet" id="hljs-theme" href="%HLJSCSS%">
 <script defer src="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.9.0/build/highlight.min.js"></script>
 <!-- Mermaid -->
 <script type="module">
 import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs';
 window.mermaid = mermaid;
-mermaid.initialize({ startOnLoad: false, theme: document.body.classList.contains('dark') ? 'dark' : 'default' });
+mermaid.initialize({ startOnLoad: false, theme: document.documentElement.classList.contains('dark') ? 'dark' : 'default' });
 window.__mermaidReady = true;
 if (window.__mdreadPending) { window.__mdreadRender(); window.__mdreadPending = false; }
 </script>
 )");
+    // The dark skin needs the dark syntax palette; the href was previously
+    // hard-coded to the light one, so dark mode still had light code blocks.
+    scripts.replace(QLatin1String("%HLJSCSS%"), hljsCss);
+    return scripts;
 }
 
 QString PreviewPanel::previewHtml(const QString &bodyHtml) const
@@ -142,24 +150,32 @@ QString PreviewPanel::previewHtml(const QString &bodyHtml) const
 %RENDERER%
 <script>
 function __mdreadRender() {
-    // Convert mermaid fenced code blocks to diagram divs
-    document.querySelectorAll('code.language-mermaid').forEach(function(code) {
-        var pre = code.parentElement;
-        var div = document.createElement('div');
-        div.className = 'mermaid';
-        div.textContent = code.textContent;
-        pre.replaceWith(div);
-    });
+    // Mermaid: only rewrite the fenced block when the library is actually
+    // present. Unconditionally replacing it with a .mermaid div turned the
+    // diagram source into unstyled plain text when the CDN was unreachable.
+    if (window.mermaid) {
+        document.querySelectorAll('code.language-mermaid').forEach(function(code) {
+            var pre = code.parentElement;
+            if (!pre || pre.dataset.mdreadMermaid === '1') return;
+            var div = document.createElement('div');
+            div.className = 'mermaid';
+            div.textContent = code.textContent;
+            pre.dataset.mdreadMermaid = '1';
+            pre.replaceWith(div);
+        });
+    }
     // Math
     if (window.renderMathInElement) {
-        renderMathInElement(document.body, {
-            delimiters: [
-                {left: '$$', right: '$$', display: true},
-                {left: '$', right: '$', display: false}
-            ],
-            ignoredTags: ['script', 'noscript', 'style', 'textarea', 'pre', 'code'],
-            throwOnError: false
-        });
+        try {
+            renderMathInElement(document.body, {
+                delimiters: [
+                    {left: '$$', right: '$$', display: true},
+                    {left: '$', right: '$', display: false}
+                ],
+                ignoredTags: ['script', 'noscript', 'style', 'textarea', 'pre', 'code'],
+                throwOnError: false
+            });
+        } catch (e) {}
     }
     // Code highlighting
     if (window.hljs) {
@@ -175,12 +191,13 @@ function __mdreadRender() {
         try { window.mermaid.run({ querySelector: '.mermaid' }).catch(function(){}); } catch (e) {}
     }
 }
-window.__mdreadPending = true;
+window.__mdreadPending = false;
+// The module/script tags above are all deferred, so `load` fires after they
+// settled. Running the renderer unconditionally here is what makes the preview
+// degrade gracefully offline: each stage checks for its own library.
 window.addEventListener('load', function() {
-    if (window.__mdreadReady || (window.__mermaidReady && window.renderMathInElement)) {
-        window.__mdreadPending = false;
-        __mdreadRender();
-    }
+    window.__mdreadReady = true;
+    window.__mdreadRender();
 });
 window.addEventListener('scroll', function() {
     var maxScroll = document.documentElement.scrollHeight - window.innerHeight;
@@ -191,19 +208,13 @@ window.addEventListener('scroll', function() {
 </head>
 <body class="%BODYCLASS%">
 %BODY%
-<script>
-if (window.renderMathInElement && window.__mermaidReady && window.__mdreadPending) {
-    window.__mdreadPending = false;
-    __mdreadRender();
-}
-</script>
 </body>
 </html>
 )");
 
     html.replace(QLatin1String("%DOCUMENTCSS%"), documentStyleSheet());
     html.replace(QLatin1String("%THEMECSS%"), themeCss);
-    html.replace(QLatin1String("%RENDERER%"), rendererScripts());
+    html.replace(QLatin1String("%RENDERER%"), rendererScripts(hljsCss));
     html.replace(QLatin1String("%BODYCLASS%"), bodyClass);
     html.replace(QLatin1String("%BODY%"), bodyHtml);
     return html;
@@ -221,6 +232,10 @@ QString PreviewPanel::loadThemeCSS(const QString &themeName) const
 void PreviewPanel::buildPage(const QString &bodyHtml)
 {
     m_lastBodyHtml = bodyHtml;
+    // The document is replaced wholesale, so nothing is renderable until the
+    // new page reports loadFinished.
+    m_pageReady = false;
+    m_renderedBaseUrl = m_baseUrl;
     m_webView->setHtml(previewHtml(bodyHtml), m_baseUrl);
 }
 
@@ -240,7 +255,10 @@ void PreviewPanel::renderBody(const QString &bodyHtml)
 
 void PreviewPanel::updatePreview(const QString &html)
 {
-    if (m_pageReady)
+    // document.baseURI is fixed at load time, so a document from another folder
+    // needs a full rebuild; otherwise its relative images resolve against the
+    // previous document's folder. Content-only edits just swap the body.
+    if (m_pageReady && m_baseUrl == m_renderedBaseUrl)
         renderBody(html);
     else
         buildPage(html);
@@ -278,9 +296,14 @@ void PreviewPanel::setDarkMode(bool dark)
 
 void PreviewPanel::scrollToHeading(const QString &headingId)
 {
-    QString js = QStringLiteral(
+    if (headingId.isEmpty())
+        return;
+    QString safe = headingId;
+    safe.replace(QLatin1Char('\\'), QLatin1String("\\\\"));
+    safe.replace(QLatin1Char('\''), QLatin1String("\\'"));
+    const QString js = QStringLiteral(
         "var el = document.getElementById('%1');"
-        "if (el) el.scrollIntoView({behavior:'smooth', block:'start'});").arg(headingId);
+        "if (el) el.scrollIntoView({behavior:'smooth', block:'start'});").arg(safe);
     m_webView->page()->runJavaScript(js);
 }
 
@@ -295,13 +318,19 @@ void PreviewPanel::scrollToRatio(double ratio)
 
 void PreviewPanel::print()
 {
-    QPrinter printer(QPrinter::HighResolution);
-    printer.setPageOrientation(QPageLayout::Portrait);
-    QPrintDialog dlg(&printer, this);
+    // QWebEnginePage::print() is asynchronous: the printer must outlive this
+    // call. A stack QPrinter was destroyed the moment the dialog closed, so the
+    // engine wrote into freed memory (blank pages or a crash).
+    auto *printer = new QPrinter(QPrinter::HighResolution);
+    printer->setPageOrientation(QPageLayout::Portrait);
+
+    QPrintDialog dlg(printer, this);
     dlg.setWindowTitle(tr("Print Document"));
-    if (dlg.exec() != QDialog::Accepted)
+    if (dlg.exec() != QDialog::Accepted) {
+        delete printer;
         return;
-    m_webView->page()->print(&printer, [](bool) {});
+    }
+    m_webView->page()->print(printer, [printer](bool) { printer->deleteLater(); });
 }
 
 void PreviewPanel::zoomIn()

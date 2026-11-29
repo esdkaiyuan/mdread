@@ -31,6 +31,9 @@ LanguageDialog::LanguageDialog(QWidget *parent) : QDialog(parent)
     m_list->setMinimumHeight(tokens::DialogListMinHeight);
     layout->addWidget(m_list, 1);
 
+    // Double-clicking an entry is how people use a language picker.
+    connect(m_list, &QListWidget::itemDoubleClicked, this, &QDialog::accept);
+
     auto *btns = ui::dialogButtons(this,
         QDialogButtonBox::Ok | QDialogButtonBox::Cancel);
     ui::connectDialogButtons(this, btns);

@@ -3,6 +3,9 @@
 #include <QLabel>
 #include <QHeaderView>
 #include <QHBoxLayout>
+#include <QStackedWidget>
+#include <QVBoxLayout>
+#include <QTreeWidgetItemIterator>
 
 namespace mdread {
 
@@ -39,10 +42,46 @@ void OutlineView::setupUi()
     m_treeWidget->setAnimated(true);
     m_treeWidget->setRootIsDecorated(true);
 
-    m_layout->addWidget(m_treeWidget, 1);
+    m_stack = new QStackedWidget(this);
+    m_stack->addWidget(m_treeWidget);     // index 0
+    m_stack->addWidget(createEmptyState()); // index 1
+    m_layout->addWidget(m_stack, 1);
 
     connect(m_treeWidget, &QTreeWidget::itemClicked,
             this, &OutlineView::onItemClicked);
+
+    updateEmptyState();
+}
+
+QWidget *OutlineView::createEmptyState()
+{
+    auto *page = new QWidget(this);
+    auto *layout = new QVBoxLayout(page);
+    layout->setContentsMargins(tokens::Space20, tokens::Space20,
+                               tokens::Space20, tokens::Space20);
+    layout->setSpacing(tokens::Space8);
+    layout->addStretch(1);
+
+    m_emptyTitle = new QLabel(tr("No headings yet"), page);
+    m_emptyTitle->setObjectName(QStringLiteral("emptyStateTitle"));
+    m_emptyTitle->setAlignment(Qt::AlignCenter);
+    layout->addWidget(m_emptyTitle);
+
+    m_emptyHint = new QLabel(tr("Start a line with # to build the outline."), page);
+    m_emptyHint->setObjectName(QStringLiteral("emptyStateHint"));
+    m_emptyHint->setAlignment(Qt::AlignCenter);
+    m_emptyHint->setWordWrap(true);
+    layout->addWidget(m_emptyHint);
+
+    layout->addStretch(1);
+    return page;
+}
+
+void OutlineView::updateEmptyState()
+{
+    if (!m_stack)
+        return;
+    m_stack->setCurrentIndex(m_treeWidget->topLevelItemCount() == 0 ? 1 : 0);
 }
 
 void OutlineView::updateOutline(const QVector<HeadingInfo> &headings)
@@ -64,6 +103,7 @@ void OutlineView::updateOutline(const QVector<HeadingInfo> &headings)
         }
 
         item->setData(0, Qt::UserRole + 2, h.level);
+        item->setToolTip(0, h.text);
 
         if (stack.isEmpty()) {
             m_treeWidget->addTopLevelItem(item);
@@ -75,11 +115,38 @@ void OutlineView::updateOutline(const QVector<HeadingInfo> &headings)
     }
 
     m_treeWidget->expandAll();
+    updateEmptyState();
 }
 
 void OutlineView::clear()
 {
     m_treeWidget->clear();
+    updateEmptyState();
+}
+
+void OutlineView::setCurrentLine(int lineNumber)
+{
+    if (lineNumber <= 0 || m_treeWidget->topLevelItemCount() == 0)
+        return;
+
+    // Deepest heading at or above the caret wins; siblings later in the
+    // document are ignored, which is what "current section" means.
+    QTreeWidgetItem *best = nullptr;
+    int bestLine = -1;
+    QTreeWidgetItemIterator it(m_treeWidget);
+    for (; *it; ++it) {
+        const int line = (*it)->data(0, Qt::UserRole).toInt();
+        if (line <= lineNumber && line >= bestLine) {
+            bestLine = line;
+            best = *it;
+        }
+    }
+    if (!best)
+        return;
+    if (m_treeWidget->currentItem() == best)
+        return;
+    m_treeWidget->setCurrentItem(best);
+    m_treeWidget->scrollToItem(best, QAbstractItemView::EnsureVisible);
 }
 
 void OutlineView::onItemClicked(QTreeWidgetItem *item, int column)
@@ -93,6 +160,8 @@ void OutlineView::onItemClicked(QTreeWidgetItem *item, int column)
 void OutlineView::retranslateUi()
 {
     m_titleLabel->setText(tr("Outline"));
+    if (m_emptyTitle) m_emptyTitle->setText(tr("No headings yet"));
+    if (m_emptyHint) m_emptyHint->setText(tr("Start a line with # to build the outline."));
 }
 
 } // namespace mdread

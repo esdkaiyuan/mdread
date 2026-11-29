@@ -46,6 +46,7 @@ private:
     void onGlobalResultDoubleClicked(QTreeWidgetItem *item, int column);
 
     QTabWidget *m_tabs;
+    QLabel *m_titleLabel = nullptr;
     QLineEdit *m_fileFindEdit;
     QLineEdit *m_fileReplaceEdit;
     QCheckBox *m_fileCaseSensitive;

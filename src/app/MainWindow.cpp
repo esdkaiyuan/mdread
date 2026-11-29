@@ -45,6 +45,8 @@
 #include <QGridLayout>
 #include <QVBoxLayout>
 #include <QLabel>
+#include <QMenu>
+#include <QCursor>
 #include <QTextDocument>
 #include <QUrl>
 
@@ -60,6 +62,19 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
     auto &cfg=AppConfig::instance();
     if(!cfg.windowGeometry().isEmpty()) restoreGeometry(cfg.windowGeometry()); else resize(tokens::WindowDefaultWidth,tokens::WindowDefaultHeight);
     if(!cfg.windowState().isEmpty()) restoreState(cfg.windowState());
+
+    // Restore the panel layout before the first tab exists, otherwise the
+    // window flashes in split mode and then jumps to the saved mode.
+    m_fileTree->setVisible(cfg.showFileTree());
+    m_outline->setVisible(cfg.showOutline());
+    if(m_btnFiles) m_btnFiles->setChecked(cfg.showFileTree());
+    if(m_btnOutline) m_btnOutline->setChecked(cfg.showOutline());
+    setViewMode(static_cast<int>(cfg.viewMode()));
+
+    const QString workspace=cfg.workspaceDir();
+    if(!workspace.isEmpty() && QFileInfo(workspace).isDir())
+        m_fileTree->setRootPath(workspace);
+
     m_editorTabs->newTab();
 }
 MainWindow::~MainWindow()=default;
@@ -156,6 +171,14 @@ void MainWindow::setupViewTab()
     auto *bF=new RibbonButton(QStringLiteral("folder"),tr("Files"),RibbonButton::ButtonSize::Small,t);
     auto *bO=new RibbonButton(QStringLiteral("outline"),tr("Outline"),RibbonButton::ButtonSize::Small,t);
     pg->addButton(bF);pg->addButton(bO);
+    // Checkable so the ribbon always shows which panels are open; the state is
+    // re-synced from the actual widget visibility in toggleFileTree().
+    bF->setCheckable(true);
+    bO->setCheckable(true);
+    bF->setChecked(true);
+    bO->setChecked(true);
+    m_btnFiles = bF;
+    m_btnOutline = bO;
     connect(bF,&QToolButton::clicked,this,&MainWindow::toggleFileTree);
     connect(bO,&QToolButton::clicked,this,&MainWindow::toggleOutline);
     auto *sg=t->addGroup(tr("Search"));
@@ -246,6 +269,9 @@ void MainWindow::setupStatusBar()
     m_statusBar=new StatusBar(this); setStatusBar(m_statusBar);
     m_statusBar->setLanguage(TranslationManager::instance().currentLanguageInfo().nativeName);
     connect(m_statusBar,&StatusBar::languageButtonClicked,this,&MainWindow::showLanguageDialog);
+    // Both chips were emitted and never wired up, so clicking them did nothing.
+    connect(m_statusBar,&StatusBar::encodingButtonClicked,this,&MainWindow::showEncodingMenu);
+    connect(m_statusBar,&StatusBar::viewModeButtonClicked,this,&MainWindow::cycleViewMode);
 }
 
 void MainWindow::setupShortcuts()
@@ -282,7 +308,14 @@ void MainWindow::connectSignals()
         connect(ed,&MarkdownEditor::cursorPositionInfo,this,&MainWindow::onCursorPositionChanged,Qt::UniqueConnection);
         connect(ed,&MarkdownEditor::wordCountChanged,this,&MainWindow::onWordCountChanged,Qt::UniqueConnection);
         m_statusBar->setEncoding(ed->detectedEncoding());
+        const QString suffix=QFileInfo(ed->filePath()).suffix().toLower();
+        m_statusBar->setFileType(ed->filePath().isEmpty()
+                                 ? tr("Markdown")
+                                 : (suffix.isEmpty() ? tr("Plain Text") : suffix.toUpper()));
         onEditorContentChanged(ed->toPlainText());
+        // Counters and the cursor cell belong to the document that is now in
+        // front; without a recount they kept the previous tab's numbers.
+        ed->refreshStatusInfo();
         if(m_syncScroll) delete m_syncScroll;
         m_syncScroll=new SyncScroll(ed,m_preview,this);
     });
@@ -346,43 +379,141 @@ void MainWindow::saveFileAs()
 void MainWindow::onEditorContentChanged(const QString &md)
 {
     auto r=m_parser->parse(md);
-    // Relative images resolve against the current document's folder
-    if(auto *ed=m_editorTabs->currentEditor(); ed && !ed->filePath().isEmpty())
-        m_preview->setBaseUrl(QUrl::fromLocalFile(QFileInfo(ed->filePath()).absolutePath()+"/"));
+    // Relative images resolve against the current document's folder. An
+    // unsaved buffer has no folder, so the base must be cleared rather than
+    // left pointing at the previously opened document.
+    auto *ed=m_editorTabs->currentEditor();
+    const QString basePath = (ed && !ed->filePath().isEmpty())
+                                 ? QFileInfo(ed->filePath()).absolutePath()+"/"
+                                 : QString();
+    m_preview->setBaseUrl(basePath.isEmpty() ? QString()
+                                             : QUrl::fromLocalFile(basePath).toString());
     m_preview->updatePreview(r.html);
     QVector<OutlineView::HeadingInfo> oh;
     for(const auto &h:r.headings) oh.append({h.level,h.text,h.lineNumber,h.anchorId});
     m_outline->updateOutline(oh);
 }
 
-void MainWindow::onCursorPositionChanged(int l,int c){m_statusBar->setCursorPosition(l,c);}
+void MainWindow::onCursorPositionChanged(int l,int c)
+{
+    m_statusBar->setCursorPosition(l,c);
+    // The outline tracks the caret so the panel shows the current section.
+    m_outline->setCurrentLine(l);
+}
 void MainWindow::onWordCountChanged(int w,int c){m_statusBar->setWordCount(w,c);}
-void MainWindow::toggleFileTree(){m_fileTree->setVisible(!m_fileTree->isVisible());}
-void MainWindow::toggleOutline(){m_outline->setVisible(!m_outline->isVisible());}
+void MainWindow::toggleFileTree()
+{
+    // Keep the ribbon toggle honest even when the panel is hidden elsewhere.
+    const bool visible=!m_fileTree->isVisible();
+    m_fileTree->setVisible(visible);
+    AppConfig::instance().setShowFileTree(visible);
+    if(m_btnFiles) m_btnFiles->setChecked(visible);
+}
+
+void MainWindow::toggleOutline()
+{
+    const bool visible=!m_outline->isVisible();
+    m_outline->setVisible(visible);
+    AppConfig::instance().setShowOutline(visible);
+    if(m_btnOutline) m_btnOutline->setChecked(visible);
+}
 
 void MainWindow::setViewMode(int m)
 {
-    if(m==3){
+    m_viewMode = qBound(0, m, 3);
+    if(m_viewMode==3){
         m_editorTabs->setVisible(true);m_preview->setVisible(true);
         m_centerSplitter->setOrientation(Qt::Vertical);
         m_centerSplitter->setSizes({1,1});
-        m_statusBar->setViewMode(tr("Split Vertical"));
+        m_statusBar->setViewMode(StatusBar::ViewMode::SplitVertical);
+        AppConfig::instance().setViewMode(AppConfig::ViewMode::SplitVertical);
         return;
     }
     if(m_centerSplitter->orientation()!=Qt::Horizontal)
         m_centerSplitter->setOrientation(Qt::Horizontal);
-    switch(m){
-    case 0:m_editorTabs->setVisible(true);m_preview->setVisible(false);m_statusBar->setViewMode(tr("Editor"));break;
-    case 1:m_editorTabs->setVisible(false);m_preview->setVisible(true);m_statusBar->setViewMode(tr("Preview"));break;
-    default:m_editorTabs->setVisible(true);m_preview->setVisible(true);m_centerSplitter->setSizes({1,1});m_statusBar->setViewMode(tr("Split View"));break;
+    switch(m_viewMode){
+    case 0:
+        m_editorTabs->setVisible(true);m_preview->setVisible(false);
+        m_statusBar->setViewMode(StatusBar::ViewMode::Editor);
+        AppConfig::instance().setViewMode(AppConfig::ViewMode::EditorOnly);
+        break;
+    case 1:
+        m_editorTabs->setVisible(false);m_preview->setVisible(true);
+        m_statusBar->setViewMode(StatusBar::ViewMode::Preview);
+        AppConfig::instance().setViewMode(AppConfig::ViewMode::PreviewOnly);
+        break;
+    default:
+        m_editorTabs->setVisible(true);m_preview->setVisible(true);
+        m_centerSplitter->setSizes({1,1});
+        m_statusBar->setViewMode(StatusBar::ViewMode::SplitHorizontal);
+        AppConfig::instance().setViewMode(AppConfig::ViewMode::SplitHorizontal);
+        break;
     }
+}
+
+void MainWindow::cycleViewMode()
+{
+    // Editor -> Preview -> Split H -> Split V -> Editor
+    setViewMode((m_viewMode + 1) % 4);
+}
+
+void MainWindow::showEncodingMenu()
+{
+    auto *ed=m_editorTabs->currentEditor();
+    if(!ed) return;
+    if(ed->filePath().isEmpty()){
+        m_statusBar->showMessage(tr("Save the document before changing its encoding."),4000);
+        return;
+    }
+
+    QMenu menu(this);
+    const QString current=ed->detectedEncoding();
+    const QStringList codecs{"UTF-8","GBK","UTF-16LE","UTF-16BE"};
+    for(const QString &codec:codecs){
+        auto *act=menu.addAction(codec);
+        act->setCheckable(true);
+        act->setChecked(codec==current);
+        connect(act,&QAction::triggered,this,[this,codec](){
+            auto *e=m_editorTabs->currentEditor();
+            if(!e) return;
+            QString err;
+            if(e->reloadWithEncoding(codec,&err)){
+                m_statusBar->setEncoding(e->detectedEncoding());
+                onEditorContentChanged(e->toPlainText());
+                m_statusBar->showMessage(tr("Reopened as %1").arg(codec),3000);
+            } else {
+                m_statusBar->showMessage(err,5000);
+            }
+        });
+    }
+    menu.addSeparator();
+    auto *hint=menu.addAction(tr("Changing the encoding re-reads the file from disk."));
+    hint->setEnabled(false);
+    menu.exec(QCursor::pos());
+}
+
+void MainWindow::applyDocumentSettings()
+{
+    // Single place that pushes AppConfig into the live widgets, used by both
+    // SettingsDialog::settingsApplied and by the current-document hookup.
+    const auto &cfg=AppConfig::instance();
+    for(int i=0;i<m_editorTabs->count();++i){
+        if(auto *e=m_editorTabs->editorAt(i)){
+            e->setEditorFont(cfg.editorFont());
+            e->setShowLineNumbers(cfg.showLineNumbers());
+            e->setShowMiniMap(cfg.showMiniMap());
+            e->setWordWrapModeEnabled(cfg.wordWrap());
+            e->setDarkMode(ThemeManager::instance().isDark());
+        }
+    }
+    m_preview->setPreviewTheme(cfg.previewTheme());
 }
 
 void MainWindow::showExportDialog()
 {
     auto *ed=m_editorTabs->currentEditor();
     if(!ed){m_statusBar->showMessage(tr("No document to export"),3000);return;}
-    ExportDialog d(this);
+    ExportDialog d(this,ed->filePath());
     if(d.exec()!=QDialog::Accepted) return;
     runExport(d.format(),d.outputPath(),d.pageSize(),d.themeId(),d.includeToc(),d.marginMm());
 }
@@ -488,18 +619,10 @@ void MainWindow::showWordCountDialog()
 void MainWindow::showSettingsDialog()
 {
     SettingsDialog d(this);
-    if(d.exec()==QDialog::Accepted){
-        // Propagate editor settings live to all open tabs
-        auto &cfg=AppConfig::instance();
-        for(int i=0;i<m_editorTabs->count();++i){
-            if(auto *e=m_editorTabs->editorAt(i)){
-                e->setEditorFont(cfg.editorFont());
-                e->setShowLineNumbers(cfg.showLineNumbers());
-                e->setShowMiniMap(cfg.showMiniMap());
-                e->setWordWrapModeEnabled(cfg.wordWrap());
-            }
-        }
-    }
+    // Apply is a live action: without this the new font, line numbers and
+    // preview theme only appeared after a restart.
+    connect(&d,&SettingsDialog::settingsApplied,this,&MainWindow::applyDocumentSettings);
+    d.exec();
 }
 void MainWindow::showLanguageDialog(){LanguageDialog d(this);if(d.exec()==QDialog::Accepted&&!d.selectedLocale().isEmpty())TranslationManager::instance().switchLanguage(d.selectedLocale());}
 void MainWindow::showAboutDialog(){AboutDialog d(this);d.exec();}
@@ -513,7 +636,14 @@ void MainWindow::toggleSearch()
 void MainWindow::toggleGlobalSearch()
 {
     m_searchPanel->setVisible(true);m_searchPanel->activateGlobalSearch();
-    if(!m_fileTree->rootPath().isEmpty()) m_searchPanel->setSearchRootDir(m_fileTree->rootPath());
+    // Fall back to the current document's folder: with no workspace open the
+    // search used to fail silently because the root was empty.
+    QString root=m_fileTree->rootPath();
+    if(root.isEmpty()){
+        if(auto *ed=m_editorTabs->currentEditor(); ed && !ed->filePath().isEmpty())
+            root=QFileInfo(ed->filePath()).absolutePath();
+    }
+    if(!root.isEmpty()) m_searchPanel->setSearchRootDir(root);
 }
 
 void MainWindow::onSearchRequested(const QString &kw,bool cs,bool ww,bool rx)

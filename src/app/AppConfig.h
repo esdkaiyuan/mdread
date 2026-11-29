@@ -65,6 +65,10 @@ public:
     QString lastOpenDir() const;
     void setLastOpenDir(const QString &dir);
 
+    /// Last folder opened in the file tree, restored on the next launch.
+    QString workspaceDir() const;
+    void setWorkspaceDir(const QString &dir);
+
     // ── Window State ────────────────────────────────
     QByteArray windowGeometry() const;
     void setWindowGeometry(const QByteArray &geometry);

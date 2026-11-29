@@ -6,12 +6,20 @@
 #include <QVBoxLayout>
 #include <QLineEdit>
 #include <QToolButton>
+#include <QLabel>
+
+class QStackedWidget;
+class QPushButton;
 
 namespace mdread {
 
 /**
  * FileTreeView - Project file browser sidebar.
  * Displays a directory tree filtered for Markdown-related files.
+ *
+ * The panel has two states: the tree, and an empty state that explains how to
+ * get one. A file-system model without a root lists the machine's drives, which
+ * reads as a broken panel on first launch.
  */
 class FileTreeView : public QWidget
 {
@@ -35,12 +43,19 @@ private slots:
 
 private:
     void setupUi();
+    QWidget *createEmptyState();
+    void chooseRootFolder();
+    void updateEmptyState();
 
     QVBoxLayout *m_layout;
     QLineEdit *m_filterEdit;
     QTreeView *m_treeView;
     QFileSystemModel *m_model;
     QToolButton *m_btnOpenFolder;
+    QStackedWidget *m_stack = nullptr;
+    QLabel *m_emptyTitle = nullptr;
+    QLabel *m_emptyHint = nullptr;
+    QPushButton *m_btnEmptyOpen = nullptr;
 };
 
 } // namespace mdread

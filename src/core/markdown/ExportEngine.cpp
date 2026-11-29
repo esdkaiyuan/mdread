@@ -33,16 +33,17 @@ ExportEngine::~ExportEngine()
 
 bool ExportEngine::exportDocument(const QString &html, const ExportOptions &options)
 {
-    bool ok = false;
+    // Every format reports its own failure (with a specific reason) and its own
+    // success; re-emitting a generic failure here produced two different
+    // messages for the same problem.
     switch (options.format) {
-    case Format::PDF:  ok = exportToPdf(html, options);  break;
-    case Format::HTML: ok = exportToHtml(html, options); break;
-    case Format::DOCX: ok = exportToDocx(html, options); break;
-    case Format::PNG:  ok = exportToPng(html, options);  break;
+    case Format::PDF:  return exportToPdf(html, options);
+    case Format::HTML: return exportToHtml(html, options);
+    case Format::DOCX: return exportToDocx(html, options);
+    case Format::PNG:  return exportToPng(html, options);
     }
-    if (!ok)
-        emit exportFinished(false, tr("Export failed: %1").arg(options.outputPath));
-    return ok;
+    emit exportFinished(false, tr("Unknown export format"));
+    return false;
 }
 
 // ─── Shared HTML assembly ───────────────────────────────────────
@@ -109,22 +110,29 @@ QString ExportEngine::buildExportHtml(const QString &html, const ExportOptions &
 %RENDERER%
 <script>
 function __mdreadRender() {
-    document.querySelectorAll('code.language-mermaid').forEach(function(code) {
-        var pre = code.parentElement;
-        var div = document.createElement('div');
-        div.className = 'mermaid';
-        div.textContent = code.textContent;
-        pre.replaceWith(div);
-    });
-    if (window.renderMathInElement) {
-        renderMathInElement(document.body, {
-            delimiters: [
-                {left: '$$', right: '$$', display: true},
-                {left: '$', right: '$', display: false}
-            ],
-            ignoredTags: ['script', 'noscript', 'style', 'textarea', 'pre', 'code'],
-            throwOnError: false
+    // Guard on the library: replacing the code block unconditionally left the
+    // diagram source as unstyled plain text when Mermaid could not load.
+    if (window.mermaid) {
+        document.querySelectorAll('code.language-mermaid').forEach(function(code) {
+            var pre = code.parentElement;
+            if (!pre) return;
+            var div = document.createElement('div');
+            div.className = 'mermaid';
+            div.textContent = code.textContent;
+            pre.replaceWith(div);
         });
+    }
+    if (window.renderMathInElement) {
+        try {
+            renderMathInElement(document.body, {
+                delimiters: [
+                    {left: '$$', right: '$$', display: true},
+                    {left: '$', right: '$', display: false}
+                ],
+                ignoredTags: ['script', 'noscript', 'style', 'textarea', 'pre', 'code'],
+                throwOnError: false
+            });
+        } catch (e) {}
     }
     if (window.hljs) {
         document.querySelectorAll('pre code').forEach(function(b) {
@@ -138,9 +146,7 @@ function __mdreadRender() {
         try { window.mermaid.run({ querySelector: '.mermaid' }).catch(function(){}); } catch (e) {}
     }
 }
-window.addEventListener('load', function() {
-    if (window.__mermaidReady || window.renderMathInElement) __mdreadRender();
-});
+window.addEventListener('load', function() { __mdreadRender(); });
 </script>
 </head>
 <body class="%BODYCLASS%">
@@ -164,7 +170,12 @@ static bool waitUntilLoaded(QWebEngineView *view, int maxMs, int settleMs)
     QElapsedTimer elapsed;
     elapsed.start();
     bool loaded = false;
-    QObject::connect(view, &QWebEngineView::loadFinished, [&loaded](bool) { loaded = true; });
+    // A local context object scopes the connection to this wait: `loaded` is a
+    // stack variable and a late loadFinished would otherwise write to it after
+    // the function returned.
+    QObject context;
+    QObject::connect(view, &QWebEngineView::loadFinished, &context,
+                     [&loaded](bool) { loaded = true; });
     while (!loaded && elapsed.elapsed() < maxMs)
         QCoreApplication::processEvents(QEventLoop::AllEvents, 50);
     if (!loaded)
@@ -202,11 +213,17 @@ bool ExportEngine::exportToPdf(const QString &html, const ExportOptions &options
 
     QEventLoop pdfLoop;
     bool ok = false;
-    connect(m_exportView->page(), &QWebEnginePage::pdfPrintingFinished,
-            this, [&ok](const QString &, bool success) { ok = success; pdfLoop.quit(); });
-    m_exportView->page()->printToPdf(options.outputPath, layout);
-    QTimer::singleShot(30000, &pdfLoop, &QEventLoop::quit); // hard timeout
-    pdfLoop.exec();
+    {
+        QObject context; // scopes the connection to this print operation
+        connect(m_exportView->page(), &QWebEnginePage::pdfPrintingFinished,
+                &context, [&ok, &pdfLoop](const QString &, bool success) {
+                    ok = success;
+                    pdfLoop.quit();
+                });
+        m_exportView->page()->printToPdf(options.outputPath, layout);
+        QTimer::singleShot(30000, &pdfLoop, &QEventLoop::quit); // hard timeout
+        pdfLoop.exec();
+    }
 
     delete m_exportView;
     m_exportView = nullptr;
@@ -216,6 +233,8 @@ bool ExportEngine::exportToPdf(const QString &html, const ExportOptions &options
         emit exportFinished(true, options.outputPath);
         return true;
     }
+    emit exportFinished(false, tr("PDF rendering failed. Check that %1 is writable.")
+                               .arg(options.outputPath));
     return false;
 }
 
@@ -294,12 +313,15 @@ bool ExportEngine::exportToPng(const QString &html, const ExportOptions &options
 {
     delete m_exportView;
     m_exportView = new QWebEngineView();
-    m_exportView->resize(1000, 800);
 
-    QEventLoop loadLoop;
-    bool loaded = false;
-    connect(m_exportView, &QWebEngineView::loadFinished, [&loaded](bool) { loaded = true; });
-    m_exportView->setHtml(buildExportHtml(html, options));
+    // QWebEngineView only composites when it is on a window, so grab() on a
+    // never-shown view returned an empty pixmap. Park it off-screen for the
+    // capture instead of flashing a window in front of the user.
+    m_exportView->resize(1000, 800);
+    m_exportView->move(-32000, -32000);
+    m_exportView->setWindowFlag(Qt::Tool);
+    m_exportView->show();
+
     if (!waitUntilLoaded(m_exportView, 15000, 1500)) {
         delete m_exportView;
         m_exportView = nullptr;
@@ -307,12 +329,15 @@ bool ExportEngine::exportToPng(const QString &html, const ExportOptions &options
         return false;
     }
 
-    // Measure full content height, resize, then grab
+    // Measure full content height, then resize before capturing.
     QEventLoop measureLoop;
     double height = 0;
     m_exportView->page()->runJavaScript(
         QStringLiteral("document.body.scrollHeight"),
-        [&height](const QVariant &v) { height = v.toDouble(); QCoreApplication::quit(); });
+        [&measureLoop, &height](const QVariant &v) {
+            height = v.toDouble();
+            measureLoop.quit();
+        });
     QTimer::singleShot(5000, &measureLoop, &QEventLoop::quit);
     measureLoop.exec();
 
@@ -320,7 +345,8 @@ bool ExportEngine::exportToPng(const QString &html, const ExportOptions &options
     m_exportView->resize(1000, h);
     QCoreApplication::processEvents(QEventLoop::AllEvents, 100);
 
-    QPixmap pix = m_exportView->grab();
+    const QPixmap pix = m_exportView->grab();
+    m_exportView->hide();
     delete m_exportView;
     m_exportView = nullptr;
 

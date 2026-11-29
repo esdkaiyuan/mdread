@@ -166,6 +166,10 @@ void SettingsDialog::apply()
 
     // Preview
     config.setPreviewTheme(m_previewThemeCombo->currentData().toString());
+
+    // Let the host push these into the live widgets; a settings dialog that
+    // only writes to the ini file looks broken until the next launch.
+    emit settingsApplied();
 }
 
 void SettingsDialog::onAccepted()

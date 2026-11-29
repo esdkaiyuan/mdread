@@ -1,13 +1,22 @@
 #include "FileTreeView.h"
 #include "ui/DesignTokens.h"
 #include "ui/IconProvider.h"
+#include "app/AppConfig.h"
 #include <QHeaderView>
 #include <QFileDialog>
 #include <QHBoxLayout>
 #include <QLabel>
+#include <QPushButton>
 #include <QSize>
+#include <QStackedWidget>
+#include <QStringList>
+#include <QVBoxLayout>
 
 namespace mdread {
+
+namespace {
+const char *kNameFilters = "*.md *.markdown *.mdown *.txt *.html *.json *.yml *.yaml";
+}
 
 FileTreeView::FileTreeView(QWidget *parent)
     : QWidget(parent)
@@ -62,7 +71,7 @@ void FileTreeView::setupUi()
 
     // Tree view
     m_model = new QFileSystemModel(this);
-    m_model->setNameFilters({"*.md", "*.markdown", "*.mdown", "*.txt", "*.html", "*.json", "*.yml", "*.yaml"});
+    m_model->setNameFilters(QString::fromLatin1(kNameFilters).split(QLatin1Char(' ')));
     m_model->setNameFilterDisables(false); // hide non-matching files
     m_model->setReadOnly(true);
 
@@ -81,24 +90,79 @@ void FileTreeView::setupUi()
 
     m_treeView->setObjectName(QStringLiteral("fileTree"));
 
-    m_layout->addWidget(m_treeView, 1);
+    m_stack = new QStackedWidget(this);
+    m_stack->addWidget(m_treeView);          // index 0
+    m_stack->addWidget(createEmptyState());  // index 1
+    m_layout->addWidget(m_stack, 1);
 
     // Connections
     connect(m_treeView, &QTreeView::doubleClicked,
             this, &FileTreeView::onItemDoubleClicked);
     connect(m_filterEdit, &QLineEdit::textChanged,
             this, &FileTreeView::onFilterTextChanged);
-    connect(m_btnOpenFolder, &QToolButton::clicked, this, [this]() {
-        QString dir = QFileDialog::getExistingDirectory(this, tr("Open Folder"));
-        if (!dir.isEmpty())
-            setRootPath(dir);
-    });
+    connect(m_btnOpenFolder, &QToolButton::clicked, this, &FileTreeView::chooseRootFolder);
+
+    updateEmptyState();
+}
+
+QWidget *FileTreeView::createEmptyState()
+{
+    auto *page = new QWidget(this);
+    auto *layout = new QVBoxLayout(page);
+    layout->setContentsMargins(tokens::Space20, tokens::Space20,
+                               tokens::Space20, tokens::Space20);
+    layout->setSpacing(tokens::Space8);
+    layout->addStretch(1);
+
+    m_emptyTitle = new QLabel(tr("No folder open"), page);
+    m_emptyTitle->setObjectName(QStringLiteral("emptyStateTitle"));
+    m_emptyTitle->setAlignment(Qt::AlignCenter);
+    layout->addWidget(m_emptyTitle);
+
+    m_emptyHint = new QLabel(tr("Open a folder to browse its Markdown files."), page);
+    m_emptyHint->setObjectName(QStringLiteral("emptyStateHint"));
+    m_emptyHint->setAlignment(Qt::AlignCenter);
+    m_emptyHint->setWordWrap(true);
+    layout->addWidget(m_emptyHint);
+
+    m_btnEmptyOpen = new QPushButton(tr("Open Folder..."), page);
+    m_btnEmptyOpen->setMinimumHeight(tokens::ControlHeightDefault);
+    m_btnEmptyOpen->setCursor(Qt::PointingHandCursor);
+    connect(m_btnEmptyOpen, &QPushButton::clicked, this, &FileTreeView::chooseRootFolder);
+    layout->addWidget(m_btnEmptyOpen, 0, Qt::AlignHCenter);
+
+    layout->addStretch(1);
+    return page;
+}
+
+void FileTreeView::chooseRootFolder()
+{
+    const QString start = m_model->rootPath().isEmpty()
+                              ? AppConfig::instance().lastOpenDir()
+                              : m_model->rootPath();
+    const QString dir = QFileDialog::getExistingDirectory(this, tr("Open Folder"), start);
+    if (!dir.isEmpty())
+        setRootPath(dir);
+}
+
+void FileTreeView::updateEmptyState()
+{
+    if (!m_stack)
+        return;
+    const bool empty = m_model->rootPath().isEmpty();
+    m_stack->setCurrentIndex(empty ? 1 : 0);
+    m_filterEdit->setEnabled(!empty);
 }
 
 void FileTreeView::setRootPath(const QString &path)
 {
-    QModelIndex rootIndex = m_model->setRootPath(path);
+    if (path.isEmpty())
+        return;
+    const QModelIndex rootIndex = m_model->setRootPath(path);
     m_treeView->setRootIndex(rootIndex);
+    // Remember the folder: the tree used to come up empty on every launch.
+    AppConfig::instance().setWorkspaceDir(path);
+    updateEmptyState();
     emit rootPathChanged(path);
 }
 
@@ -117,7 +181,7 @@ void FileTreeView::onItemDoubleClicked(const QModelIndex &index)
 void FileTreeView::onFilterTextChanged(const QString &text)
 {
     if (text.isEmpty()) {
-        m_model->setNameFilters({"*.md", "*.markdown", "*.mdown", "*.txt", "*.html", "*.json", "*.yml", "*.yaml"});
+        m_model->setNameFilters(QString::fromLatin1(kNameFilters).split(QLatin1Char(' ')));
     } else {
         m_model->setNameFilters({QString("*%1*").arg(text)});
     }
@@ -127,6 +191,9 @@ void FileTreeView::retranslateUi()
 {
     m_filterEdit->setPlaceholderText(tr("Filter files..."));
     m_btnOpenFolder->setToolTip(tr("Open Folder"));
+    if (m_emptyTitle) m_emptyTitle->setText(tr("No folder open"));
+    if (m_emptyHint) m_emptyHint->setText(tr("Open a folder to browse its Markdown files."));
+    if (m_btnEmptyOpen) m_btnEmptyOpen->setText(tr("Open Folder..."));
 }
 
 } // namespace mdread

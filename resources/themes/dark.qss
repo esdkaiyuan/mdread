@@ -162,6 +162,15 @@ QTabBar#editorTabBar::close-button:hover { background: #373E46; }
 }
 #panelHeaderButton:hover { background: #373E46; border-color: #3C3C3C; }
 #panelHeaderButton:pressed { background: #32475C; }
+/* Empty state inside a side panel (no folder, no headings, no results).
+   A caption-level headline plus one line of guidance; both are labels so they
+   inherit the panel background and need no extra frame. */
+#emptyStateTitle {
+    color: #E7E9EC;
+    font-size: 13px;
+    font-weight: 600;
+}
+#emptyStateHint { color: #A4AAB3; font-size: 11px; }
 QTreeView, QTreeWidget, QListWidget, QListView {
     background: #242424;
     color: #E7E9EC;

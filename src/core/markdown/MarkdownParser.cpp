@@ -1,6 +1,7 @@
 #include "MarkdownParser.h"
 
 #include <QRegularExpression>
+#include <QStringList>
 #include <QtConcurrent/QtConcurrent>
 
 // cmark-gfm headers
@@ -96,28 +97,77 @@ QString MarkdownParser::renderToHtml(const QString &markdown)
 QVector<MarkdownParser::HeadingInfo> MarkdownParser::extractHeadingsFromText(const QString &markdown)
 {
     QVector<HeadingInfo> headings;
-    QRegularExpression re("^(#{1,6})\\s+(.+)$", QRegularExpression::MultilineOption);
 
-    auto it = re.globalMatch(markdown);
-    int lineNumber = 0;
-    int searchFrom = 0;
+    // ATX heading: one to six '#' followed by a space. A trailing run of '#'
+    // is the optional closing sequence and is not part of the title.
+    static const QRegularExpression atxRe(
+        QStringLiteral("^ {0,3}(#{1,6})[ \\t]+(.+?)[ \\t]*#*[ \\t]*$"));
+    // Fenced code block delimiter (``` or ~~~). A '#' inside a fence is a
+    // comment, not a heading - the outline used to list those as sections.
+    static const QRegularExpression fenceRe(
+        QStringLiteral("^ {0,3}(`{3,}|~{3,})"));
+    // Setext underline: a paragraph line underlined with === or ---.
+    static const QRegularExpression setextRe(
+        QStringLiteral("^ {0,3}(=+|-{2,})[ \\t]*$"));
 
-    while (it.hasNext()) {
-        auto match = it.next();
-        // Count lines up to this match
-        int pos = match.capturedStart();
-        while (searchFrom < pos) {
-            if (markdown[searchFrom] == '\n')
-                ++lineNumber;
-            ++searchFrom;
+    const QStringList lines = markdown.split(QLatin1Char('\n'));
+    QString fenceChar;
+    int fenceLength = 0;
+
+    for (int i = 0; i < lines.size(); ++i) {
+        const QString &line = lines.at(i);
+
+        const auto fence = fenceRe.match(line);
+        if (fenceLength > 0) {
+            if (fence.hasMatch()
+                && fence.captured(1).at(0) == fenceChar.at(0)
+                && fence.captured(1).length() >= fenceLength) {
+                fenceChar.clear();
+                fenceLength = 0;
+            }
+            continue; // inside a fence: nothing here is document structure
+        }
+        if (fence.hasMatch()) {
+            fenceChar = fence.captured(1).left(1);
+            fenceLength = fence.captured(1).length();
+            continue;
         }
 
-        HeadingInfo info;
-        info.level = match.captured(1).length();
-        info.text = match.captured(2).trimmed();
-        info.lineNumber = lineNumber + 1;
-        info.anchorId = generateAnchorId(info.text);
-        headings.append(info);
+        const auto atx = atxRe.match(line);
+        if (atx.hasMatch()) {
+            HeadingInfo info;
+            info.level = atx.captured(1).length();
+            info.text = atx.captured(2).trimmed();
+            info.lineNumber = i + 1;
+            info.anchorId = generateAnchorId(info.text);
+            headings.append(info);
+            continue;
+        }
+
+        // Setext: the heading text is the previous line, so the block starts
+        // one line earlier. Requiring a real paragraph line keeps a run of
+        // dashes used as a horizontal rule out of the outline.
+        const auto setext = setextRe.match(line);
+        if (setext.hasMatch() && i > 0) {
+            const QString &previous = lines.at(i - 1);
+            const QString trimmed = previous.trimmed();
+            const bool isParagraph = !trimmed.isEmpty()
+                && !trimmed.startsWith(QLatin1Char('#'))
+                && !trimmed.startsWith(QLatin1Char('>'))
+                && !trimmed.startsWith(QLatin1Char('|'))
+                && !trimmed.startsWith(QLatin1String("- "))
+                && !trimmed.startsWith(QLatin1String("* "))
+                && !trimmed.startsWith(QLatin1String("+ "))
+                && !trimmed.startsWith(QLatin1String("```"));
+            if (isParagraph) {
+                HeadingInfo info;
+                info.level = setext.captured(1).at(0) == QLatin1Char('=') ? 1 : 2;
+                info.text = trimmed;
+                info.lineNumber = i; // 1-based number of the text line
+                info.anchorId = generateAnchorId(info.text);
+                headings.append(info);
+            }
+        }
     }
 
     return headings;

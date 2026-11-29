@@ -5,6 +5,8 @@
 #include <QVBoxLayout>
 #include <QMap>
 
+class QToolButton;
+
 namespace mdread {
 
 class RibbonTab;
@@ -50,8 +52,10 @@ private:
     QuickAccessToolbar *m_qat;
     QTabWidget *m_tabWidget;
     QVBoxLayout *m_mainLayout;
+    QToolButton *m_btnCollapse = nullptr;
     QMap<QString, RibbonTab *> m_tabs;
     bool m_minimized = false;
+    void updateCollapseToolTip();
 };
 
 } // namespace mdread

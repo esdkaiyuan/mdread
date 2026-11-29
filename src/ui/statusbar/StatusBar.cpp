@@ -85,16 +85,39 @@ void StatusBar::setupUi()
     connect(m_languageButton, &QPushButton::clicked,
             this, &StatusBar::languageButtonClicked);
     addPermanentWidget(m_languageButton);
+
+    refreshCounters();
 }
 
 void StatusBar::setCursorPosition(int line, int col)
 {
-    m_cursorLabel->setText(tr("Ln %1, Col %2").arg(line).arg(col));
+    m_line = line;
+    m_column = col;
+    refreshCounters();
 }
 
 void StatusBar::setWordCount(int words, int chars)
 {
-    m_wordCountLabel->setText(tr("%1 words, %2 chars").arg(words).arg(chars));
+    m_words = words;
+    m_chars = chars;
+    refreshCounters();
+}
+
+void StatusBar::refreshCounters()
+{
+    m_cursorLabel->setText(tr("Ln %1, Col %2").arg(m_line).arg(m_column));
+    m_wordCountLabel->setText(tr("%1 words, %2 chars").arg(m_words).arg(m_chars));
+}
+
+QString StatusBar::viewModeText(ViewMode mode) const
+{
+    switch (mode) {
+    case ViewMode::Editor:          return tr("Editor");
+    case ViewMode::Preview:         return tr("Preview");
+    case ViewMode::SplitVertical:   return tr("Split Vertical");
+    case ViewMode::SplitHorizontal: break;
+    }
+    return tr("Split View");
 }
 
 void StatusBar::setEncoding(const QString &encoding)
@@ -107,9 +130,10 @@ void StatusBar::setLanguage(const QString &nativeName)
     m_languageButton->setText(nativeName);
 }
 
-void StatusBar::setViewMode(const QString &mode)
+void StatusBar::setViewMode(ViewMode mode)
 {
-    m_viewModeButton->setText(mode);
+    m_viewMode = mode;
+    m_viewModeButton->setText(viewModeText(mode));
 }
 
 void StatusBar::setFileType(const QString &type)
@@ -119,7 +143,11 @@ void StatusBar::setFileType(const QString &type)
 
 void StatusBar::retranslateUi()
 {
-    m_viewModeButton->setText(tr("Split View"));
+    // Re-derive every label from stored state: resetting the view mode text to
+    // a literal would leave "Split View" showing while a split is horizontal,
+    // and the counters would keep the previous language until the next edit.
+    refreshCounters();
+    m_viewModeButton->setText(viewModeText(m_viewMode));
 }
 
 } // namespace mdread

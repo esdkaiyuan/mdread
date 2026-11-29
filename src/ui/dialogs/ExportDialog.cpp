@@ -8,11 +8,34 @@
 #include <QDialogButtonBox>
 #include <QPushButton>
 #include <QFileDialog>
+#include <QFileInfo>
+#include <QDir>
 #include <QLabel>
 
 namespace mdread {
 
-ExportDialog::ExportDialog(QWidget *parent) : QDialog(parent)
+namespace {
+
+QString extensionFor(const QString &formatId)
+{
+    if (formatId == QLatin1String("html")) return QStringLiteral(".html");
+    if (formatId == QLatin1String("docx")) return QStringLiteral(".docx");
+    if (formatId == QLatin1String("png"))  return QStringLiteral(".png");
+    return QStringLiteral(".pdf");
+}
+
+bool isExportSuffix(const QString &suffix)
+{
+    const QString s = suffix.toLower();
+    return s == QLatin1String("pdf") || s == QLatin1String("html")
+        || s == QLatin1String("htm") || s == QLatin1String("docx")
+        || s == QLatin1String("png");
+}
+
+} // namespace
+
+ExportDialog::ExportDialog(QWidget *parent, const QString &documentPath)
+    : QDialog(parent), m_documentPath(documentPath)
 {
     setWindowTitle(tr("Export Document"));
     setMinimumWidth(tokens::DialogMinWidth);
@@ -61,9 +84,17 @@ ExportDialog::ExportDialog(QWidget *parent) : QDialog(parent)
     note->setObjectName(QStringLiteral("hintLabel"));
     note->setWordWrap(true);
 
+    // Inline validation line: previously an empty path made OK look broken
+    // because the dialog simply refused to close.
+    m_hintLabel = new QLabel();
+    m_hintLabel->setObjectName(QStringLiteral("errorLabel"));
+    m_hintLabel->setWordWrap(true);
+    m_hintLabel->setVisible(false);
+
     outer->addLayout(layout);
     // A note is prose, not a field: let it span both columns.
     outer->addWidget(note);
+    outer->addWidget(m_hintLabel);
 
     auto *btns = ui::dialogButtons(this,
         QDialogButtonBox::Ok | QDialogButtonBox::Cancel);
@@ -81,20 +112,17 @@ ExportDialog::ExportDialog(QWidget *parent) : QDialog(parent)
 
     // Restore last export settings
     auto &cfg = AppConfig::instance();
-    QString lastFmt = cfg.lastExportFormat();
+    const QString lastFmt = cfg.lastExportFormat();
     if (!lastFmt.isEmpty()) {
         int idx = m_formatCombo->findData(lastFmt);
         if (idx >= 0) m_formatCombo->setCurrentIndex(idx);
     }
+    // A concrete suggestion instead of an empty field: the export button used
+    // to do nothing until the user guessed where to write.
+    updateSuggestedPath(false);
 
     connect(m_formatCombo, &QComboBox::currentIndexChanged, this, [this](int) {
-        // Suggest a matching file extension when path is empty or stale
-        QString fmt = m_formatCombo->currentData().toString();
-        QString p = m_pathEdit->text();
-        static const char *exts[] = {".pdf", ".html", ".docx", ".png"};
-        int i = m_formatCombo->findData(fmt);
-        if (i >= 0 && !p.isEmpty() && !p.endsWith(exts[i], Qt::CaseInsensitive))
-            m_pathEdit->setText(p.left(p.lastIndexOf('.')) + exts[i]);
+        updateSuggestedPath(true);
     });
 
     connect(browseBtn, &QPushButton::clicked, this, [this]() {
@@ -108,20 +136,70 @@ ExportDialog::ExportDialog(QWidget *parent) : QDialog(parent)
         else if (fmt == "png") filter = "PNG Images (*.png)";
         else filter = "Word Files (*.docx)";
         QString path = QFileDialog::getSaveFileName(this, tr("Export As"),
-                                                    cfg.lastExportDir(), filter);
+                                                    m_pathEdit->text().isEmpty()
+                                                        ? cfg.lastExportDir()
+                                                        : QFileInfo(m_pathEdit->text()).absolutePath(),
+                                                    filter);
         if (!path.isEmpty()) {
             m_pathEdit->setText(path);
             cfg.setLastExportDir(QFileInfo(path).absolutePath());
+            showHint(QString());
         }
     });
 
+    connect(m_pathEdit, &QLineEdit::textChanged, this, [this](const QString &) {
+        showHint(QString());
+    });
+
     connect(btns, &QDialogButtonBox::accepted, this, [this]() {
-        if (m_pathEdit->text().trimmed().isEmpty())
-            return; // keep dialog open
+        if (m_pathEdit->text().trimmed().isEmpty()) {
+            showHint(tr("Choose an output file before exporting."));
+            m_pathEdit->setFocus();
+            return; // keep the dialog open, but say why
+        }
         AppConfig::instance().setLastExportFormat(m_formatCombo->currentData().toString());
         accept();
     });
     connect(btns, &QDialogButtonBox::rejected, this, &QDialog::reject);
+}
+
+QString ExportDialog::suggestedPath(const QString &formatId) const
+{
+    auto &cfg = AppConfig::instance();
+    const QString dir = m_documentPath.isEmpty()
+                            ? cfg.lastExportDir()
+                            : QFileInfo(m_documentPath).absolutePath();
+    const QString base = m_documentPath.isEmpty()
+                             ? tr("Untitled")
+                             : QFileInfo(m_documentPath).completeBaseName();
+    return QDir(dir).filePath(base + extensionFor(formatId));
+}
+
+void ExportDialog::updateSuggestedPath(bool replaceExistingSuffix)
+{
+    const QString fmt = m_formatCombo->currentData().toString();
+    const QString ext = extensionFor(fmt);
+    const QString current = m_pathEdit->text().trimmed();
+
+    if (current.isEmpty()) {
+        m_pathEdit->setText(suggestedPath(fmt));
+        return;
+    }
+    if (!replaceExistingSuffix)
+        return;
+
+    // Only rewrite a suffix we own; a user-typed name without an extension, or
+    // with an unrelated one, is left alone.
+    const QFileInfo info(current);
+    if (!isExportSuffix(info.suffix()))
+        return;
+    m_pathEdit->setText(QDir(info.absolutePath()).filePath(info.completeBaseName() + ext));
+}
+
+void ExportDialog::showHint(const QString &text)
+{
+    m_hintLabel->setText(text);
+    m_hintLabel->setVisible(!text.isEmpty());
 }
 
 QString ExportDialog::format() const { return m_formatCombo->currentData().toString(); }

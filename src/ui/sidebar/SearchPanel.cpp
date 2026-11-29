@@ -40,6 +40,7 @@ void SearchPanel::setupUi()
     headerLayout->setSpacing(tokens::Space4);
     auto *title = new QLabel(tr("Search"), header);
     title->setObjectName(QStringLiteral("panelTitle"));
+    m_titleLabel = title;
     headerLayout->addWidget(title);
     headerLayout->addStretch(1);
     ml->addWidget(header);
@@ -225,7 +226,12 @@ void SearchPanel::setMatchInfo(int idx, int total)
 void SearchPanel::onGlobalSearchTriggered()
 {
     QString kw = m_globalFindEdit->text().trimmed();
-    if (kw.isEmpty() || m_searchRootDir.isEmpty()) return;
+    if (kw.isEmpty()) return;
+    if (m_searchRootDir.isEmpty()) {
+        // Silence here looked like a broken button: there was nothing to search.
+        m_globalStatusLabel->setText(tr("Open a folder to search across files."));
+        return;
+    }
     m_globalResultsTree->clear();
     m_globalSearchRunning = true;
     m_btnGlobalSearch->setEnabled(false);
@@ -290,6 +296,7 @@ void SearchPanel::setSearchRootDir(const QString &d) { m_searchRootDir = d; }
 
 void SearchPanel::retranslateUi()
 {
+    if (m_titleLabel) m_titleLabel->setText(tr("Search"));
     m_tabs->setTabText(0, tr("Find in File"));
     m_tabs->setTabText(1, tr("Find in Files"));
     m_fileFindEdit->setPlaceholderText(tr("Find..."));

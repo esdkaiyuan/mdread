@@ -57,6 +57,7 @@ private:
     void updateTabTitle(int index);
     bool confirmClose(int index);
     int m_untitledCount = 0;
+    bool m_closingAll = false;
 };
 
 } // namespace mdread
