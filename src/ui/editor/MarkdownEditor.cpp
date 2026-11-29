@@ -18,6 +18,7 @@
 #include <QAbstractItemView>
 #include <QRegularExpression>
 #include <QStringDecoder>
+#include <QStringConverter>
 #include <climits>
 
 namespace mdread {
@@ -48,6 +49,26 @@ QString decodeBytes(const QByteArray &data, QString &encName, bool forced = fals
     if (s.startsWith(QChar(0xFEFF)))
         s.remove(0, 1);
     return s;
+}
+
+/// Encode the buffer the way the file was read. Saving everything as UTF-8
+/// silently re-encoded GBK and UTF-16 documents on the first Ctrl+S.
+QByteArray encodeText(const QString &text, const QString &encoding)
+{
+    if (encoding == QLatin1String("UTF-16LE")) {
+        QStringEncoder enc(QStringConverter::Utf16LE);
+        return QByteArray("\xFF\xFE", 2) + enc.encode(text);
+    }
+    if (encoding == QLatin1String("UTF-16BE")) {
+        QStringEncoder enc(QStringConverter::Utf16BE);
+        return QByteArray("\xFE\xFF", 2) + enc.encode(text);
+    }
+    if (encoding == QLatin1String("GBK")) {
+        QStringEncoder enc("GBK");
+        if (enc.isValid())
+            return enc.encode(text);
+    }
+    return text.toUtf8();
 }
 } // namespace
 
@@ -139,7 +160,11 @@ bool MarkdownEditor::openFile(const QString &path)
     if (!f.open(QIODevice::ReadOnly)) return false;
     QByteArray data = f.readAll();
     f.close();
-    setPlainText(decodeBytes(data, m_encoding));
+    const QString text = decodeBytes(data, m_encoding);
+    m_utf8Bom = data.startsWith(QByteArray("\xEF\xBB\xBF", 3));
+    m_lineEnding = text.contains(QLatin1String("\r\n")) ? QStringLiteral("\r\n")
+                                                        : QStringLiteral("\n");
+    setPlainText(text);
     m_filePath = path;
     m_displayName.clear();
     document()->setModified(false);
@@ -168,6 +193,9 @@ bool MarkdownEditor::reloadWithEncoding(const QString &encoding, QString *error)
     QString forced = encoding;
     const QString text = decodeBytes(data, forced, true);
     m_encoding = forced;
+    m_utf8Bom = data.startsWith(QByteArray("\xEF\xBB\xBF", 3));
+    m_lineEnding = text.contains(QLatin1String("\r\n")) ? QStringLiteral("\r\n")
+                                                        : QStringLiteral("\n");
     setPlainText(text);
     document()->setModified(false);
     return true;
@@ -175,10 +203,35 @@ bool MarkdownEditor::reloadWithEncoding(const QString &encoding, QString *error)
 
 bool MarkdownEditor::saveFile(const QString &path)
 {
-    QString sp = path.isEmpty() ? m_filePath : path; if (sp.isEmpty()) return false;
-    QFile f(sp); if (!f.open(QIODevice::WriteOnly|QIODevice::Text)) return false;
-    QTextStream o(&f); o.setEncoding(QStringConverter::Utf8); o << toPlainText(); f.close();
-    m_filePath = sp; document()->setModified(false); emit filePathChanged(m_filePath); return true;
+    const QString sp = path.isEmpty() ? m_filePath : path;
+    if (sp.isEmpty()) return false;
+
+    const QString encoding = m_encoding.isEmpty() ? QStringLiteral("UTF-8") : m_encoding;
+    QString text = toPlainText();
+    // QPlainTextEdit normalises to '\n'; restore the ending the file was read
+    // with so a save does not rewrite every line of a CRLF document. The
+    // pre-normalisation keeps a stray '\r' from becoming "\r\r\n".
+    text.replace(QLatin1String("\r\n"), QLatin1String("\n"));
+    text.replace(QLatin1Char('\r'), QLatin1Char('\n'));
+    if (m_lineEnding != QLatin1String("\n"))
+        text.replace(QLatin1String("\n"), m_lineEnding);
+
+    QByteArray bytes = encodeText(text, encoding);
+    if (encoding == QLatin1String("UTF-8") && m_utf8Bom
+        && !bytes.startsWith(QByteArray("\xEF\xBB\xBF", 3)))
+        bytes.prepend(QByteArray("\xEF\xBB\xBF", 3));
+
+    // Binary write: QIODevice::Text would translate newlines a second time.
+    QFile f(sp);
+    if (!f.open(QIODevice::WriteOnly)) return false;
+    const bool ok = f.write(bytes) == bytes.size();
+    f.close();
+    if (!ok) return false;
+
+    m_filePath = sp;
+    document()->setModified(false);
+    emit filePathChanged(m_filePath);
+    return true;
 }
 
 bool MarkdownEditor::saveFileAs(const QString &p) { return saveFile(p); }

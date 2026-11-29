@@ -321,6 +321,15 @@ void PreviewPanel::scrollToRatio(double ratio)
     m_webView->page()->runJavaScript(js);
 }
 
+void PreviewPanel::scrollToTop()
+{
+    // Opening a second document used to keep the scroll ratio of the first,
+    // dropping the reader in the middle of an unrelated file.
+    m_lastScrollRatio = 0.0;
+    if (m_pageReady)
+        m_webView->page()->runJavaScript(QStringLiteral("window.scrollTo(0, 0);"));
+}
+
 void PreviewPanel::print()
 {
     // QWebEnginePage::print() is asynchronous: the printer must outlive this

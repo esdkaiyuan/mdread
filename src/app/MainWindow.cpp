@@ -309,9 +309,13 @@ void MainWindow::connectSignals()
         connect(ed,&MarkdownEditor::wordCountChanged,this,&MainWindow::onWordCountChanged,Qt::UniqueConnection);
         m_statusBar->setEncoding(ed->detectedEncoding());
         const QString suffix=QFileInfo(ed->filePath()).suffix().toLower();
-        m_statusBar->setFileType(ed->filePath().isEmpty()
-                                 ? tr("Markdown")
-                                 : (suffix.isEmpty() ? tr("Plain Text") : suffix.toUpper()));
+        QString fileType=tr("Markdown");
+        if(suffix==QLatin1String("txt")) fileType=tr("Plain Text");
+        else if(!ed->filePath().isEmpty() && suffix!=QLatin1String("md")
+                && suffix!=QLatin1String("markdown") && suffix!=QLatin1String("mdown"))
+            fileType=suffix.isEmpty()?tr("Text"):suffix.toUpper();
+        m_statusBar->setFileType(fileType);
+        m_preview->scrollToTop();
         onEditorContentChanged(ed->toPlainText());
         // Counters and the cursor cell belong to the document that is now in
         // front; without a recount they kept the previous tab's numbers.

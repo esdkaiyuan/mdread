@@ -123,6 +123,8 @@ private:
     QString m_filePath;
     QString m_displayName;
     QString m_encoding;
+    QString m_lineEnding = QStringLiteral("\n");
+    bool m_utf8Bom = false;
     bool m_showLineNumbers = true;
     bool m_showMiniMap = false;
     QColor m_currentLineBg;

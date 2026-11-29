@@ -32,6 +32,8 @@ public:
     void setDarkMode(bool dark);
     void scrollToHeading(const QString &headingId);
     void scrollToRatio(double ratio);
+    /// Return the view to the top; used when another document becomes active.
+    void scrollToTop();
     void print();
 
     void zoomIn();
