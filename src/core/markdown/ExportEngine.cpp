@@ -8,6 +8,7 @@
 #include <QTextStream>
 #include <QTemporaryDir>
 #include <QRegularExpression>
+#include <QCoreApplication>
 #include <QEventLoop>
 #include <QElapsedTimer>
 #include <QTimer>
@@ -321,6 +322,7 @@ bool ExportEngine::exportToPng(const QString &html, const ExportOptions &options
     m_exportView->move(-32000, -32000);
     m_exportView->setWindowFlag(Qt::Tool);
     m_exportView->show();
+    m_exportView->setHtml(buildExportHtml(html, options));
 
     if (!waitUntilLoaded(m_exportView, 15000, 1500)) {
         delete m_exportView;

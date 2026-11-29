@@ -1,6 +1,7 @@
 #pragma once
 #include <QCompleter>
 #include <QStringListModel>
+#include <QWidget>
 
 namespace mdread {
 

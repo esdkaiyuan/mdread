@@ -241,8 +241,13 @@ void PreviewPanel::buildPage(const QString &bodyHtml)
 
 void PreviewPanel::renderBody(const QString &bodyHtml)
 {
-    QJsonDocument jsonDoc(bodyHtml);
-    QString json = QString::fromUtf8(jsonDoc.toJson(QJsonDocument::Compact));
+    // QJsonDocument has no QString constructor (QString converts to QCborValue,
+    // whose constructor is private), so the HTML is wrapped in a one element
+    // array to get a correctly escaped JavaScript string literal.
+    QJsonArray wrapper;
+    wrapper.append(bodyHtml);
+    const QByteArray quoted = QJsonDocument(wrapper).toJson(QJsonDocument::Compact);
+    const QString json = QString::fromUtf8(quoted.mid(1, quoted.size() - 2));
     QString js = QStringLiteral(
         "document.body.innerHTML = %1;"
         "window.__mdreadPending = false;"
@@ -330,7 +335,7 @@ void PreviewPanel::print()
         delete printer;
         return;
     }
-    m_webView->page()->print(printer, [printer](bool) { printer->deleteLater(); });
+    m_webView->page()->print(printer, [printer](bool) { delete printer; });
 }
 
 void PreviewPanel::zoomIn()

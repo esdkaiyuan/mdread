@@ -16,9 +16,9 @@
  *    corrections for hairlines and text baselines; everything else is a
  *    multiple of 4.
  * 2. Every size class here is matched by the generated QSS in
- *    resources/themes/*.qss. If you change a number, change the template in
- *    tools/generate_themes.py too - tools/check_layout_metrics.py verifies the
- *    two stay in step.
+ *    resources/themes (light.qss, dark.qss). If you change a number, change
+ *    the template in tools/generate_themes.py too - tools/check_layout_metrics.py
+ *    verifies the two stay in step.
  * 3. A widget never invents its own margin. It asks for a token. The checker
  *    rejects numeric literals passed to setContentsMargins()/setSpacing().
  *
