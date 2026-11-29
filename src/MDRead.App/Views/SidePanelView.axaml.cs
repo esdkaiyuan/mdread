@@ -1,9 +1,11 @@
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
+using Avalonia.Interactivity;
 using Avalonia.Layout;
 using Avalonia.Markup.Xaml;
 using Avalonia.Media;
+using Avalonia.Threading;
 using MDRead.App.Localization;
 using MDRead.App.Services;
 using MDRead.Core.Markdown;
@@ -33,6 +35,13 @@ public sealed record SearchResultItem(
     int Offset,
     int Length);
 
+/// <summary>What the Files page should say when the tree is not showing.</summary>
+public enum FilesState
+{
+    NoFolder,
+    EmptyFolder,
+}
+
 /// <summary>
 /// The left side: a file tree, the outline of the current document, and search.
 /// </summary>
@@ -44,9 +53,11 @@ public partial class SidePanelView : UserControl
         [".git", ".svn", ".vs", "node_modules", "bin", "obj", "packages", ".idea"];
 
     private readonly List<Button> _tabButtons = [];
+    private readonly DispatcherTimer _liveSearch;
     private PanelKind _kind = PanelKind.Files;
     private string? _root;
     private string _filter = string.Empty;
+    private FilesState _filesState = FilesState.NoFolder;
 
     public SidePanelView()
     {
@@ -56,18 +67,40 @@ public partial class SidePanelView : UserControl
         FilesEmptyButton.Click += (_, _) => Commands?.OpenFolder();
         CollapseButton.Click += (_, _) => CollapseRequested?.Invoke(this, EventArgs.Empty);
 
+        // Typing in the box searches for what is in it, a beat after the last key.
+        // Without the delay a folder-wide search would start on every character.
+        _liveSearch = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(250) };
+        _liveSearch.Tick += (_, _) =>
+        {
+            _liveSearch.Stop();
+            RaiseSearch();
+        };
+
         FilterBox.TextChanged += (_, _) =>
         {
             _filter = FilterBox.Text ?? string.Empty;
             RebuildTree();
         };
 
-        SearchBox.TextChanged += (_, _) => UpdateSearchSummary();
+        SearchBox.TextChanged += (_, _) =>
+        {
+            _liveSearch.Stop();
+            if (string.IsNullOrEmpty(SearchBox.Text))
+            {
+                ClearSearchResults();
+                return;
+            }
+
+            UpdateSearchSummary();
+            _liveSearch.Start();
+        };
+
         SearchBox.KeyDown += (_, e) =>
         {
             if (e.Key == Key.Enter)
             {
                 e.Handled = true;
+                _liveSearch.Stop();
                 RaiseSearch();
             }
         };
@@ -89,8 +122,8 @@ public partial class SidePanelView : UserControl
 
         OutlineList.SelectionChanged += (_, _) =>
         {
-            if (OutlineList.SelectedItem is ListBoxItem { Tag: int line })
-                HeadingActivated?.Invoke(line);
+            if (OutlineList.SelectedItem is ListBoxItem { Tag: OutlineNode node })
+                HeadingActivated?.Invoke(node);
         };
 
         ResultList.SelectionChanged += (_, _) =>
@@ -106,7 +139,7 @@ public partial class SidePanelView : UserControl
 
     public event Action<string>? FileActivated;
 
-    public event Action<int>? HeadingActivated;
+    public event Action<OutlineNode>? HeadingActivated;
 
     public event Action<SearchResultItem>? ResultActivated;
 
@@ -128,9 +161,7 @@ public partial class SidePanelView : UserControl
     public void Rebuild()
     {
         BuildPanelTabs();
-        FilesEmptyTitle.Text = Localizer.T("Panel.NoFolder");
-        FilesEmptyHint.Text = Localizer.T("Panel.NoFolderHint");
-        FilesEmptyButton.Content = Localizer.T("Panel.OpenFolder");
+        ApplyFilesState(_filesState);
         OutlineTitle.Text = Localizer.T("Panel.Outline").ToUpperInvariant();
         OutlineEmptyTitle.Text = Localizer.T("Panel.NoHeadings");
         OutlineEmptyHint.Text = Localizer.T("Panel.NoHeadingsHint");
@@ -145,8 +176,20 @@ public partial class SidePanelView : UserControl
         ToolTip.SetTip(OpenFolderButton, Localizer.T("Panel.OpenFolder"));
         ToolTip.SetTip(SearchButton, Localizer.T("Panel.Search"));
         ToolTip.SetTip(ReplaceAllButton, Localizer.T("Panel.ReplaceAll"));
+        ToolTip.SetTip(CollapseButton, Localizer.T("Panel.Hide"));
         UpdateSearchSummary();
         UpdateFolderLabel();
+    }
+
+    /// <summary>The three texts the Files page shows when there is no tree to show.</summary>
+    private void ApplyFilesState(FilesState state)
+    {
+        _filesState = state;
+        var empty = state == FilesState.EmptyFolder;
+
+        FilesEmptyTitle.Text = Localizer.T(empty ? "Panel.NoFiles" : "Panel.NoFolder");
+        FilesEmptyHint.Text = Localizer.T(empty ? "Panel.NoFilesHint" : "Panel.NoFolderHint");
+        FilesEmptyButton.Content = Localizer.T(empty ? "Panel.ChangeFolder" : "Panel.OpenFolder");
     }
 
     public void Show(PanelKind kind)
@@ -173,6 +216,10 @@ public partial class SidePanelView : UserControl
         _root = directory;
         RebuildTree();
         UpdateFolderLabel();
+
+        // Searching a folder that is not open is not a thing the caller can ask
+        // for, so the scope is offered only when there is something to search.
+        SetFolderSearchAvailable(directory is not null);
     }
 
     public void SetOutline(IReadOnlyList<OutlineNode> outline)
@@ -186,13 +233,22 @@ public partial class SidePanelView : UserControl
             var item = new ListBoxItem
             {
                 Content = node.Text,
-                Tag = node.Line,
+                Tag = node,
                 Padding = new Thickness(8 + (node.Level - 1) * 14, 4, 8, 4),
                 FontSize = node.Level <= 2 ? 13 : 12,
                 FontWeight = node.Level == 1 ? FontWeight.SemiBold : FontWeight.Normal,
             };
 
             ToolTip.SetTip(item, node.Text);
+
+            // SelectionChanged does not fire when the row is already selected, so
+            // clicking the same heading twice — the common case when you scroll
+            // away and come back — would do nothing.
+            item.AddHandler(InputElement.TappedEvent,
+                            (_, _) => HeadingActivated?.Invoke(node),
+                            RoutingStrategies.Bubble,
+                            handledEventsToo: true);
+
             OutlineList.Items.Add(item);
         }
 
@@ -205,14 +261,14 @@ public partial class SidePanelView : UserControl
         ResultList.Items.Clear();
         foreach (var result in results)
         {
-            var row = new StackPanel { Spacing = 1 };
-            row.Children.Add(new TextBlock
+            var content = new StackPanel { Spacing = 1 };
+            content.Children.Add(new TextBlock
             {
                 Text = result.Title,
                 TextTrimming = TextTrimming.CharacterEllipsis,
                 FontSize = 12.5,
             });
-            row.Children.Add(new TextBlock
+            content.Children.Add(new TextBlock
             {
                 Text = result.Detail,
                 Classes = { "caption" },
@@ -220,12 +276,19 @@ public partial class SidePanelView : UserControl
                 FontSize = 11.5,
             });
 
-            ResultList.Items.Add(new ListBoxItem
+            var item = new ListBoxItem
             {
-                Content = row,
+                Content = content,
                 Tag = result,
                 Padding = new Thickness(8, 4, 8, 4),
-            });
+            };
+
+            item.AddHandler(InputElement.TappedEvent,
+                            (_, _) => ResultActivated?.Invoke(result),
+                            RoutingStrategies.Bubble,
+                            handledEventsToo: true);
+
+            ResultList.Items.Add(item);
         }
 
         var empty = results.Count == 0;
@@ -257,6 +320,15 @@ public partial class SidePanelView : UserControl
             : $"{Localizer.T("Panel.Results")}: {matchCount}";
     }
 
+    /// <summary>Shows that a folder search is running instead of leaving a stale list.</summary>
+    public void SetSearchBusy(bool busy)
+    {
+        if (busy)
+            SearchSummary.Text = Localizer.T("Panel.Searching");
+        else
+            UpdateSearchSummary();
+    }
+
     private void SetScope(SearchScope scope)
     {
         Scope = scope;
@@ -270,7 +342,7 @@ public partial class SidePanelView : UserControl
         var query = SearchBox.Text ?? string.Empty;
         if (query.Length == 0)
         {
-            SetSearchResults([]);
+            ClearSearchResults();
             return;
         }
 
@@ -281,6 +353,16 @@ public partial class SidePanelView : UserControl
         }
 
         SearchRequested?.Invoke(query, Options, Scope);
+    }
+
+    /// <summary>Empties the list without claiming the document has no matches.</summary>
+    public void ClearSearchResults()
+    {
+        ResultList.Items.Clear();
+        ResultList.IsVisible = false;
+        SearchEmpty.IsVisible = false;
+        SearchEmpty.Text = string.Empty;
+        SearchSummary.Text = string.Empty;
     }
 
     private void RaiseReplaceAll()
@@ -331,18 +413,31 @@ public partial class SidePanelView : UserControl
         FileTree.Items.Clear();
         var hasRoot = !string.IsNullOrEmpty(_root) && Directory.Exists(_root);
 
-        FilesEmpty.IsVisible = !hasRoot;
-        FileTree.IsVisible = hasRoot;
-        FilterBox.IsEnabled = hasRoot;
-
         if (!hasRoot)
+        {
+            ApplyFilesState(FilesState.NoFolder);
+            FilesEmpty.IsVisible = true;
+            FileTree.IsVisible = false;
+            FilterBox.IsEnabled = false;
             return;
+        }
 
         var rootNode = BuildDirectoryNode(new DirectoryInfo(_root!), isRoot: true);
-        if (rootNode is null)
+        var hasFiles = rootNode is not null && rootNode.ItemsSource?.Cast<object>().Any() == true;
+
+        // A folder with no markdown in it used to render an empty tree with no
+        // explanation, which reads as a broken panel.
+        if (!hasFiles)
+            ApplyFilesState(FilesState.EmptyFolder);
+
+        FilesEmpty.IsVisible = !hasFiles;
+        FileTree.IsVisible = hasFiles;
+        FilterBox.IsEnabled = hasFiles;
+
+        if (!hasFiles)
             return;
 
-        rootNode.IsExpanded = true;
+        rootNode!.IsExpanded = true;
         FileTree.Items.Add(rootNode);
     }
 

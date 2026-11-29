@@ -5,8 +5,8 @@
         Title="MDRead"
         Width="1280"
         Height="820"
-        MinWidth="760"
-        MinHeight="480"
+        MinWidth="420"
+        MinHeight="420"
         Background="{DynamicResource AppBackground}"
         WindowStartupLocation="CenterScreen">
     <views:MainView x:Name="Shell" />

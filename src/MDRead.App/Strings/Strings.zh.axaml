@@ -11,6 +11,7 @@
 
     <sys:String x:Key="Grp.File">文件</sys:String>
     <sys:String x:Key="Grp.Clipboard">剪贴板</sys:String>
+    <sys:String x:Key="Grp.Document">文档</sys:String>
     <sys:String x:Key="Grp.Format">格式</sys:String>
     <sys:String x:Key="Grp.Paragraph">段落</sys:String>
     <sys:String x:Key="Grp.Insert">插入</sys:String>
@@ -150,4 +151,26 @@
     <sys:String x:Key="FilePicker.HtmlFilter">HTML 文档</sys:String>
     <sys:String x:Key="FilePicker.ChooseFolder">选择文件夹</sys:String>
     <sys:String x:Key="FilePicker.ImageFilter">图片</sys:String>
+
+    <sys:String x:Key="Editor.Placeholder">开始输入吧：# 是标题，- 是列表，``` 是代码块。</sys:String>
+    <sys:String x:Key="Panel.Hide">收起面板</sys:String>
+    <sys:String x:Key="Panel.NoFiles">这里没有 Markdown 文件</sys:String>
+    <sys:String x:Key="Panel.NoFilesHint">该文件夹里没有 .md 文件，可以换一个文件夹，或把笔记放进去。</sys:String>
+    <sys:String x:Key="Panel.Searching">正在搜索…</sys:String>
+    <sys:String x:Key="Status.Words">词</sys:String>
+    <sys:String x:Key="Status.Chars">字符</sys:String>
+    <sys:String x:Key="Btn.Recent">最近</sys:String>
+    <sys:String x:Key="Btn.RecentTip">打开最近编辑的文件</sys:String>
+    <sys:String x:Key="Btn.Reload">重新载入</sys:String>
+    <sys:String x:Key="Btn.ReloadTip">从磁盘重新读取这个文件</sys:String>
+    <sys:String x:Key="Dlg.Recent">最近打开</sys:String>
+    <sys:String x:Key="Dlg.Recent.Empty">还没有最近打开的文件。</sys:String>
+    <sys:String x:Key="Dlg.Reload.Title">从磁盘重新载入</sys:String>
+    <sys:String x:Key="Dlg.Reload.Body">放弃未保存的更改并重新载入吗？</sys:String>
+    <sys:String x:Key="Dlg.Reload.Missing">这个文档还没有保存过。</sys:String>
+    <sys:String x:Key="Dlg.Table.Column">第 {0} 列</sys:String>
+    <sys:String x:Key="Dlg.Shortcuts.List">Ctrl+N    新建文档&#10;Ctrl+O    打开文件&#10;Ctrl+S    保存&#10;Ctrl+Shift+S    另存为&#10;Ctrl+E    导出&#10;Ctrl+B    加粗&#10;Ctrl+I    斜体&#10;Ctrl+`    行内代码&#10;Ctrl+F    搜索&#10;Ctrl+1..3    标题级别&#10;Ctrl+Shift+P    编辑 / 分栏 / 预览&#10;Ctrl+0    显示或隐藏侧边栏&#10;F1    关于</sys:String>
+    <sys:String x:Key="Dlg.Export.Pdf">PDF 文档</sys:String>
+    <sys:String x:Key="Dlg.Export.PdfNote">每一页都按印刷分辨率渲染，所以 PDF 与预览完全一致。</sys:String>
+    <sys:String x:Key="FilePicker.ExportPdf">导出 PDF</sys:String>
 </ResourceDictionary>

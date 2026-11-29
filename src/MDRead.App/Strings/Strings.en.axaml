@@ -14,6 +14,7 @@
     <!-- File group -->
     <sys:String x:Key="Grp.File">File</sys:String>
     <sys:String x:Key="Grp.Clipboard">Clipboard</sys:String>
+    <sys:String x:Key="Grp.Document">Document</sys:String>
     <sys:String x:Key="Grp.Format">Format</sys:String>
     <sys:String x:Key="Grp.Paragraph">Paragraph</sys:String>
     <sys:String x:Key="Grp.Insert">Insert</sys:String>
@@ -156,4 +157,27 @@
     <sys:String x:Key="FilePicker.HtmlFilter">HTML document</sys:String>
     <sys:String x:Key="FilePicker.ChooseFolder">Choose Folder</sys:String>
     <sys:String x:Key="FilePicker.ImageFilter">Images</sys:String>
+
+    <!-- Editor and panel chrome that used to be hardcoded in code-behind -->
+    <sys:String x:Key="Editor.Placeholder">Start writing. # for a heading, - for a list, ``` for code.</sys:String>
+    <sys:String x:Key="Panel.Hide">Hide panel</sys:String>
+    <sys:String x:Key="Panel.NoFiles">No Markdown files here</sys:String>
+    <sys:String x:Key="Panel.NoFilesHint">This folder holds no .md files. Pick another one, or drop a note into it.</sys:String>
+    <sys:String x:Key="Panel.Searching">Searching…</sys:String>
+    <sys:String x:Key="Status.Words">words</sys:String>
+    <sys:String x:Key="Status.Chars">chars</sys:String>
+    <sys:String x:Key="Btn.Recent">Recent</sys:String>
+    <sys:String x:Key="Btn.RecentTip">Open a recently edited file</sys:String>
+    <sys:String x:Key="Btn.Reload">Reload</sys:String>
+    <sys:String x:Key="Btn.ReloadTip">Reload this file from disk</sys:String>
+    <sys:String x:Key="Dlg.Recent">Recent Files</sys:String>
+    <sys:String x:Key="Dlg.Recent.Empty">No recent files yet.</sys:String>
+    <sys:String x:Key="Dlg.Reload.Title">Reload from disk</sys:String>
+    <sys:String x:Key="Dlg.Reload.Body">Discard unsaved changes and reload this file?</sys:String>
+    <sys:String x:Key="Dlg.Reload.Missing">This document has not been saved yet.</sys:String>
+    <sys:String x:Key="Dlg.Table.Column">Column {0}</sys:String>
+    <sys:String x:Key="Dlg.Shortcuts.List">Ctrl+N    New document&#10;Ctrl+O    Open file&#10;Ctrl+S    Save&#10;Ctrl+Shift+S    Save as&#10;Ctrl+E    Export&#10;Ctrl+B    Bold&#10;Ctrl+I    Italic&#10;Ctrl+`    Inline code&#10;Ctrl+F    Search&#10;Ctrl+1..3    Heading level&#10;Ctrl+Shift+P    Editor, split, preview&#10;Ctrl+0    Show or hide the side panel&#10;F1    About</sys:String>
+    <sys:String x:Key="Dlg.Export.Pdf">PDF document</sys:String>
+    <sys:String x:Key="Dlg.Export.PdfNote">Each page is rendered at print resolution, so the PDF looks exactly like the preview.</sys:String>
+    <sys:String x:Key="FilePicker.ExportPdf">Export PDF</sys:String>
 </ResourceDictionary>

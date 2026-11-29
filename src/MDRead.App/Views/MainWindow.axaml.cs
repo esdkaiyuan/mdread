@@ -32,6 +32,9 @@ public partial class MainWindow : Window
     /// <summary>Opens a document passed on the command line.</summary>
     public void OpenInitialDocument(string path) => Shell.OpenFile(path);
 
+    /// <summary>Exports the open document as a PDF; used by the headless smoke test.</summary>
+    public bool ExportPdf(string path) => Shell.ExportPdf(path);
+
     private async void OnClosing(object? sender, WindowClosingEventArgs e)
     {
         if (_closeConfirmed)

@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Markup.Xaml;
@@ -59,7 +60,11 @@ public partial class MarkdownEditorView : UserControl
         _syncing = true;
         try
         {
+            // Setting Text swaps in a new TextDocument; the colouriser has to be
+            // told, or it keeps listening to the one that was just discarded and
+            // its fenced-code table goes stale from the first file onwards.
             Editor.Text = document?.Text ?? string.Empty;
+            _colorizer.Attach(Editor.Document);
             Editor.Document.UndoStack.ClearAll();
             Editor.CaretOffset = 0;
         }
@@ -89,6 +94,13 @@ public partial class MarkdownEditorView : UserControl
     }
 
     public void FocusEditor() => Editor.Focus();
+
+    /// <summary>Sets the hint shown in an empty document, in the current language.</summary>
+    public void SetPlaceholder(string text)
+    {
+        Placeholder.Text = text;
+        UpdatePlaceholder();
+    }
 
     public void ScrollToLine(int line)
     {
@@ -131,17 +143,39 @@ public partial class MarkdownEditorView : UserControl
             var inserted = left + placeholder + right;
             document.Insert(start, inserted);
             Editor.Select(start + left.Length, placeholder.Length);
-            return;
+        }
+        else
+        {
+            var selected = document.GetText(start, length);
+            document.Replace(start, length, left + selected + right);
+            Editor.Select(start + left.Length, selected.Length);
         }
 
-        var selected = document.GetText(start, length);
-        document.Replace(start, length, left + selected + right);
-        Editor.Select(start + left.Length, selected.Length);
+        // The ribbon button that invoked this took the focus; typing the bolded
+        // word immediately afterwards has to land in the editor.
+        Editor.Focus();
     }
+
+    /// <summary>
+    /// What a prefix command recognises when it tries to remove itself. Toggling
+    /// off has to work on "3." as well as "1.", and on "☑" as well as "- [ ]",
+    /// otherwise the button only works on the line it inserted itself.
+    /// </summary>
+    private static readonly Dictionary<string, Regex> PrefixMatchers = new(StringComparer.Ordinal)
+    {
+        ["- "] = new(@"^[-*+]\s+", RegexOptions.Compiled),
+        ["1. "] = new(@"^\d{1,9}[.)]\s+", RegexOptions.Compiled),
+        ["- [ ] "] = new(@"^[-*+]\s+\[[ xX]\]\s+", RegexOptions.Compiled),
+        ["> "] = new(@"^>\s?", RegexOptions.Compiled),
+    };
 
     /// <summary>Turns each selected line into (or out of) a list or quote.</summary>
     public void ToggleLinePrefix(string prefix)
     {
+        var matcher = PrefixMatchers.TryGetValue(prefix, out var known)
+            ? known
+            : new Regex(Regex.Escape(prefix), RegexOptions.None);
+
         var document = Editor.Document;
         var selectionEnd = Math.Min(Editor.SelectionStart + Editor.SelectionLength, document.TextLength);
         var first = document.GetLineByOffset(Editor.SelectionStart);
@@ -152,8 +186,7 @@ public partial class MarkdownEditorView : UserControl
         var allPrefixed = true;
         for (var line = first; line is not null && line.LineNumber <= last.LineNumber; line = line.NextLine)
         {
-            var text = document.GetText(line);
-            if (!text.TrimStart().StartsWith(prefix.Trim(), StringComparison.Ordinal))
+            if (!matcher.IsMatch(document.GetText(line).TrimStart()))
             {
                 allPrefixed = false;
                 break;
@@ -169,12 +202,9 @@ public partial class MarkdownEditorView : UserControl
                 var indent = text.Length - text.TrimStart().Length;
                 if (allPrefixed)
                 {
-                    var trimmed = text.TrimStart();
-                    var cut = trimmed.StartsWith(prefix.Trim(), StringComparison.Ordinal)
-                        ? prefix.Trim().Length
-                        : 0;
-                    if (cut > 0)
-                        document.Replace(line.Offset + indent, cut, string.Empty);
+                    var match = matcher.Match(text.TrimStart());
+                    if (match.Success)
+                        document.Replace(line.Offset + indent, match.Length, string.Empty);
                 }
                 else
                 {
@@ -186,6 +216,8 @@ public partial class MarkdownEditorView : UserControl
         {
             document.EndUpdate();
         }
+
+        Editor.Focus();
     }
 
     /// <summary>Makes the selection a heading, replacing any existing level.</summary>
@@ -207,6 +239,7 @@ public partial class MarkdownEditorView : UserControl
 
         document.Replace(line.Offset + indent, text.Length - indent, replacement);
         Editor.CaretOffset = line.Offset + indent + replacement.Length;
+        Editor.Focus();
     }
 
     public void InsertText(string text)
@@ -272,7 +305,7 @@ public partial class MarkdownEditorView : UserControl
         if (Editor.CaretOffset - line.Offset < text.Length)
             return;
 
-        var match = System.Text.RegularExpressions.Regex.Match(text, @"^(\s*)([-*+]|\d+[.)])(\s+)(.*)$");
+        var match = Regex.Match(text, @"^(\s*)([-*+]|\d+[.)])(\s+)(.*)$");
         if (!match.Success)
             return;
 

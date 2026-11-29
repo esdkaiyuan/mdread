@@ -92,6 +92,79 @@ public static class AboutDialog
     }
 }
 
+/// <summary>Picks one of the recently opened files.</summary>
+public static class RecentDialog
+{
+    /// <summary>Returns the chosen path, or null when the dialog was dismissed.</summary>
+    public static async Task<string?> ShowAsync(Window owner, IReadOnlyList<string> files)
+    {
+        var window = DialogKit.CreateFrame(Localizer.T("Dlg.Recent"), out var content, width: 520);
+        var footer = DialogKit.CreateFooter(window);
+
+        string? result = null;
+        ListBox? list = null;
+
+        if (files.Count == 0)
+        {
+            content.Children.Add(new TextBlock
+            {
+                Text = Localizer.T("Dlg.Recent.Empty"),
+                Classes = { "caption" },
+                TextWrapping = TextWrapping.Wrap,
+            });
+        }
+        else
+        {
+            list = new ListBox { MinHeight = 180, MaxHeight = 320 };
+            foreach (var file in files)
+            {
+                var item = new ListBoxItem
+                {
+                    Content = new TextBlock
+                    {
+                        Text = Path.GetFileName(file),
+                        TextTrimming = TextTrimming.CharacterEllipsis,
+                    },
+                    Tag = file,
+                };
+
+                ToolTip.SetTip(item, file);
+                list.Items.Add(item);
+            }
+
+            list.SelectedIndex = 0;
+
+            // Double-clicking a remembered file is the obvious gesture; making it
+            // work means the dialog is not just a list you have to confirm.
+            list.DoubleTapped += (_, _) =>
+            {
+                if (list.SelectedItem is ListBoxItem { Tag: string path })
+                {
+                    result = path;
+                    window.Close();
+                }
+            };
+
+            content.Children.Add(list);
+        }
+
+        footer.Children.Add(DialogKit.FooterButton(
+            new DialogButton(Localizer.T("Dlg.Cancel"), null), window, _ => window.Close()));
+
+        footer.Children.Add(DialogKit.FooterButton(
+            new DialogButton(Localizer.T("Dlg.Ok"), "ok", IsDefault: true, IsAccent: true), window, _ =>
+            {
+                if (list?.SelectedItem is ListBoxItem { Tag: string path })
+                    result = path;
+
+                window.Close();
+            }));
+
+        await window.ShowDialog(owner);
+        return result;
+    }
+}
+
 /// <summary>Version strings, read once from the assembly.</summary>
 public static class AppInfo
 {

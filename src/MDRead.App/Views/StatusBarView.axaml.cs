@@ -74,7 +74,7 @@ public partial class StatusBarView : UserControl
     private void UpdateText()
     {
         PositionText.Text = $"{Localizer.T("Status.Line")} {_line}, {Localizer.T("Status.Column")} {_column}";
-        CountText.Text = $"{_words:N0} words · {_characters:N0} chars";
+        CountText.Text = $"{_words:N0} {Localizer.T("Status.Words")} · {_characters:N0} {Localizer.T("Status.Chars")}";
 
         StateText.Text = _documentName is null
             ? string.Empty

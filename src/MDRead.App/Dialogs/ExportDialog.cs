@@ -8,8 +8,16 @@ using MDRead.Core.Export;
 
 namespace MDRead.App.Dialogs;
 
+/// <summary>What the exported copy should be.</summary>
+public enum ExportFormat
+{
+    Html,
+    Markdown,
+    Pdf,
+}
+
 /// <summary>Where and how to write the exported copy.</summary>
-public sealed record ExportRequest(string Path, bool AsHtml, ExportTheme Theme);
+public sealed record ExportRequest(string Path, ExportFormat Format, ExportTheme Theme);
 
 public static class ExportDialog
 {
@@ -23,6 +31,7 @@ public static class ExportDialog
             ItemsSource = new[]
             {
                 Localizer.T("Dlg.Export.Html"),
+                Localizer.T("Dlg.Export.Pdf"),
                 Localizer.T("Dlg.Export.Markdown"),
             },
             SelectedIndex = 0,
@@ -71,14 +80,16 @@ public static class ExportDialog
 
         formatBox.SelectionChanged += (_, _) =>
         {
-            var html = formatBox.SelectedIndex == 0;
-            themeBox.IsEnabled = html;
+            var format = SelectedFormat();
+            themeBox.IsEnabled = format != ExportFormat.Markdown;
 
             // Keep whatever the user typed, but fix the extension they did not type.
             var current = pathBox.Text ?? string.Empty;
             var withoutExtension = Path.ChangeExtension(current, null) ?? current;
-            pathBox.Text = withoutExtension + (html ? ".html" : ".md");
+            pathBox.Text = withoutExtension + ExtensionFor(format);
             pathBox.CaretIndex = 0;
+
+            note.Text = Localizer.T(format == ExportFormat.Pdf ? "Dlg.Export.PdfNote" : "Dlg.Export.Note");
         };
 
         ExportRequest? result = null;
@@ -93,7 +104,7 @@ public static class ExportDialog
 
                 result = new ExportRequest(
                     path,
-                    formatBox.SelectedIndex == 0,
+                    SelectedFormat(),
                     themeBox.SelectedIndex == 1 ? ExportTheme.Dark : ExportTheme.Light);
                 window.Close();
             }));
@@ -101,19 +112,40 @@ public static class ExportDialog
         await window.ShowDialog(owner);
         return result;
 
+        ExportFormat SelectedFormat() => formatBox.SelectedIndex switch
+        {
+            1 => ExportFormat.Pdf,
+            2 => ExportFormat.Markdown,
+            _ => ExportFormat.Html,
+        };
+
+        static string ExtensionFor(ExportFormat format) => format switch
+        {
+            ExportFormat.Pdf => ".pdf",
+            ExportFormat.Markdown => ".md",
+            _ => ".html",
+        };
+
         async Task BrowseAsync()
         {
-            var html = formatBox.SelectedIndex == 0;
+            var format = SelectedFormat();
+            var extension = ExtensionFor(format).TrimStart('.');
+
             var file = await window.StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
             {
-                Title = Localizer.T("FilePicker.ExportHtml"),
+                Title = Localizer.T(format switch
+                {
+                    ExportFormat.Pdf => "FilePicker.ExportPdf",
+                    ExportFormat.Markdown => "FilePicker.SaveMarkdown",
+                    _ => "FilePicker.ExportHtml",
+                }),
                 SuggestedFileName = Path.GetFileName(pathBox.Text ?? suggestedName),
-                DefaultExtension = html ? "html" : "md",
+                DefaultExtension = extension,
                 FileTypeChoices =
                 [
-                    new FilePickerFileType(html ? "HTML" : "Markdown")
+                    new FilePickerFileType(extension.ToUpperInvariant())
                     {
-                        Patterns = html ? ["*.html", "*.htm"] : ["*.md", "*.markdown"],
+                        Patterns = ["*." + extension],
                     },
                 ],
             });

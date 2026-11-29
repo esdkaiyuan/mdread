@@ -9,7 +9,9 @@ using Avalonia.Media;
 using Avalonia.Platform.Storage;
 using Avalonia.Styling;
 using Avalonia.Threading;
+using MDRead.App.Controls;
 using MDRead.App.Dialogs;
+using MDRead.App.Export;
 using MDRead.App.Localization;
 using MDRead.App.Services;
 using MDRead.Core.Documents;
@@ -33,6 +35,7 @@ public partial class MainView : UserControl, IMainCommands
     private ViewMode _viewMode = ViewMode.SplitVertical;
     private int _untitledCounter;
     private bool _compact;
+    private CancellationTokenSource? _folderSearch;
 
     public MainView()
     {
@@ -47,11 +50,30 @@ public partial class MainView : UserControl, IMainCommands
 
         WireUp();
         ApplySettings();
+        EditorView.SetPlaceholder(Localizer.T("Editor.Placeholder"));
         NewDocument();
         RestoreWorkspace();
+
+        if (LaunchOptions.OpenPanel)
+        {
+            // After the first layout pass, otherwise the responsive rule that runs
+            // on that pass would fold the panel away again.
+            Dispatcher.UIThread.Post(() => SetPanelVisible(true, persist: false),
+                                     DispatcherPriority.Loaded);
+        }
     }
 
     private Window? Owner => TopLevel.GetTopLevel(this) as Window;
+
+    /// <summary>
+    /// The host that can show a file picker. It is the window on a desktop and
+    /// the single view on a phone, which is why the pickers do not go through
+    /// <see cref="Owner"/> — that would leave Open and Save dead on a phone.
+    /// </summary>
+    private TopLevel? Host => TopLevel.GetTopLevel(this);
+
+    /// <summary>Named columns do not generate fields, so the first one is reached by index.</summary>
+    private ColumnDefinition PanelColumn => ShellGrid.ColumnDefinitions[0];
 
     // ---------------------------------------------------------------- wiring
 
@@ -64,7 +86,7 @@ public partial class MainView : UserControl, IMainCommands
         SidePanel.Rebuild();
         SidePanel.CollapseRequested += (_, _) => ToggleFilePanel();
         SidePanel.FileActivated += OpenFile;
-        SidePanel.HeadingActivated += line => EditorView.ScrollToLine(line);
+        SidePanel.HeadingActivated += OnHeadingActivated;
         SidePanel.SearchRequested += OnSearchRequested;
         SidePanel.ReplaceAllRequested += OnReplaceAll;
         SidePanel.ResultActivated += OnResultActivated;
@@ -78,6 +100,11 @@ public partial class MainView : UserControl, IMainCommands
 
         Localizer.LanguageChanged += (_, _) => RebuildTexts();
 
+        // In compact mode the panel is a sheet, so tapping the scrim behind it
+        // has to be what closes it.
+        PanelScrim.PointerPressed += (_, _) => SetPanelVisible(false, persist: false);
+        PanelSplitter.PointerReleased += OnPanelSplitterMoved;
+
         AddHandler(KeyDownEvent, OnWindowKeyDown, RoutingStrategies.Tunnel);
         SizeChanged += (_, e) => ApplyResponsiveLayout(e.NewSize.Width);
     }
@@ -87,9 +114,8 @@ public partial class MainView : UserControl, IMainCommands
         EditorView.ApplySettings(AppState.Settings);
         _viewMode = AppState.Settings.ViewMode;
         ApplyViewMode();
+        SetPanelVisible(AppState.Settings.ShowFilePanel, persist: false);
 
-        SidePanel.IsVisible = AppState.Settings.ShowFilePanel;
-        Ribbon.FilePanelVisible = AppState.Settings.ShowFilePanel;
         Ribbon.OutlinePanelVisible = AppState.Settings.ShowOutlinePanel;
         Ribbon.ViewMode = _viewMode;
     }
@@ -108,6 +134,7 @@ public partial class MainView : UserControl, IMainCommands
         Ribbon.Rebuild();
         SidePanel.Rebuild();
         Status.Rebuild();
+        EditorView.SetPlaceholder(Localizer.T("Editor.Placeholder"));
         RebuildTabs();
     }
 
@@ -130,10 +157,10 @@ public partial class MainView : UserControl, IMainCommands
 
     private async Task OpenDocumentAsync()
     {
-        if (Owner is not { } owner)
+        if (Host is not { } host)
             return;
 
-        var files = await owner.StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
+        var files = await host.StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
         {
             Title = Localizer.T("FilePicker.OpenMarkdown"),
             AllowMultiple = true,
@@ -187,11 +214,17 @@ public partial class MainView : UserControl, IMainCommands
 
             SettingsStore.RememberRecentFile(AppState.Settings, path);
             AppState.Save();
+            DismissCompactPanel();
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            _ = DialogKit.AskAsync(Owner!, "MDRead", ex.Message,
-                new DialogButton(Localizer.T("Dlg.Close"), "ok", IsDefault: true, IsAccent: true));
+            // No window means no dialog to put it in (the phone heads); the file
+            // simply does not open rather than taking the process down.
+            if (Owner is { } errorOwner)
+            {
+                _ = DialogKit.AskAsync(errorOwner, "MDRead", ex.Message,
+                    new DialogButton(Localizer.T("Dlg.Close"), "ok", IsDefault: true, IsAccent: true));
+            }
         }
     }
 
@@ -267,10 +300,10 @@ public partial class MainView : UserControl, IMainCommands
         var path = document.FilePath;
         if (forcePicker || path is null)
         {
-            if (Owner is not { } owner)
+            if (Host is not { } host)
                 return false;
 
-            var file = await owner.StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
+            var file = await host.StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
             {
                 Title = Localizer.T("FilePicker.SaveMarkdown"),
                 SuggestedFileName = document.IsUntitled
@@ -338,12 +371,27 @@ public partial class MainView : UserControl, IMainCommands
         if (_active is null)
             return;
 
-        PreviewView.Render(_active.Text, _active.DirectoryPath, keepScrollPosition: !force);
+        PreviewView.Render(_active.Text, _active.DirectoryPath, keepScrollPosition: !force, force: force);
 
         var outline = MarkdownService.ExtractOutline(_active.Text);
         SidePanel.SetOutline(outline);
         UpdateCounts();
         UpdateStatus();
+    }
+
+    /// <summary>
+    /// The outline has to work whichever pane is on screen. Scrolling only the
+    /// editor left the command silently doing nothing in preview mode.
+    /// </summary>
+    private void OnHeadingActivated(OutlineNode heading)
+    {
+        if (EditorHost.IsVisible)
+            EditorView.ScrollToLine(heading.Line);
+
+        if (PreviewHost.IsVisible)
+            PreviewView.ScrollToHeading(heading.Text);
+
+        DismissCompactPanel();
     }
 
     private void UpdateCounts()
@@ -451,8 +499,74 @@ public partial class MainView : UserControl, IMainCommands
 
         _compact = compact;
 
-        SidePanel.IsVisible = !compact && AppState.Settings.ShowFilePanel;
+        Ribbon.SetCompact(compact);
+
+        // Widening the window brings back the panel the user had open; narrowing
+        // it starts from the document, because a sheet over the text on launch
+        // would be the first thing they have to dismiss.
+        SetPanelVisible(compact ? false : AppState.Settings.ShowFilePanel, persist: false);
         ApplyViewMode();
+    }
+
+    /// <summary>
+    /// Shows or hides the side panel, in whichever shape the current window can
+    /// afford: a column with a splitter on a desktop, a sheet over the document
+    /// when there is no room for two columns.
+    /// </summary>
+    private void SetPanelVisible(bool show, bool persist)
+    {
+        if (_compact)
+        {
+            // The sheet sits above the document, so the column it lives in keeps
+            // no width of its own. Its minimum has to go too, or the column stays
+            // 200 wide and the centred panel hangs off the left edge.
+            PanelColumn.MinWidth = 0;
+            PanelColumn.Width = new GridLength(0);
+            PanelSplitter.IsVisible = false;
+            PanelDivider.IsVisible = false;
+            PanelScrim.IsVisible = show;
+
+            SidePanel.HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Left;
+            SidePanel.Width = Math.Clamp((Bounds.Width > 0 ? Bounds.Width : 420) * 0.86, 240, 360);
+            SidePanel.IsVisible = show;
+        }
+        else
+        {
+            PanelScrim.IsVisible = false;
+            SidePanel.HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Stretch;
+            SidePanel.Width = double.NaN;
+            PanelColumn.MinWidth = 200;
+            PanelSplitter.IsVisible = show;
+            PanelDivider.IsVisible = show;
+            SidePanel.IsVisible = show;
+
+            var width = Math.Clamp(AppState.Settings.PanelWidth, 200, 520);
+            PanelColumn.Width = show ? new GridLength(width) : new GridLength(0);
+        }
+
+        Ribbon.FilePanelVisible = show;
+
+        if (persist)
+            AppState.Update(s => s.ShowFilePanel = show);
+    }
+
+    /// <summary>Closes the overlay after a pick, which is what a sheet is for.</summary>
+    private void DismissCompactPanel()
+    {
+        if (_compact && SidePanel.IsVisible && PanelScrim.IsVisible)
+            SetPanelVisible(false, persist: false);
+    }
+
+    private void OnPanelSplitterMoved(object? sender, PointerReleasedEventArgs e)
+    {
+        if (_compact)
+            return;
+
+        var width = PanelColumn.Width.Value;
+        if (double.IsNaN(width) || width <= 0)
+            return;
+
+        AppState.Update(s => s.PanelWidth = width);
     }
 
     private void ApplyViewMode()
@@ -465,10 +579,10 @@ public partial class MainView : UserControl, IMainCommands
         EditorHost.IsVisible = showEditor;
         PreviewHost.IsVisible = showPreview;
         EditorSplitter.IsVisible = split;
-        EditorSplitter.Width = split ? 1 : 0;
+        EditorDivider.IsVisible = split;
 
         WorkArea.ColumnDefinitions[0].Width = showEditor ? new GridLength(1, GridUnitType.Star) : new GridLength(0);
-        WorkArea.ColumnDefinitions[1].Width = split ? new GridLength(1) : new GridLength(0);
+        WorkArea.ColumnDefinitions[1].Width = split ? new GridLength(4) : new GridLength(0);
         WorkArea.ColumnDefinitions[2].Width = showPreview ? new GridLength(1, GridUnitType.Star) : new GridLength(0);
 
         Ribbon.ViewMode = _viewMode;
@@ -565,7 +679,8 @@ public partial class MainView : UserControl, IMainCommands
         var builder = new StringBuilder();
         builder.AppendLine();
 
-        var header = Enumerable.Range(1, request.Columns).Select(i => $" Column {i} ");
+        var header = Enumerable.Range(1, request.Columns)
+            .Select(i => " " + Localizer.Format("Dlg.Table.Column", i) + " ");
         builder.Append('|').Append(string.Join('|', header)).AppendLine("|");
         builder.Append('|').Append(string.Join('|', Enumerable.Repeat(" --- ", request.Columns))).AppendLine("|");
 
@@ -591,10 +706,10 @@ public partial class MainView : UserControl, IMainCommands
 
     private async Task OpenFolderAsync()
     {
-        if (Owner is not { } owner)
+        if (Host is not { } host)
             return;
 
-        var folders = await owner.StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions
+        var folders = await host.StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions
         {
             Title = Localizer.T("FilePicker.ChooseFolder"),
             AllowMultiple = false,
@@ -606,21 +721,21 @@ public partial class MainView : UserControl, IMainCommands
 
         SidePanel.SetRoot(path);
         SidePanel.Show(PanelKind.Files);
-        SidePanel.IsVisible = true;
+        SetPanelVisible(true, persist: false);
         AppState.Update(s =>
         {
             s.WorkspaceDirectory = path;
             s.ShowFilePanel = true;
         });
         Ribbon.FilePanelVisible = true;
+        Ribbon.Rebuild();
     }
 
     public void ToggleFilePanel()
     {
-        var visible = !SidePanel.IsVisible || !AppState.Settings.ShowFilePanel;
-        SidePanel.IsVisible = visible;
-        Ribbon.FilePanelVisible = visible;
-        AppState.Update(s => s.ShowFilePanel = visible);
+        var show = !SidePanel.IsVisible;
+        SetPanelVisible(show, persist: !_compact);
+        Ribbon.FilePanelVisible = show;
         Ribbon.Rebuild();
     }
 
@@ -629,14 +744,19 @@ public partial class MainView : UserControl, IMainCommands
         // If the panel is already showing the outline, the command hides it;
         // otherwise it brings the outline forward.
         var alreadyShowing = SidePanel.IsVisible && SidePanel.CurrentPanel == PanelKind.Outline;
-        var visible = !alreadyShowing;
 
-        SidePanel.IsVisible = visible;
-        if (visible)
+        if (alreadyShowing)
+        {
+            SetPanelVisible(false, persist: false);
+        }
+        else
+        {
+            SetPanelVisible(true, persist: false);
             SidePanel.Show(PanelKind.Outline);
+            AppState.Update(s => s.ShowOutlinePanel = true);
+        }
 
-        Ribbon.OutlinePanelVisible = visible;
-        AppState.Update(s => s.ShowOutlinePanel = visible);
+        Ribbon.OutlinePanelVisible = !alreadyShowing;
         Ribbon.Rebuild();
     }
 
@@ -666,9 +786,11 @@ public partial class MainView : UserControl, IMainCommands
         };
 
         // Colours resolved at render time are baked into the controls, so the
-        // preview and the syntax colours have to be produced again.
+        // preview and the syntax colours have to be produced again. The preview
+        // has to be forced: the text did not change, only the palette did.
         EditorView.RefreshTheme();
-        RefreshPreview(force: true);
+        if (_active is not null)
+            PreviewView.Render(_active.Text, _active.DirectoryPath, keepScrollPosition: true, force: true);
     }
 
     public void ShowLanguageChooser() => _ = ShowLanguageAsync();
@@ -699,9 +821,16 @@ public partial class MainView : UserControl, IMainCommands
         var previousTheme = AppState.Settings.Theme;
         var previousLanguage = AppState.Settings.Language;
 
+        // The dialog edits the live settings object, so a cancelled dialog would
+        // otherwise leave unsaved changes behind that the exit handler writes out.
+        var snapshot = AppState.Settings.ToJson();
+
         var updated = await SettingsDialog.ShowAsync(owner, AppState.Settings);
         if (updated is null)
+        {
+            AppState.Replace(AppSettings.FromJson(snapshot));
             return;
+        }
 
         AppState.Save();
         ApplySettings();
@@ -730,27 +859,90 @@ public partial class MainView : UserControl, IMainCommands
         if (Owner is not { } owner)
             return;
 
-        const string shortcuts = """
-            Ctrl+N    New document
-            Ctrl+O    Open file
-            Ctrl+S    Save
-            Ctrl+Shift+S  Save as
-            Ctrl+E    Export
-            Ctrl+B    Bold
-            Ctrl+I    Italic
-            Ctrl+`    Inline code
-            Ctrl+F    Search
-            Ctrl+1..3 Heading level
-            Ctrl+Shift+P  Toggle preview
-            Ctrl+0    Toggle side panel
-            F1        About
-            """;
-
-        await DialogKit.AskAsync(owner, Localizer.T("Dlg.Shortcuts"), shortcuts,
+        await DialogKit.AskAsync(owner, Localizer.T("Dlg.Shortcuts"), Localizer.T("Dlg.Shortcuts.List"),
             new DialogButton(Localizer.T("Dlg.Close"), "ok", IsDefault: true, IsAccent: true));
     }
 
+    public void ShowRecentFiles() => _ = ShowRecentFilesAsync();
+
+    private async Task ShowRecentFilesAsync()
+    {
+        if (Owner is not { } owner)
+            return;
+
+        var path = await RecentDialog.ShowAsync(owner, AppState.Settings.RecentFiles);
+        if (string.IsNullOrEmpty(path))
+            return;
+
+        if (!File.Exists(path))
+        {
+            // A remembered path that has since been deleted should stop being
+            // offered rather than fail silently every time it is chosen.
+            AppState.Update(s => s.RecentFiles.RemoveAll(p =>
+                string.Equals(p, path, StringComparison.OrdinalIgnoreCase)));
+
+            await DialogKit.AskAsync(owner, Localizer.T("Dlg.Recent"),
+                $"{path}\n\n{Localizer.T("Panel.NoFilesHint")}",
+                new DialogButton(Localizer.T("Dlg.Close"), "ok", IsDefault: true, IsAccent: true));
+            return;
+        }
+
+        OpenPath(path);
+    }
+
+    public void ReloadDocument() => _ = ReloadAsync();
+
+    private async Task ReloadAsync()
+    {
+        if (_active is null || Owner is not { } owner)
+            return;
+
+        if (_active.FilePath is null)
+        {
+            await DialogKit.AskAsync(owner, Localizer.T("Dlg.Reload.Title"),
+                Localizer.T("Dlg.Reload.Missing"),
+                new DialogButton(Localizer.T("Dlg.Close"), "ok", IsDefault: true, IsAccent: true));
+            return;
+        }
+
+        if (_active.IsModified)
+        {
+            var choice = await DialogKit.AskAsync(owner, Localizer.T("Dlg.Reload.Title"),
+                $"{_active.DisplayName}\n\n{Localizer.T("Dlg.Reload.Body")}",
+                new DialogButton(Localizer.T("Dlg.Discard"), "reload", IsDefault: true, IsAccent: true),
+                new DialogButton(Localizer.T("Dlg.Cancel"), "cancel"));
+
+            if (choice != "reload")
+                return;
+        }
+
+        try
+        {
+            _active.Reload();
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            await DialogKit.AskAsync(owner, Localizer.T("Dlg.Reload.Title"), ex.Message,
+                new DialogButton(Localizer.T("Dlg.Close"), "ok", IsDefault: true, IsAccent: true));
+            return;
+        }
+
+        EditorView.Attach(_active);
+        RefreshPreview(force: true);
+        UpdateStatus();
+    }
+
     public void ExportDocument() => _ = ExportAsync();
+
+    /// <summary>Exports the open document as a PDF without a dialog. Used by the smoke test.</summary>
+    public bool ExportPdf(string path)
+    {
+        if (_active is null)
+            return false;
+
+        PdfExporter.Export(_active.Text, _active.DirectoryPath, path, ExportTheme.Light);
+        return true;
+    }
 
     private async Task ExportAsync()
     {
@@ -763,17 +955,26 @@ public partial class MainView : UserControl, IMainCommands
 
         try
         {
-            if (request.AsHtml)
+            switch (request.Format)
             {
-                var html = HtmlExporter.ToStandaloneHtml(_active.Text, _active.DisplayName, request.Theme);
-                await File.WriteAllTextAsync(request.Path, html, new UTF8Encoding(false));
-            }
-            else
-            {
-                await File.WriteAllTextAsync(request.Path, _active.Text, new UTF8Encoding(false));
+                case ExportFormat.Pdf:
+                    // Rendering has to happen on the UI thread; the exporter owns
+                    // the page loop and writes the file itself.
+                    await Task.Yield();
+                    PdfExporter.Export(_active.Text, _active.DirectoryPath, request.Path, request.Theme);
+                    break;
+
+                case ExportFormat.Html:
+                    var html = HtmlExporter.ToStandaloneHtml(_active.Text, _active.DisplayName, request.Theme);
+                    await File.WriteAllTextAsync(request.Path, html, new UTF8Encoding(false));
+                    break;
+
+                default:
+                    await File.WriteAllTextAsync(request.Path, _active.Text, new UTF8Encoding(false));
+                    break;
             }
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException)
         {
             await DialogKit.AskAsync(owner, Localizer.T("Dlg.Export"), ex.Message,
                 new DialogButton(Localizer.T("Dlg.Close"), "ok", IsDefault: true, IsAccent: true));
@@ -786,6 +987,9 @@ public partial class MainView : UserControl, IMainCommands
     {
         if (_active is null)
             return;
+
+        // Whatever was running is now superseded, whichever scope this query is in.
+        _folderSearch?.Cancel();
 
         if (scope == SearchScope.Document)
         {
@@ -812,33 +1016,78 @@ public partial class MainView : UserControl, IMainCommands
             return;
         }
 
-        var hits = SearchService.SearchFolder(root, query, options);
+        var cancellation = new CancellationTokenSource();
+        _folderSearch = cancellation;
+        SidePanel.SetSearchBusy(true);
+        _ = SearchFolderAsync(root, query, options, cancellation);
+    }
+
+    /// <summary>
+    /// A folder-wide search touches every file, so it runs off the UI thread.
+    /// Results from a query the user has already replaced are dropped rather than
+    /// shown, which is what keeps typing from filling the list with stale hits.
+    /// </summary>
+    private async Task SearchFolderAsync(string root, string query, SearchOptions options,
+                                         CancellationTokenSource cancellation)
+    {
+        IReadOnlyList<FileSearchHit> hits;
+        try
+        {
+            hits = await Task.Run(
+                () => SearchService.SearchFolder(root, query, options,
+                                                 cancellationToken: cancellation.Token),
+                cancellation.Token);
+        }
+        catch (OperationCanceledException)
+        {
+            return;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            hits = [];
+        }
+
+        if (cancellation.IsCancellationRequested)
+            return;
+
         var results = hits
             .Select(h => new SearchResultItem(
                 Path.GetFileName(h.FilePath),
-                $"{h.Line}: {h.LineText.Trim()}",
+                $"{h.Line}: {h.LineText}",
                 h.FilePath,
                 h.Line,
-                0,
-                query.Length))
+                h.Offset,
+                h.Length))
             .ToList();
 
+        SidePanel.SetSearchBusy(false);
         SidePanel.SetSearchResults(results);
         SidePanel.UpdateSearchSummary(hits.Count);
     }
 
     private void OnResultActivated(SearchResultItem item)
     {
+        var opened = true;
         if (!string.IsNullOrEmpty(item.FilePath))
+        {
             OpenPath(item.FilePath);
+            opened = string.Equals(_active?.FilePath, item.FilePath, StringComparison.OrdinalIgnoreCase);
+        }
 
         if (_active is null)
             return;
 
-        if (item.Length > 0)
+        // Jumping to a match needs the editor on screen; a preview-only window
+        // would swallow the navigation.
+        if (item.Length > 0 && opened && !EditorHost.IsVisible)
+            CycleViewMode(ViewMode.SplitVertical);
+
+        if (item.Length > 0 && opened)
             EditorView.SelectRange(item.Offset, item.Length);
         else
             EditorView.ScrollToLine(item.Line);
+
+        DismissCompactPanel();
     }
 
     private void OnReplaceAll(string query, SearchOptions options)
@@ -972,7 +1221,8 @@ public partial class MainView : UserControl, IMainCommands
                 ToggleItalic();
                 break;
             case Key.F:
-                SidePanel.IsVisible = true;
+                SetPanelVisible(true, persist: false);
+                SidePanel.Show(PanelKind.Search);
                 SidePanel.FocusSearch();
                 break;
             case Key.D1:
@@ -990,7 +1240,7 @@ public partial class MainView : UserControl, IMainCommands
             case Key.P:
                 if (shift)
                 {
-                    CycleViewMode(ViewMode.Editor);
+                    CycleViewMode();
                     break;
                 }
 

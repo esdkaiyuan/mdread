@@ -43,6 +43,9 @@ public partial class App : Application
                 if (LaunchOptions.ScreenshotPath is { } shot)
                     CaptureAndExit(window, shot);
 
+                if (LaunchOptions.PdfPath is { } pdf)
+                    ExportPdfAndExit(window, pdf);
+
                 break;
 
             case ISingleViewApplicationLifetime singleView:
@@ -53,6 +56,31 @@ public partial class App : Application
         }
 
         base.OnFrameworkInitializationCompleted();
+    }
+
+    /// <summary>
+    /// Exports the open document as a PDF and quits. It exists so the export path
+    /// can be exercised without opening a dialog, which is what a build script
+    /// needs to check that the PDF writer still produces a readable file.
+    /// </summary>
+    private static async void ExportPdfAndExit(MainWindow window, string path)
+    {
+        await Task.Delay(1200);
+
+        try
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+            if (window.ExportPdf(path))
+                Console.WriteLine($"exported -> {path}");
+            else
+                Console.Error.WriteLine("nothing to export");
+        }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine($"pdf export failed: {ex.Message}");
+        }
+
+        window.Close();
     }
 
     /// <summary>

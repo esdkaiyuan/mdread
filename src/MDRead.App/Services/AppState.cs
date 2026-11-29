@@ -26,6 +26,9 @@ public static class AppState
 
     public static void Save() => Store.Save(Settings);
 
+    /// <summary>Puts back a settings object that was captured earlier.</summary>
+    public static void Replace(AppSettings settings) => Settings = settings;
+
     /// <summary>Applies a change and persists it, keeping call sites short.</summary>
     public static void Update(Action<AppSettings> change)
     {

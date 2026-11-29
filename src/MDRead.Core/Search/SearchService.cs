@@ -14,8 +14,11 @@ public sealed record SearchMatch(int Start, int Length, int Line, string LineTex
     public int End => Start + Length;
 }
 
-/// <summary>A hit found while searching a folder.</summary>
-public sealed record FileSearchHit(string FilePath, int Line, string LineText);
+/// <summary>
+/// A hit found while searching a folder. The offset is what lets the caller open
+/// the file and put the caret on the word that matched, rather than at the top.
+/// </summary>
+public sealed record FileSearchHit(string FilePath, int Line, string LineText, int Offset, int Length);
 
 public static class SearchService
 {
@@ -68,7 +71,8 @@ public static class SearchService
         string query,
         SearchOptions options,
         IEnumerable<string>? extensions = null,
-        int limit = 2000)
+        int limit = 2000,
+        CancellationToken cancellationToken = default)
     {
         if (string.IsNullOrWhiteSpace(root) || string.IsNullOrEmpty(query) || !Directory.Exists(root))
             return [];
@@ -84,6 +88,12 @@ public static class SearchService
 
         foreach (var file in Directory.EnumerateFiles(root, "*", enumeration))
         {
+            // A second search supersedes the first; stopping here is what keeps a
+            // broad query on a big folder from pinning a core after the user has
+            // already typed something else.
+            if (cancellationToken.IsCancellationRequested)
+                return hits;
+
             if (!suffixes.Any(s => file.EndsWith(s, StringComparison.OrdinalIgnoreCase)))
                 continue;
 
@@ -96,7 +106,8 @@ public static class SearchService
                 var decoded = Documents.TextFile.Read(file);
                 foreach (var match in FindAll(decoded.Text, query, options))
                 {
-                    hits.Add(new FileSearchHit(file, match.Line, match.LineText.Trim()));
+                    hits.Add(new FileSearchHit(file, match.Line, match.LineText.Trim(),
+                                               match.Start, match.Length));
                     if (hits.Count >= limit)
                         return hits;
                 }

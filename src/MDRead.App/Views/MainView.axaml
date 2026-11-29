@@ -8,23 +8,17 @@
 
         <views:StatusBarView DockPanel.Dock="Bottom" x:Name="Status" />
 
-        <Grid>
+        <Grid x:Name="ShellGrid">
             <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="Auto" />
+                <!-- Width is set in code: it is the user's splitter position on a
+                     desktop and zero when the panel is hidden or overlaid. -->
+                <ColumnDefinition Width="264" MinWidth="200" MaxWidth="520" />
                 <ColumnDefinition Width="Auto" />
                 <ColumnDefinition Width="*" />
             </Grid.ColumnDefinitions>
 
-            <views:SidePanelView x:Name="SidePanel"
-                                 Grid.Column="0"
-                                 Width="264" />
-
-            <GridSplitter x:Name="PanelSplitter"
-                          Grid.Column="1"
-                          Width="1"
-                          ResizeDirection="Columns"
-                          Background="{DynamicResource AppBorder}" />
-
+            <!-- Declared first so the overlay layer can paint over it, and so the
+                 panel sits above the scrim on a narrow window. -->
             <DockPanel Grid.Column="2" LastChildFill="True">
                 <!-- Open document tabs -->
                 <Border DockPanel.Dock="Top"
@@ -42,22 +36,52 @@
                     </ScrollViewer>
                 </Border>
 
-                <Grid x:Name="WorkArea" ColumnDefinitions="*,Auto,*">
+                <Grid x:Name="WorkArea" ColumnDefinitions="*,4,*">
                     <Border x:Name="EditorHost" Grid.Column="0">
                         <controls:MarkdownEditorView x:Name="EditorView" />
                     </Border>
 
+                    <!-- A one-pixel line with a four-pixel grip: a real 1px
+                         splitter is almost impossible to catch with a mouse. -->
+                    <Border x:Name="EditorDivider"
+                            Grid.Column="1"
+                            Width="1"
+                            HorizontalAlignment="Center"
+                            Background="{DynamicResource AppBorder}"
+                            IsHitTestVisible="False" />
+
                     <GridSplitter x:Name="EditorSplitter"
                                   Grid.Column="1"
-                                  Width="1"
-                                  ResizeDirection="Columns"
-                                  Background="{DynamicResource AppBorder}" />
+                                  Width="4"
+                                  Background="Transparent"
+                                  ResizeDirection="Columns" />
 
                     <Border x:Name="PreviewHost" Grid.Column="2">
                         <controls:MarkdownPreviewView x:Name="PreviewView" />
                     </Border>
                 </Grid>
             </DockPanel>
+
+            <!-- Only shown when the panel is overlaid on a narrow window. -->
+            <Border x:Name="PanelScrim"
+                    Grid.ColumnSpan="3"
+                    IsVisible="False"
+                    Background="#4D000000" />
+
+            <views:SidePanelView x:Name="SidePanel" Grid.Column="0" />
+
+            <Border x:Name="PanelDivider"
+                    Grid.Column="1"
+                    Width="1"
+                    HorizontalAlignment="Center"
+                    Background="{DynamicResource AppBorder}"
+                    IsHitTestVisible="False" />
+
+            <GridSplitter x:Name="PanelSplitter"
+                          Grid.Column="1"
+                          Width="5"
+                          Background="Transparent"
+                          ResizeDirection="Columns" />
         </Grid>
     </DockPanel>
 </UserControl>

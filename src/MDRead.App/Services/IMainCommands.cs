@@ -85,4 +85,8 @@ public interface IMainCommands
     void OpenFolder();
 
     void OpenFile(string path);
+
+    void ShowRecentFiles();
+
+    void ReloadDocument();
 }

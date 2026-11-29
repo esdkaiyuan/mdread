@@ -10,6 +10,9 @@ artifacts/
 *.appx
 *.msix
 
+# Scratch output from --shot / --pdf runs
+out/
+
 # Test results
 TestResults/
 *.trx

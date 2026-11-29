@@ -1,5 +1,6 @@
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Input;
 using Avalonia.Layout;
 using Avalonia.Media;
 
@@ -35,6 +36,17 @@ public static class DialogKit
             WindowStartupLocation = WindowStartupLocation.CenterOwner,
             Background = Application.Current?.FindResource("AppBackground") as IBrush,
             Content = root,
+        };
+
+        // Every dialog can be dismissed with Escape, whether or not it has a
+        // Cancel button to click.
+        window.KeyDown += (_, e) =>
+        {
+            if (e.Key != Key.Escape)
+                return;
+
+            e.Handled = true;
+            window.Close();
         };
 
         return window;

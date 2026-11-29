@@ -36,6 +36,9 @@ public sealed class AppSettings
 
     public bool ShowOutlinePanel { get; set; } = true;
 
+    /// <summary>Where the user left the splitter between the side panel and the editor.</summary>
+    public double PanelWidth { get; set; } = 264;
+
     public ViewMode ViewMode { get; set; } = ViewMode.SplitVertical;
 
     public string? WorkspaceDirectory { get; set; }

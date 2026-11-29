@@ -22,6 +22,7 @@ public partial class RibbonView : UserControl
 {
     private readonly List<Button> _tabButtons = [];
     private int _selectedTab;
+    private bool _compact;
 
     public RibbonView()
     {
@@ -43,7 +44,19 @@ public partial class RibbonView : UserControl
     public void Rebuild()
     {
         BuildTabs();
+        GroupHost.IsVisible = !_compact;
         ShowTab(_selectedTab);
+    }
+
+    /// <summary>
+    /// On a phone-sized window the command band costs more vertical space than it
+    /// is worth, so the groups fold away and a tab tap brings them back. Without
+    /// this the ribbon keeps a fifth of the screen for buttons.
+    /// </summary>
+    public void SetCompact(bool compact)
+    {
+        _compact = compact;
+        GroupHost.IsVisible = !compact;
     }
 
     private void BuildTabs()
@@ -61,10 +74,22 @@ public partial class RibbonView : UserControl
                 Classes = { "ribbonTab" },
                 VerticalAlignment = VerticalAlignment.Center,
             };
-            button.Click += (_, _) => ShowTab(index);
+            button.Click += (_, _) => OnTabClicked(index);
             TabStrip.Children.Add(button);
             _tabButtons.Add(button);
         }
+    }
+
+    private void OnTabClicked(int index)
+    {
+        if (_compact && index == _selectedTab && GroupHost.IsVisible)
+        {
+            GroupHost.IsVisible = false;
+            return;
+        }
+
+        GroupHost.IsVisible = true;
+        ShowTab(index);
     }
 
     private void ShowTab(int index)
@@ -100,11 +125,13 @@ public partial class RibbonView : UserControl
         Group("Grp.File",
             Command("Btn.New", () => Commands?.NewDocument(), "Btn.NewTip"),
             Command("Btn.Open", () => Commands?.OpenDocument(), "Btn.OpenTip"),
+            Command("Btn.Recent", () => Commands?.ShowRecentFiles(), "Btn.RecentTip"),
             Command("Btn.Save", () => Commands?.SaveDocument(), "Btn.SaveTip"),
             Command("Btn.SaveAs", () => Commands?.SaveDocumentAs()),
             Command("Btn.Export", () => Commands?.ExportDocument(), "Btn.ExportTip"));
 
-        Group("Grp.Clipboard",
+        Group("Grp.Document",
+            Command("Btn.Reload", () => Commands?.ReloadDocument(), "Btn.ReloadTip"),
             Command("Btn.Close", () => Commands?.CloseDocument()));
     }
 

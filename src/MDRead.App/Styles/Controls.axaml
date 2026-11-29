@@ -52,8 +52,14 @@
 
     <Style Selector="Button.accent">
         <Setter Property="Background" Value="{DynamicResource AppAccent}" />
-        <Setter Property="Foreground" Value="#FFFFFFFF" />
+        <Setter Property="Foreground" Value="{DynamicResource AppOnAccent}" />
         <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+
+    <!-- The label is a TextBlock, and the TextBlock style above sets a colour of
+         its own, so inheritance alone would leave dark text on a dark accent. -->
+    <Style Selector="Button.accent TextBlock">
+        <Setter Property="Foreground" Value="{DynamicResource AppOnAccent}" />
     </Style>
 
     <Style Selector="Button.accent:pointerover /template/ ContentPresenter">
@@ -261,12 +267,18 @@
         <Setter Property="Background" Value="{DynamicResource AppBorder}" />
     </Style>
 
-    <!-- Scroll bars: thin and unobtrusive. -->
+    <!-- Scroll bars: thin and unobtrusive. The arrow buttons are dropped
+         entirely: at ten pixels they are too small to hit, and the thumb is what
+         people drag anyway. -->
     <Style Selector="ScrollBar:vertical">
         <Setter Property="Width" Value="10" />
     </Style>
 
     <Style Selector="ScrollBar:horizontal">
         <Setter Property="Height" Value="10" />
+    </Style>
+
+    <Style Selector="ScrollBar /template/ RepeatButton">
+        <Setter Property="IsVisible" Value="False" />
     </Style>
 </Styles>

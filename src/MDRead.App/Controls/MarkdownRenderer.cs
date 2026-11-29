@@ -9,6 +9,7 @@ using Markdig.Extensions.TaskLists;
 using Markdig.Syntax;
 using Markdig.Syntax.Inlines;
 using MDRead.App.Services;
+using MDRead.Core.Export;
 
 namespace MDRead.App.Controls;
 
@@ -35,6 +36,67 @@ public sealed record MarkdownPalette(
             CodeText: Get("MdCode", Color.FromRgb(0xB3, 0x40, 0x1F)),
             QuoteBar: Get("AppBorderStrong", Color.FromRgb(0xC3, 0xCB, 0xD3)));
     }
+
+    /// <summary>
+    /// The same palette as <c>Themes/Tokens.axaml</c>, for output that is drawn
+    /// outside the window — an exported PDF is white whichever theme the app is
+    /// in, unless the caller asks for the dark one.
+    /// </summary>
+    public static MarkdownPalette Light { get; } = new(
+        Text: new SolidColorBrush(Color.FromRgb(0x1F, 0x23, 0x28)),
+        Muted: new SolidColorBrush(Color.FromRgb(0x65, 0x6D, 0x76)),
+        Accent: new SolidColorBrush(Color.FromRgb(0x09, 0x69, 0xDA)),
+        Border: new SolidColorBrush(Color.FromRgb(0xD8, 0xDE, 0xE4)),
+        Surface: new SolidColorBrush(Color.FromRgb(0xF6, 0xF8, 0xFA)),
+        CodeText: new SolidColorBrush(Color.FromRgb(0xB3, 0x40, 0x1F)),
+        QuoteBar: new SolidColorBrush(Color.FromRgb(0xC3, 0xCB, 0xD3)));
+
+    public static MarkdownPalette Dark { get; } = new(
+        Text: new SolidColorBrush(Color.FromRgb(0xD8, 0xDB, 0xE0)),
+        Muted: new SolidColorBrush(Color.FromRgb(0x9A, 0xA0, 0xA8)),
+        Accent: new SolidColorBrush(Color.FromRgb(0x6C, 0xB0, 0xF5)),
+        Border: new SolidColorBrush(Color.FromRgb(0x3A, 0x3D, 0x42)),
+        Surface: new SolidColorBrush(Color.FromRgb(0x26, 0x28, 0x2C)),
+        CodeText: new SolidColorBrush(Color.FromRgb(0xFF, 0xA6, 0x57)),
+        QuoteBar: new SolidColorBrush(Color.FromRgb(0x4A, 0x4E, 0x55)));
+
+    public static Color Background(ExportTheme theme) =>
+        theme == ExportTheme.Dark ? Color.FromRgb(0x1E, 0x1F, 0x22) : Colors.White;
+}
+
+/// <summary>
+/// Everything one render needs: where relative paths resolve from, the brushes to
+/// use, and the decoded images so the caller can release them afterwards.
+/// </summary>
+public sealed class RenderSession
+{
+    public RenderSession(string? baseDirectory, MarkdownPalette palette, bool forPrint = false)
+    {
+        BaseDirectory = baseDirectory;
+        Palette = palette;
+        ForPrint = forPrint;
+    }
+
+    public string? BaseDirectory { get; }
+
+    public MarkdownPalette Palette { get; }
+
+    /// <summary>
+    /// True when the output is a page rather than a scrolling pane. Print has no
+    /// scrollbars, so code that scrolled sideways on screen has to wrap instead
+    /// of being cut off at the page edge.
+    /// </summary>
+    public bool ForPrint { get; }
+
+    /// <summary>
+    /// Decoded images, one per distinct file. The preview disposes these when it
+    /// swaps in a newer render; without that, every keystroke would decode the
+    /// document's images again and never release them.
+    /// </summary>
+    public List<Bitmap> Images { get; } = [];
+
+    /// <summary>One decode per file, even when the document shows it twice.</summary>
+    public Dictionary<string, Bitmap> Decoded { get; } = new(StringComparer.OrdinalIgnoreCase);
 }
 
 /// <summary>
@@ -52,12 +114,15 @@ public static class MarkdownRenderer
 
     public static Control Render(Markdig.Syntax.MarkdownDocument document,
                                  string? baseDirectory,
-                                 MarkdownPalette palette)
+                                 MarkdownPalette palette) =>
+        Render(document, new RenderSession(baseDirectory, palette));
+
+    public static Control Render(Markdig.Syntax.MarkdownDocument document, RenderSession session)
     {
         var stack = new StackPanel { Spacing = 0 };
         foreach (var block in document)
         {
-            var control = RenderBlock(block, baseDirectory, palette);
+            var control = RenderBlock(block, session);
             if (control is not null)
                 stack.Children.Add(control);
         }
@@ -65,38 +130,38 @@ public static class MarkdownRenderer
         return stack;
     }
 
-    private static Control? RenderBlock(Block block, string? baseDirectory, MarkdownPalette palette)
+    private static Control? RenderBlock(Block block, RenderSession session)
     {
         switch (block)
         {
             case HeadingBlock heading:
-                return RenderHeading(heading, baseDirectory, palette);
+                return RenderHeading(heading, session);
 
             case ParagraphBlock paragraph:
-                return RenderParagraph(paragraph, baseDirectory, palette);
+                return RenderParagraph(paragraph, session);
 
             case ListBlock list:
-                return RenderList(list, baseDirectory, palette);
+                return RenderList(list, session);
 
             case QuoteBlock quote:
-                return RenderQuote(quote, baseDirectory, palette);
+                return RenderQuote(quote, session);
 
             case FencedCodeBlock fenced:
-                return RenderCodeBlock(fenced.Lines.ToString(), palette);
+                return RenderCodeBlock(fenced.Lines.ToString(), session);
 
             case CodeBlock code:
-                return RenderCodeBlock(code.Lines.ToString(), palette);
+                return RenderCodeBlock(code.Lines.ToString(), session);
 
             case ThematicBreakBlock:
                 return new Border
                 {
                     Height = 1,
                     Margin = new Thickness(0, 18, 0, 18),
-                    Background = palette.Border,
+                    Background = session.Palette.Border,
                 };
 
             case Table table:
-                return RenderTable(table, baseDirectory, palette);
+                return RenderTable(table, session);
 
             case HtmlBlock html:
                 return new TextBlock
@@ -104,7 +169,7 @@ public static class MarkdownRenderer
                     Text = html.Lines.ToString(),
                     FontFamily = new FontFamily(MonoFont),
                     FontSize = 12.5,
-                    Foreground = palette.Muted,
+                    Foreground = session.Palette.Muted,
                     TextWrapping = TextWrapping.Wrap,
                     Margin = new Thickness(0, 0, 0, 12),
                 };
@@ -116,7 +181,7 @@ public static class MarkdownRenderer
                 var inner = new StackPanel();
                 foreach (var child in container)
                 {
-                    var rendered = RenderBlock(child, baseDirectory, palette);
+                    var rendered = RenderBlock(child, session);
                     if (rendered is not null)
                         inner.Children.Add(rendered);
                 }
@@ -128,8 +193,9 @@ public static class MarkdownRenderer
         }
     }
 
-    private static Control RenderHeading(HeadingBlock heading, string? baseDirectory, MarkdownPalette palette)
+    private static Control RenderHeading(HeadingBlock heading, RenderSession session)
     {
+        var palette = session.Palette;
         var size = heading.Level switch
         {
             1 => 30d,
@@ -149,7 +215,7 @@ public static class MarkdownRenderer
             Margin = new Thickness(0, heading.Level <= 2 ? 24 : 18, 0, heading.Level <= 2 ? 10 : 6),
         };
 
-        BuildInlines(heading.Inline, text.Inlines!, baseDirectory, palette, italic: false, bold: false);
+        BuildInlines(heading.Inline, text.Inlines!, session, italic: false, bold: false);
 
         if (heading.Level > 2)
             return text;
@@ -167,24 +233,25 @@ public static class MarkdownRenderer
         return wrapper;
     }
 
-    private static Control RenderParagraph(ParagraphBlock paragraph, string? baseDirectory,
-                                          MarkdownPalette palette, bool skipTaskList = false)
+    private static Control RenderParagraph(ParagraphBlock paragraph, RenderSession session,
+                                          bool skipTaskList = false)
     {
         var text = new TextBlock
         {
             TextWrapping = TextWrapping.Wrap,
-            Foreground = palette.Text,
+            Foreground = session.Palette.Text,
             LineHeight = 24,
             Margin = new Thickness(0, 0, 0, 12),
         };
 
-        BuildInlines(paragraph.Inline, text.Inlines!, baseDirectory, palette,
+        BuildInlines(paragraph.Inline, text.Inlines!, session,
                      italic: false, bold: false, skipTaskList: skipTaskList);
         return text;
     }
 
-    private static Control RenderList(ListBlock list, string? baseDirectory, MarkdownPalette palette)
+    private static Control RenderList(ListBlock list, RenderSession session)
     {
+        var palette = session.Palette;
         var stack = new StackPanel { Spacing = 3, Margin = new Thickness(0, 0, 0, 12) };
         var number = int.TryParse(list.OrderedStart, out var parsed) ? parsed : 1;
 
@@ -221,12 +288,12 @@ public static class MarkdownRenderer
             {
                 if (child == firstParagraph && firstParagraph.Inline is not null)
                 {
-                    content.Children.Add(RenderParagraph(firstParagraph, baseDirectory, palette,
+                    content.Children.Add(RenderParagraph(firstParagraph, session,
                                                         skipTaskList: isTask));
                     continue;
                 }
 
-                var rendered = RenderBlock(child, baseDirectory, palette);
+                var rendered = RenderBlock(child, session);
                 if (rendered is not null)
                     content.Children.Add(rendered);
             }
@@ -243,19 +310,19 @@ public static class MarkdownRenderer
         };
     }
 
-    private static Control RenderQuote(QuoteBlock quote, string? baseDirectory, MarkdownPalette palette)
+    private static Control RenderQuote(QuoteBlock quote, RenderSession session)
     {
         var content = new StackPanel();
         foreach (var child in quote)
         {
-            var rendered = RenderBlock(child, baseDirectory, palette);
+            var rendered = RenderBlock(child, session);
             if (rendered is not null)
                 content.Children.Add(rendered);
         }
 
         return new Border
         {
-            BorderBrush = palette.QuoteBar,
+            BorderBrush = session.Palette.QuoteBar,
             BorderThickness = new Thickness(3, 0, 0, 0),
             Padding = new Thickness(14, 2, 0, 2),
             Margin = new Thickness(0, 0, 0, 12),
@@ -263,8 +330,36 @@ public static class MarkdownRenderer
         };
     }
 
-    private static Control RenderCodeBlock(string code, MarkdownPalette palette)
+    private static Control RenderCodeBlock(string code, RenderSession session)
     {
+        var palette = session.Palette;
+
+        // Code keeps its own scrolling rather than wrapping: a wrapped line of
+        // code is a different line of code, and the preview would be lying about
+        // what the file contains. A printed page has no scrollbar, so there the
+        // line wraps instead of disappearing past the margin.
+        var text = new SelectableTextBlock
+        {
+            Text = code.TrimEnd('\n'),
+            FontFamily = new FontFamily(MonoFont),
+            FontSize = 12.5,
+            Foreground = palette.Text,
+            TextWrapping = session.ForPrint ? TextWrapping.Wrap : TextWrapping.NoWrap,
+        };
+
+        Control body = session.ForPrint
+            ? text
+            : new ScrollViewer
+            {
+                HorizontalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Auto,
+                VerticalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled,
+                // A clipped line with no visible bar looks like a bug. The wheel
+                // still reaches the page: a scroll viewer that cannot scroll in
+                // that direction passes the event up by default.
+                AllowAutoHide = false,
+                Content = text,
+            };
+
         return new Border
         {
             Background = palette.Surface,
@@ -273,19 +368,14 @@ public static class MarkdownRenderer
             CornerRadius = new CornerRadius(8),
             Padding = new Thickness(14, 12, 14, 12),
             Margin = new Thickness(0, 0, 0, 12),
-            Child = new SelectableTextBlock
-            {
-                Text = code.TrimEnd('\n'),
-                FontFamily = new FontFamily(MonoFont),
-                FontSize = 12.5,
-                Foreground = palette.Text,
-                TextWrapping = TextWrapping.NoWrap,
-            },
+            Child = body,
         };
     }
 
-    private static Control RenderTable(Table table, string? baseDirectory, MarkdownPalette palette)
+    private static Control RenderTable(Table table, RenderSession session)
     {
+        var palette = session.Palette;
+
         // ColumnIndex is only filled in for cells that were parsed with an
         // explicit span; the rest carry -1, so the count comes from the widest row.
         var columns = table.OfType<TableRow>()
@@ -312,7 +402,7 @@ public static class MarkdownRenderer
                 var content = new StackPanel();
                 foreach (var child in cell)
                 {
-                    var rendered = RenderBlock(child, baseDirectory, palette);
+                    var rendered = RenderBlock(child, session);
                     if (rendered is not null)
                         content.Children.Add(rendered);
                 }
@@ -347,14 +437,15 @@ public static class MarkdownRenderer
 
     private static void BuildInlines(ContainerInline? container,
                                       InlineCollection target,
-                                      string? baseDirectory,
-                                      MarkdownPalette palette,
+                                      RenderSession session,
                                       bool italic,
                                       bool bold,
                                       bool skipTaskList = false)
     {
         if (container is null)
             return;
+
+        var palette = session.Palette;
 
         foreach (var inline in container)
         {
@@ -385,15 +476,14 @@ public static class MarkdownRenderer
                     var isBold = emphasis.DelimiterCount >= 2;
                     BuildInlines(emphasis,
                                  target,
-                                 baseDirectory,
-                                 palette,
+                                 session,
                                  italic || !isBold,
                                  bold || isBold,
                                  skipTaskList);
                     break;
 
                 case LinkInline link when link.IsImage:
-                    target.Add(new InlineUIContainer(BuildImage(link, baseDirectory, palette)));
+                    target.Add(new InlineUIContainer(BuildImage(link, session)));
                     break;
 
                 case LinkInline link:
@@ -410,7 +500,7 @@ public static class MarkdownRenderer
                     break;
 
                 case ContainerInline nested:
-                    BuildInlines(nested, target, baseDirectory, palette, italic, bold, skipTaskList);
+                    BuildInlines(nested, target, session, italic, bold, skipTaskList);
                     break;
             }
         }
@@ -474,16 +564,22 @@ public static class MarkdownRenderer
         return label;
     }
 
-    private static Control BuildImage(LinkInline link, string? baseDirectory, MarkdownPalette palette)
+    private static Control BuildImage(LinkInline link, RenderSession session)
     {
         var source = link.Url ?? string.Empty;
-        var path = ResolvePath(source, baseDirectory);
+        var path = ResolvePath(source, session.BaseDirectory);
 
         try
         {
             if (path is not null && File.Exists(path))
             {
-                var bitmap = new Bitmap(path);
+                if (!session.Decoded.TryGetValue(path, out var bitmap))
+                {
+                    bitmap = new Bitmap(path);
+                    session.Decoded[path] = bitmap;
+                    session.Images.Add(bitmap);
+                }
+
                 return new Image
                 {
                     Source = bitmap,
@@ -502,7 +598,7 @@ public static class MarkdownRenderer
         return new TextBlock
         {
             Text = string.IsNullOrEmpty(link.Title) ? source : link.Title,
-            Foreground = palette.Muted,
+            Foreground = session.Palette.Muted,
             FontStyle = FontStyle.Italic,
         };
     }
