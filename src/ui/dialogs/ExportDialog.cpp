@@ -98,6 +98,9 @@ ExportDialog::ExportDialog(QWidget *parent) : QDialog(parent)
     });
 
     connect(browseBtn, &QPushButton::clicked, this, [this]() {
+        // Re-fetch the singleton inside the lambda: capturing the constructor's
+        // local reference would outlive its scope.
+        auto &cfg = AppConfig::instance();
         QString fmt = m_formatCombo->currentData().toString();
         QString filter;
         if (fmt == "pdf") filter = "PDF Files (*.pdf)";

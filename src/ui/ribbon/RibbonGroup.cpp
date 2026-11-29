@@ -31,7 +31,7 @@ void RibbonGroup::setupUi()
     m_contentLayout = new QHBoxLayout(contentWidget);
     m_contentLayout->setContentsMargins(0, 0, 0, 0);
     m_contentLayout->setSpacing(tokens::Space4);
-    m_contentLayout->setAlignment(Qt::AlignLeft | Qt::AlignVCenter);
+    m_contentLayout->setAlignment(Qt::AlignLeft | Qt::AlignTop);
 
     m_mainLayout->addWidget(contentWidget, 1);
 
@@ -49,7 +49,9 @@ void RibbonGroup::newColumn()
     m_currentColumn->setContentsMargins(0, 0, 0, 0);
     // Rows must total exactly RibbonLargeHeight, so no gap between them.
     m_currentColumn->setSpacing(tokens::RibbonColumnSpacing);
-    m_currentColumn->setAlignment(Qt::AlignVCenter | Qt::AlignLeft);
+    // Top-aligned so a short column starts on the same baseline as a
+    // full three-row column instead of floating in the middle.
+    m_currentColumn->setAlignment(Qt::AlignTop | Qt::AlignLeft);
     m_contentLayout->addLayout(m_currentColumn);
     m_smallCount = 0;
 }

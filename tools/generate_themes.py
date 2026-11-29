@@ -374,6 +374,7 @@ QCheckBox, QRadioButton { color: $text; spacing: 8px; }
 QCheckBox:disabled, QRadioButton:disabled { color: $disabled; }
 QCheckBox::indicator, QRadioButton::indicator {
     width: 16px;
+    height: 16px;
     border: 1px solid $border_strong;
     border-radius: 3px;
     background: $surface;

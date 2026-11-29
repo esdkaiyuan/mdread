@@ -4,6 +4,7 @@
 #include <QTreeWidget>
 #include <QVBoxLayout>
 #include <QVector>
+#include <QLabel>
 
 namespace mdread {
 
