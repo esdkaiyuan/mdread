@@ -1,34 +1,43 @@
-/* Vue documentation style preview theme */
+/* Vue documentation skin - green accent, dark code canvas, soft callouts.
+   Typography and spacing come from document.css; this file only paints. */
 body {
-    color: #2c3e50;
-    font-family: "Source Sans Pro", -apple-system, BlinkMacSystemFont,
+    --font-body: "Source Sans Pro", -apple-system, BlinkMacSystemFont, "Segoe UI",
                  "PingFang SC", "Microsoft YaHei", sans-serif;
+    --accent: #2C9A6A;
+    --accent-soft: #E6F6EE;
+    --inline-code-bg: #F3F4F5;
+    --inline-code-fg: #C4651A;
+    --code-bg: #282C34;
+    --code-fg: #ABB2BF;
+    --quote-bg: #F8F8F8;
+    --border: #DDE1E5;
+    --border-soft: #EBEEF1;
+    --row-alt: #FAFAFA;
+    --radius: 6px;
 }
-h1, h2, h3 { color: #2c3e50; font-weight: 600; }
-h1 { border-bottom: none; }
-h2 { border-bottom: 1px solid #eaecef; padding-bottom: 0.3em; }
-a { color: #42b983; font-weight: 500; }
-a:hover { text-decoration: underline; }
-code {
-    background: #f3f4f5;
-    padding: 0.15em 0.4em;
-    border-radius: 3px;
-    color: #e96900;
-    font-size: 0.9em;
+
+body.dark {
+    --accent: #4FC08D;
+    --accent-soft: #1E3A30;
+    --inline-code-bg: #2C3138;
+    --inline-code-fg: #E8A87C;
+    --code-bg: #1E2227;
+    --code-fg: #C3CAD4;
+    --quote-bg: #21262B;
+    --border: #3A4048;
+    --border-soft: #2B3037;
+    --row-alt: #1F2429;
 }
-pre {
-    background: #282c34;
-    color: #abb2bf;
-    border-radius: 6px;
-    padding: 1.2em;
+
+/* Vue intentionally keeps a dark code canvas on light pages. */
+pre { border-color: transparent; }
+pre code { color: #ABB2BF; }
+pre::-webkit-scrollbar-thumb { background: #4B5263; }
+
+.tip, tip {
+    background: var(--bg-subtle);
+    border-left: 3px solid var(--accent);
+    border-radius: 0 var(--radius) var(--radius) 0;
+    padding: 0.8em 1em;
+    margin: 0 0 1.3em;
 }
-pre code { color: #abb2bf; background: transparent; }
-blockquote {
-    border-left: 4px solid #42b983;
-    color: #999;
-    background: #f8f8f8;
-    padding: 12px 16px;
-    border-radius: 0 4px 4px 0;
-}
-table th { background: #f3f4f5; }
-tip, .tip { background: #f3f5f7; border-left: 4px solid #42b983; padding: 10px; border-radius: 4px; }

@@ -12,6 +12,10 @@ ImageDialog::ImageDialog(QWidget *parent) : QDialog(parent)
     setMinimumWidth(400);
 
     auto *layout = new QFormLayout(this);
+    layout->setContentsMargins(20, 18, 20, 16);
+    layout->setHorizontalSpacing(14);
+    layout->setVerticalSpacing(10);
+    layout->setFieldGrowthPolicy(QFormLayout::AllNonFixedFieldsGrow);
 
     auto *pathRow = new QHBoxLayout();
     m_pathEdit = new QLineEdit();

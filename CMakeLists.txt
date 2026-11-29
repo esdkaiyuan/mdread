@@ -111,6 +111,7 @@ set(CORE_SOURCES
     src/core/markdown/MarkdownParser.h    src/core/markdown/MarkdownParser.cpp
     src/core/markdown/MarkdownDocument.h  src/core/markdown/MarkdownDocument.cpp
     src/core/markdown/ExportEngine.h      src/core/markdown/ExportEngine.cpp
+    src/core/markdown/DocumentStyle.h
     src/core/io/FileManager.h             src/core/io/FileManager.cpp
     src/core/io/RecentFiles.h             src/core/io/RecentFiles.cpp
     src/core/io/EncodingDetector.h        src/core/io/EncodingDetector.cpp

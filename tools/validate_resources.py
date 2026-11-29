@@ -68,17 +68,44 @@ def main() -> int:
         check("$" not in text, f"unresolved template token in {path.name}")
         check(text.count("{") == text.count("}"), f"unbalanced braces in {path.name}")
         text = re.sub(r"MDRead (?:light|dark) theme", "MDRead THEME theme", text)
+        # Theme-specific bitmaps must differ only by the theme suffix.
+        text = re.sub(r"-(?:light|dark)\.png", "-THEME.png", text)
         return re.sub(r"#[0-9A-Fa-f]{6}", "#COLOR", text)
 
     light = normalise(ROOT / "resources" / "themes" / "light.qss")
     dark = normalise(ROOT / "resources" / "themes" / "dark.qss")
     check(light == dark, "light.qss and dark.qss selector structures differ")
 
-    # 6. Key object names used by QSS are actually assigned in C++.
+    # 6. Every image a style sheet points at must be in the resource bundle.
+    resource_paths = {"/" + rel.replace("\\", "/") for rel in qrc_files}
+    for theme in ("light", "dark"):
+        text = (ROOT / "resources" / "themes" / f"{theme}.qss").read_text(encoding="utf-8")
+        refs = re.findall(r"url\(:([^)]+)\)", text)
+        check(bool(refs), f"{theme}.qss references no widget bitmaps")
+        for ref in refs:
+            check(ref in resource_paths, f"{theme}.qss references missing resource: :{ref}")
+
+    # 7. High-DPI counterparts must ship with their 1x bitmap.
+    for rel in qrc_files:
+        if "@2x" in rel:
+            check(rel.replace("@2x", "") in qrc_files, f"@2x bitmap without 1x pair: {rel}")
+
+    # 8. The shared document sheet exists and looks structurally sound.
+    doc_css = ROOT / "resources" / "themes" / "preview" / "document.css"
+    check("themes/preview/document.css" in qrc_files, "document.css is not in resources.qrc")
+    if doc_css.is_file():
+        doc = doc_css.read_text(encoding="utf-8")
+        check(doc.count("{") == doc.count("}"), "unbalanced braces in document.css")
+        for token in ("--fg", "--bg", "--accent", "--measure", "@media print"):
+            check(token in doc, f"document.css missing {token}")
+
+    # 9. Key object names used by QSS are actually assigned in C++.
     for object_name in (
         "ribbonBar", "quickAccessToolbar", "ribbonTabWidget", "ribbonTabBar",
         "ribbonButton", "ribbonGroupTitle", "mdStatusBar", "editorTabWidget",
         "editorTabBar", "sidePanel", "panelTitle", "hintLabel", "errorLabel",
+        "previewToolbar", "previewThemeCombo", "previewDarkButton",
+        "sideTabs", "settingsTabs",
     ):
         check(object_name in (ROOT / "resources" / "themes" / "light.qss").read_text(encoding="utf-8"),
               f"QSS missing selector for #{object_name}")

@@ -27,8 +27,11 @@ void SettingsDialog::setupUi()
     setMinimumSize(520, 420);
 
     auto *mainLayout = new QVBoxLayout(this);
+    mainLayout->setContentsMargins(16, 14, 16, 14);
+    mainLayout->setSpacing(12);
 
     m_tabs = new QTabWidget(this);
+    m_tabs->setObjectName(QStringLiteral("settingsTabs"));
     m_tabs->addTab(createGeneralPage(), tr("General"));
     m_tabs->addTab(createEditorPage(), tr("Editor"));
     m_tabs->addTab(createPreviewPage(), tr("Preview"));
@@ -48,6 +51,10 @@ QWidget *SettingsDialog::createGeneralPage()
 {
     auto *page = new QWidget();
     auto *layout = new QFormLayout(page);
+    layout->setContentsMargins(16, 16, 16, 16);
+    layout->setHorizontalSpacing(14);
+    layout->setVerticalSpacing(10);
+    layout->setFieldGrowthPolicy(QFormLayout::AllNonFixedFieldsGrow);
 
     m_languageCombo = new QComboBox();
     for (const auto &lang : TranslationManager::instance().availableLanguages()) {
@@ -72,6 +79,10 @@ QWidget *SettingsDialog::createEditorPage()
 {
     auto *page = new QWidget();
     auto *layout = new QFormLayout(page);
+    layout->setContentsMargins(16, 16, 16, 16);
+    layout->setHorizontalSpacing(14);
+    layout->setVerticalSpacing(10);
+    layout->setFieldGrowthPolicy(QFormLayout::AllNonFixedFieldsGrow);
 
     m_fontCombo = new QFontComboBox();
     m_fontCombo->setFontFilters(QFontComboBox::MonospacedFonts);
@@ -101,6 +112,10 @@ QWidget *SettingsDialog::createPreviewPage()
 {
     auto *page = new QWidget();
     auto *layout = new QFormLayout(page);
+    layout->setContentsMargins(16, 16, 16, 16);
+    layout->setHorizontalSpacing(14);
+    layout->setVerticalSpacing(10);
+    layout->setFieldGrowthPolicy(QFormLayout::AllNonFixedFieldsGrow);
 
     m_previewThemeCombo = new QComboBox();
     for (const auto &t : PreviewTheme::instance().availableThemes())

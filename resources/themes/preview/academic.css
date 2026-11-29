@@ -1,25 +1,38 @@
-/* Academic preview theme — serif fonts, print-optimized */
+/* Academic skin - serif body, restrained deep-red accent, print oriented.
+   Typography and spacing come from document.css; this file only paints. */
 body {
-    color: #1a1a1a;
-    font-family: Georgia, "Times New Roman", "Songti SC", SimSun, serif;
-    line-height: 1.8;
+    --font-body: Georgia, "Times New Roman", "Songti SC", SimSun, serif;
+    --font-heading: Georgia, "Times New Roman", "Songti SC", SimSun, serif;
+    --accent: #8B1A1A;
+    --accent-soft: #F7EDED;
+    --inline-code-bg: #F4F1EC;
+    --inline-code-fg: #7A3B22;
+    --code-bg: #F7F5F1;
+    --code-fg: #2A2A2A;
+    --quote-bg: #FAF8F5;
+    --border: #D9D2C6;
+    --border-soft: #E6E0D6;
+    --row-alt: #FAF8F4;
+    --radius: 4px;
+    line-height: 1.85;
 }
-h1, h2, h3, h4, h5, h6 {
-    font-family: Georgia, "Times New Roman", serif;
-    font-weight: 700;
+
+body.dark {
+    --accent: #E08A8A;
+    --accent-soft: #3A2323;
+    --inline-code-bg: #2C2A26;
+    --inline-code-fg: #E0B48A;
+    --code-bg: #22201D;
+    --code-fg: #DED8CE;
+    --quote-bg: #24211E;
+    --border: #463F38;
+    --border-soft: #332E29;
+    --row-alt: #211F1C;
 }
-h1 { border-bottom: 2px solid #8b0000; padding-bottom: 6px; }
-h2 { border-bottom: 1px solid #c9c9c9; }
-a { color: #8b0000; text-decoration: underline; }
-code { background: #f4f2ee; padding: 0.15em 0.35em; border-radius: 3px; font-size: 85%; }
-pre { background: #f7f5f1; border: 1px solid #e2ddd4; border-radius: 4px; }
-pre code { background: transparent; padding: 0; font-size: 92%; }
-blockquote {
-    color: #555;
-    border-left: 3px solid #8b0000;
-    background: #faf8f5;
-    font-style: italic;
-}
-table th { background: #f0ece4; }
-hr { border: 0; border-top: 1px solid #c9c9c9; }
-img { border: 1px solid #ddd; }
+
+/* Academic headings are heavier and set their own rules. */
+h1, h2, h3, h4, h5, h6 { font-weight: 700; }
+h1 { border-bottom: 2px solid var(--accent); }
+h2 { border-bottom: 1px solid var(--border); }
+blockquote { font-style: italic; }
+img { border: 1px solid var(--border); }

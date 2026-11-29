@@ -1,4 +1,5 @@
 #include "ExportEngine.h"
+#include "DocumentStyle.h"
 
 #include <QWebEngineView>
 #include <QWebEnginePage>
@@ -95,44 +96,14 @@ QString ExportEngine::buildExportHtml(const QString &html, const ExportOptions &
     QString bodyClass = options.darkMode ? QStringLiteral("dark") : QStringLiteral("light");
 
     return QStringLiteral(R"(<!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="%BODYCLASS%">
 <head>
 <meta charset="utf-8">
 <meta name="generator" content="MDRead">
 <style>
-* { box-sizing: border-box; }
-html, body { background: %BG%; }
-body {
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial,
-                 "PingFang SC", "Microsoft YaHei", sans-serif;
-    max-width: 900px;
-    margin: 0 auto;
-    padding: 20px;
-    line-height: 1.7;
-    color: %FG%;
-}
-img { max-width: 100%; }
-table { border-collapse: collapse; width: 100%; }
-th, td { border: 1px solid #ddd; padding: 8px; }
-th { background: #f5f5f5; }
-pre { background: #f5f5f5; padding: 16px; border-radius: 6px; overflow-x: auto; }
-code { font-family: Consolas, "Courier New", monospace; }
-:not(pre) > code { background: #f0f0f0; padding: 2px 6px; border-radius: 3px; }
-blockquote { border-left: 4px solid #ddd; margin: 0; padding: 8px 16px; color: #666; }
-a { color: #0366d6; }
-h1, h2, h3, h4, h5, h6 { font-weight: 600; line-height: 1.3; }
-hr { border: none; border-top: 2px solid #eee; margin: 24px 0; }
-.mermaid { text-align: center; }
-body.dark { background: #1e1e1e; color: #d4d4d4; }
-body.dark pre { background: #252526; }
-body.dark :not(pre) > code { background: #333; color: #d4d4d4; }
-body.dark a { color: #6cb6ff; }
-.toc { background: %TOCBG%; border: 1px solid #e0e0e0; border-radius: 6px; padding: 12px 20px; margin-bottom: 24px; }
-.toc ul { margin: 6px 0; padding-left: 20px; }
-.toc-h1 { margin-top: 4px; }
-.toc-h2 { margin-left: 12px; }
-.toc-h3 { margin-left: 24px; }
-.toc-h4, .toc-h5, .toc-h6 { margin-left: 36px; }
+/* Shared document typography - identical to the live preview. */
+%DOCUMENTCSS%
+/* Skin layer: colours only. */
 %THEMECSS%
 </style>
 %RENDERER%
@@ -177,9 +148,7 @@ window.addEventListener('load', function() {
 </body>
 </html>
 )")
-        .replace(QLatin1String("%BG%"), options.darkMode ? QStringLiteral("#1e1e1e") : QStringLiteral("#ffffff"))
-        .replace(QLatin1String("%FG%"), options.darkMode ? QStringLiteral("#d4d4d4") : QStringLiteral("#333333"))
-        .replace(QLatin1String("%TOCBG%"), options.darkMode ? QStringLiteral("#252526") : QStringLiteral("#fafafa"))
+        .replace(QLatin1String("%DOCUMENTCSS%"), documentStyleSheet())
         .replace(QLatin1String("%THEMECSS%"), options.themeCss)
         .replace(QLatin1String("%RENDERER%"), rendererScripts())
         .replace(QLatin1String("%BODYCLASS%"), bodyClass)

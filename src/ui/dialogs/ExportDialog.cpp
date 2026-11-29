@@ -16,6 +16,10 @@ ExportDialog::ExportDialog(QWidget *parent) : QDialog(parent)
     setMinimumWidth(460);
 
     auto *layout = new QFormLayout(this);
+    layout->setContentsMargins(20, 18, 20, 16);
+    layout->setHorizontalSpacing(14);
+    layout->setVerticalSpacing(10);
+    layout->setFieldGrowthPolicy(QFormLayout::AllNonFixedFieldsGrow);
 
     m_formatCombo = new QComboBox();
     m_formatCombo->addItem("PDF", "pdf");

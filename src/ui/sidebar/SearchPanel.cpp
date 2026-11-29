@@ -30,6 +30,8 @@ void SearchPanel::setupUi()
     auto *ml = new QVBoxLayout(this);
     ml->setContentsMargins(0,0,0,0);
     m_tabs = new QTabWidget(this);
+    m_tabs->setObjectName(QStringLiteral("sideTabs"));
+    m_tabs->setDocumentMode(true);
     m_tabs->addTab(createFileSearchPage(), tr("Find in File"));
     m_tabs->addTab(createGlobalSearchPage(), tr("Find in Files"));
     ml->addWidget(m_tabs);
@@ -50,8 +52,8 @@ QWidget *SearchPanel::createFileSearchPage()
     auto *nav = new QHBoxLayout();
     m_btnFilePrev = new QPushButton(tr("< Prev"), p);
     m_btnFileNext = new QPushButton(tr("Next >"), p);
-    m_btnFilePrev->setFixedWidth(65);
-    m_btnFileNext->setFixedWidth(65);
+    m_btnFilePrev->setMinimumWidth(72);
+    m_btnFileNext->setMinimumWidth(72);
     m_fileMatchLabel = new QLabel(p);
     m_fileMatchLabel->setObjectName(QStringLiteral("hintLabel"));
     nav->addWidget(m_btnFilePrev);

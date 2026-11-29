@@ -55,8 +55,8 @@ void RibbonButton::applyStyle()
 
     if (m_size == ButtonSize::Large) {
         setToolButtonStyle(Qt::ToolButtonTextUnderIcon);
-        setIconSize(QSize(28, 28));
-        setFixedSize(76, 68);
+        setIconSize(QSize(32, 32));
+        setFixedSize(78, 72);
         setProperty("ribbonSize", "large");
     } else {
         setToolButtonStyle(Qt::ToolButtonTextBesideIcon);

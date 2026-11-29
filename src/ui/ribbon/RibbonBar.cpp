@@ -41,9 +41,9 @@ void RibbonBar::setupUi()
         bar->setObjectName(QStringLiteral("ribbonTabBar"));
     m_tabWidget->setDocumentMode(false);
     m_tabWidget->setTabPosition(QTabWidget::North);
-    // Three stacked small buttons + group caption need ~94px of command
+    // Three stacked small buttons + group caption need ~102px of command
     // area; let the content determine the height instead of clipping it.
-    m_tabWidget->setMinimumHeight(124);
+    m_tabWidget->setMinimumHeight(128);
 
     m_mainLayout->addWidget(m_tabWidget);
 }

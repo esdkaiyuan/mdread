@@ -1,5 +1,6 @@
 #include "PreviewPanel.h"
 #include "PreviewTheme.h"
+#include "core/markdown/DocumentStyle.h"
 #include <QWebEngineView>
 #include <QWebEnginePage>
 #include <QWebEngineSettings>
@@ -32,12 +33,15 @@ void PreviewPanel::setupUi()
     m_layout->setSpacing(0);
 
     m_topBar = new QWidget(this);
-    m_topBar->setFixedHeight(30);
+    m_topBar->setObjectName(QStringLiteral("previewToolbar"));
+    m_topBar->setFixedHeight(32);
     auto *barLayout = new QHBoxLayout(m_topBar);
-    barLayout->setContentsMargins(6, 2, 6, 2);
-    barLayout->setSpacing(6);
+    barLayout->setContentsMargins(8, 3, 8, 3);
+    barLayout->setSpacing(8);
 
     m_themeCombo = new QComboBox(m_topBar);
+    m_themeCombo->setObjectName(QStringLiteral("previewThemeCombo"));
+    m_themeCombo->setMinimumWidth(128);
     for (const auto &t : PreviewTheme::instance().availableThemes())
         m_themeCombo->addItem(t.name, t.id);
     m_themeCombo->setToolTip(tr("Preview Theme"));
@@ -45,8 +49,10 @@ void PreviewPanel::setupUi()
     barLayout->addStretch(1);
 
     m_darkBtn = new QToolButton(m_topBar);
+    m_darkBtn->setObjectName(QStringLiteral("previewDarkButton"));
     m_darkBtn->setText(tr("Dark"));
     m_darkBtn->setCheckable(true);
+    m_darkBtn->setCursor(Qt::PointingHandCursor);
     m_darkBtn->setToolTip(tr("Toggle dark preview"));
     barLayout->addWidget(m_darkBtn);
 
@@ -121,49 +127,14 @@ QString PreviewPanel::previewHtml(const QString &bodyHtml) const
     QString bodyClass = m_dark ? QStringLiteral("dark") : QStringLiteral("light");
 
     QString html = QStringLiteral(R"(<!DOCTYPE html>
-<html>
+<html class="%BODYCLASS%">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <style>
-* { box-sizing: border-box; }
-html { background: %BG%; }
-body {
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial,
-                 "PingFang SC", "Microsoft YaHei", sans-serif;
-    font-size: 15px;
-    line-height: 1.7;
-    color: #333;
-    padding: 20px 28px;
-    max-width: 900px;
-    margin: 0 auto;
-    word-wrap: break-word;
-}
-img { max-width: 100%; height: auto; }
-table { border-collapse: collapse; width: 100%; margin: 16px 0; }
-th, td { border: 1px solid #ddd; padding: 8px 12px; text-align: left; }
-th { background: #f5f5f5; font-weight: 600; }
-pre { background: #f5f5f5; padding: 16px; border-radius: 6px; overflow-x: auto; }
-code { font-family: "Cascadia Code", Consolas, "Courier New", monospace; font-size: 0.9em; }
-:not(pre) > code { background: #f0f0f0; padding: 2px 6px; border-radius: 3px; }
-blockquote { border-left: 4px solid #ddd; margin: 16px 0; padding: 8px 16px; color: #666; }
-a { color: #0366d6; text-decoration: none; }
-a:hover { text-decoration: underline; }
-h1, h2, h3, h4, h5, h6 { margin-top: 24px; margin-bottom: 16px; font-weight: 600; line-height: 1.3; }
-h1 { font-size: 2em; border-bottom: 1px solid #eee; padding-bottom: 8px; }
-h2 { font-size: 1.5em; border-bottom: 1px solid #eee; padding-bottom: 6px; }
-h3 { font-size: 1.25em; }
-hr { border: none; border-top: 2px solid #eee; margin: 24px 0; }
-input[type="checkbox"] { margin-right: 6px; }
-.mermaid { text-align: center; }
-body.dark { background: #1e1e1e; color: #d4d4d4; }
-body.dark pre { background: #252526; border: 1px solid #333; }
-body.dark :not(pre) > code { background: #333; color: #d4d4d4; }
-body.dark table th, body.dark table td { border-color: #444; }
-body.dark table th { background: #2a2d2e; }
-body.dark blockquote { border-left-color: #555; color: #aaa; }
-body.dark a { color: #6cb6ff; }
-body.dark hr { border-top-color: #444; }
+/* Shared document typography - identical to the exported PDF/HTML. */
+%DOCUMENTCSS%
+/* Skin layer: colours only. */
 %THEMECSS%
 </style>
 %RENDERER%
@@ -228,7 +199,7 @@ if (window.renderMathInElement && window.__mermaidReady && window.__mdreadPendin
 </html>
 )");
 
-    html.replace(QLatin1String("%BG%"), m_dark ? QStringLiteral("#1e1e1e") : QStringLiteral("#ffffff"));
+    html.replace(QLatin1String("%DOCUMENTCSS%"), documentStyleSheet());
     html.replace(QLatin1String("%THEMECSS%"), themeCss);
     html.replace(QLatin1String("%RENDERER%"), rendererScripts());
     html.replace(QLatin1String("%BODYCLASS%"), bodyClass);

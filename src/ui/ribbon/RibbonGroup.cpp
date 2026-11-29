@@ -18,7 +18,7 @@ void RibbonGroup::setupUi()
     setObjectName(QStringLiteral("ribbonGroup"));
 
     m_mainLayout = new QVBoxLayout(this);
-    m_mainLayout->setContentsMargins(8, 5, 8, 3);
+    m_mainLayout->setContentsMargins(8, 4, 8, 2);
     m_mainLayout->setSpacing(2);
 
     // Content area: columns of stacked small buttons, exactly like Office.
@@ -26,7 +26,7 @@ void RibbonGroup::setupUi()
     contentWidget->setObjectName(QStringLiteral("ribbonGroupContent"));
     m_contentLayout = new QHBoxLayout(contentWidget);
     m_contentLayout->setContentsMargins(0, 0, 0, 0);
-    m_contentLayout->setSpacing(3);
+    m_contentLayout->setSpacing(4);
     m_contentLayout->setAlignment(Qt::AlignLeft | Qt::AlignVCenter);
 
     m_mainLayout->addWidget(contentWidget, 1);
@@ -35,7 +35,7 @@ void RibbonGroup::setupUi()
     m_titleLabel = new QLabel(this);
     m_titleLabel->setObjectName(QStringLiteral("ribbonGroupTitle"));
     m_titleLabel->setAlignment(Qt::AlignCenter);
-    m_titleLabel->setFixedHeight(14);
+    m_titleLabel->setFixedHeight(16);
     m_mainLayout->addWidget(m_titleLabel, 0);
 }
 

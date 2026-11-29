@@ -1,31 +1,27 @@
-/* Night Owl preview theme — dark preview for dark mode users */
-body {
-    color: #d6deeb;
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial,
-                 "PingFang SC", "Microsoft YaHei", sans-serif;
-    background-color: #011627;
+/* Night Owl skin - always dark, independent of the app theme.
+   Typography and spacing come from document.css; this file only paints. */
+/* Also targets :root so the page canvas - not just the text column - is dark. */
+:root,
+body,
+body.dark,
+html.dark {
+    --fg: #D6DEEB;
+    --fg-muted: #93A4BC;
+    --bg: #011627;
+    --bg-subtle: #0B2133;
+    --row-alt: #071C2C;
+    --border: #26343F;
+    --border-soft: #1B2C3A;
+    --accent: #82AAFF;
+    --accent-soft: #16304D;
+    --code-bg: #01111D;
+    --code-fg: #D6DEEB;
+    --inline-code-bg: #12283A;
+    --inline-code-fg: #ADDB67;
+    --quote-bg: #0A1F30;
+    --mark-bg: #3A3413;
+    --radius: 6px;
 }
-h1, h2, h3, h4, h5, h6 { color: #ffffff; }
-h1 { border-bottom: 1px solid #26343f; }
-h2 { border-bottom: 1px solid #26343f; }
-a { color: #82aaff; }
-a:hover { color: #addb67; }
-code {
-    background: rgba(214, 222, 235, 0.08);
-    color: #addb67;
-    padding: 0.2em 0.4em;
-    border-radius: 3px;
-    font-size: 85%;
-}
-pre { background: #011627; border: 1px solid #26343f; border-radius: 6px; }
-pre code { background: transparent; color: #d6deeb; padding: 0; font-size: 100%; }
-blockquote {
-    color: #9fb3c8;
-    border-left-color: #5f7e97;
-    background: rgba(95, 126, 151, 0.08);
-}
-table th { background: #12212d; }
-table th, table td { border-color: #26343f; }
-hr { background-color: #26343f; border: 0; height: 2px; }
-img { border-radius: 4px; }
-input[type="checkbox"] { accent-color: #82aaff; }
+
+h1, h2, h3, h4, h5, h6 { color: #FFFFFF; }
+a:hover { color: #ADDB67; }

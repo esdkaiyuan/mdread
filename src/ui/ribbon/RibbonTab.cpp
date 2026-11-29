@@ -15,7 +15,7 @@ void RibbonTab::setupUi()
     setObjectName(QStringLiteral("ribbonTab"));
 
     m_layout = new QHBoxLayout(this);
-    m_layout->setContentsMargins(6, 2, 6, 2);
+    m_layout->setContentsMargins(6, 0, 6, 0);
     m_layout->setSpacing(0);
     m_layout->setAlignment(Qt::AlignLeft);
 
@@ -42,8 +42,10 @@ void RibbonTab::addGroup(RibbonGroup *group)
         sep->setObjectName(QStringLiteral("ribbonTabSeparator"));
         sep->setFrameShape(QFrame::NoFrame);
         sep->setFixedWidth(1);
-        sep->setContentsMargins(4, 8, 4, 8);
-        m_layout->insertWidget(insertPos, sep);
+        // Keep the hairline shorter than the group so it reads as a divider
+        // between commands rather than a full-height border.
+        sep->setFixedHeight(72);
+        m_layout->insertWidget(insertPos, sep, 0, Qt::AlignVCenter);
         insertPos++;
     }
 

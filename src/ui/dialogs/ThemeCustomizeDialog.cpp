@@ -24,6 +24,8 @@ void ThemeCustomizeDialog::setupUi()
     setMinimumSize(620, 580);
 
     auto *mainLayout = new QVBoxLayout(this);
+    mainLayout->setContentsMargins(16, 14, 16, 14);
+    mainLayout->setSpacing(12);
 
     // ── Preset selector ──
     auto *presetLayout = new QHBoxLayout();

@@ -12,6 +12,8 @@ LanguageDialog::LanguageDialog(QWidget *parent) : QDialog(parent)
     setMinimumSize(320, 240);
 
     auto *layout = new QVBoxLayout(this);
+    layout->setContentsMargins(20, 18, 20, 16);
+    layout->setSpacing(10);
     layout->addWidget(new QLabel(tr("Choose your preferred language:")));
 
     m_list = new QListWidget(this);
