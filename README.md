@@ -71,6 +71,7 @@ tests/
   MDRead.Core.Tests/  40 tests over the parts that are easy to get wrong.
 tools/pdf_probe.py    Reads an exported PDF back and checks its structure.
 tools/png_probe.py    Reads pixels out of a screenshot without any image library.
+tools/string_keys.py  Checks that every UI string exists in both dictionaries.
 legacy/qt/            The previous Qt implementation, kept for reference.
 ```
 
@@ -93,6 +94,11 @@ legacy/qt/            The previous Qt implementation, kept for reference.
 - **Interface** — light and dark themes that switch at runtime, English and
   Simplified Chinese, ribbon with File/Home/Insert/View/Help, status bar with
   encoding and line-ending menus, a side panel you can drag wider.
+- **A quiet shell.** The ribbon is one surface with no repeated words: a group
+  caption only appears when a tab holds more than one group, so the File tab
+  says "File" once instead of twice. The side panel shows one empty state, not
+  three copies of it. The status bar speaks up only when there is something to
+  say — the file name, and a marker when there are unsaved changes.
 - **Small screens** — below 780 px the ribbon folds to its tab strip, the panes
   become one at a time, the status bar drops the counters that no longer fit, and
   the side panel becomes a sheet over the document instead of a column beside it.
@@ -173,6 +179,27 @@ python tools/png_probe.py crop  out/phone-dialog.png out/zoom.png 20 425 400 60 
 These are how the screenshots in `docs/` were produced, and how layout
 regressions get caught in a build script.
 
+The rest of the shell can be reached the same way, so every band can be checked
+without clicking: `--tab=file|home|insert|view|help` opens one ribbon tab,
+`--lang=zh` starts in Chinese without writing that to the settings file, and
+`--dirty` types one character into the buffer so the unsaved marker can be
+photographed. Point `--dirty` at a scratch copy — it edits memory, never the
+file it was given.
+
+```bash
+dotnet run --project src/MDRead.Desktop -- --tab=view --lang=zh \
+  --shot=out/view-zh.png docs/sample.md
+```
+
+`tools/string_keys.py` covers the other half of the interface: a missing string
+does not throw, it renders as the key itself, so a caption can read
+"Grp.ViewMode" without anybody noticing. The script compares every key the code
+and the views mention against both dictionaries:
+
+```bash
+python tools/string_keys.py
+```
+
 ## Known gaps
 
 - **No minimap or multi-cursor.** Both are real features, neither is needed for
@@ -199,6 +226,8 @@ MDRead 是一个 Markdown 编辑器，支持实时预览、文件树、大纲和
 - 运行测试：`dotnet test MDRead.slnx`
 - 导出：HTML（样式内嵌，离线可看）与 PDF（A4，150 dpi）
 - 窄窗口（<780 px）下功能区收成标签条，左右分栏变单栏，侧边栏改为浮层
+- 功能区只在同一标签下有多个分组时才写分组标题，避免同一个词出现两次；
+  侧边栏没有文件夹时只留一份空状态，状态栏在文档已保存时不显示多余文字
 - 对话框（设置 / 导出 / 插入 / 最近文件 / 关于 / 未保存提示）在桌面端是独立窗口，
   在只有一个视图的手机端是盖在正文上的一张卡片，代码只有一份
 

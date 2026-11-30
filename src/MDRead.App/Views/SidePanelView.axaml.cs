@@ -418,7 +418,7 @@ public partial class SidePanelView : UserControl
             ApplyFilesState(FilesState.NoFolder);
             FilesEmpty.IsVisible = true;
             FileTree.IsVisible = false;
-            FilterBox.IsEnabled = false;
+            FilesHeader.IsVisible = false;
             return;
         }
 
@@ -432,7 +432,7 @@ public partial class SidePanelView : UserControl
 
         FilesEmpty.IsVisible = !hasFiles;
         FileTree.IsVisible = hasFiles;
-        FilterBox.IsEnabled = hasFiles;
+        FilesHeader.IsVisible = hasFiles;
 
         if (!hasFiles)
             return;

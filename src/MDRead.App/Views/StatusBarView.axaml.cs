@@ -22,6 +22,7 @@ public partial class StatusBarView : UserControl
     private ViewMode _viewMode = ViewMode.SplitVertical;
     private string? _documentName;
     private bool _modified;
+    private bool _compact;
 
     public StatusBarView()
     {
@@ -77,16 +78,20 @@ public partial class StatusBarView : UserControl
         PositionText.Text = $"{Localizer.T("Status.Line")} {_line}, {Localizer.T("Status.Column")} {_column}";
         CountText.Text = $"{_words:N0} {Localizer.T("Status.Words")} · {_characters:N0} {Localizer.T("Status.Chars")}";
 
-        StateText.Text = _documentName is null
-            ? string.Empty
-            : _modified
-                ? $"{_documentName} · {Localizer.T("Status.Modified")}"
-                : $"{_documentName} · {Localizer.T("Status.Saved")}";
+        StateText.Text = _documentName ?? string.Empty;
+
+        // Only the exceptional state gets words. "Saved" next to the name was a
+        // constant second line of text for the normal case; its absence now says
+        // the same thing without spending the room.
+        SaveStateText.Text = _modified ? $"· {Localizer.T("Status.Modified")}" : string.Empty;
+        SaveStateText.IsVisible = _modified;
 
         // The token, resolved for the current theme. Looking the brush up on the
         // Application alone finds nothing here — the colours live in the theme
         // dictionaries, and a miss used to fall through to plain grey.
         StateText.Foreground = ThemeResources.Brush("AppTextMuted", Avalonia.Media.Color.FromRgb(0x65, 0x6D, 0x76));
+        SaveStateText.Foreground = ThemeResources.Brush("AppAccent", Avalonia.Media.Color.FromRgb(0x2F, 0x6F, 0xED));
+        DocumentInfo.IsVisible = !_compact && _documentName is not null;
 
         EncodingButton.Content = _encoding.Name;
         EncodingButton.IsEnabled = _documentName is not null;
@@ -120,8 +125,9 @@ public partial class StatusBarView : UserControl
     /// </summary>
     public void SetCompact(bool compact)
     {
+        _compact = compact;
         CountText.IsVisible = !compact;
-        StateText.IsVisible = !compact;
+        DocumentInfo.IsVisible = !compact && _documentName is not null;
         ViewModeButton.IsVisible = !compact;
     }
 }

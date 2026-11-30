@@ -29,7 +29,7 @@ public partial class App : Application
             _ => ThemeVariant.Default,
         };
 
-        Localizer.Initialize(AppState.Settings.Language);
+        Localizer.Initialize(LaunchOptions.Language ?? AppState.Settings.Language);
 
         switch (ApplicationLifetime)
         {

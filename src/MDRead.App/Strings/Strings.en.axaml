@@ -12,14 +12,12 @@
     <sys:String x:Key="Tab.Help">Help</sys:String>
 
     <!-- File group -->
-    <sys:String x:Key="Grp.File">File</sys:String>
     <sys:String x:Key="Grp.Clipboard">Clipboard</sys:String>
-    <sys:String x:Key="Grp.Document">Document</sys:String>
     <sys:String x:Key="Grp.Format">Format</sys:String>
     <sys:String x:Key="Grp.Paragraph">Paragraph</sys:String>
-    <sys:String x:Key="Grp.Insert">Insert</sys:String>
     <sys:String x:Key="Grp.Workspace">Workspace</sys:String>
-    <sys:String x:Key="Grp.About">Help</sys:String>
+    <sys:String x:Key="Grp.ViewMode">View mode</sys:String>
+    <sys:String x:Key="Grp.Appearance">Appearance</sys:String>
 
     <sys:String x:Key="Btn.New">New</sys:String>
     <sys:String x:Key="Btn.NewTip">New document (Ctrl+N)</sys:String>
@@ -77,7 +75,7 @@
     <sys:String x:Key="Panel.OpenFolder">Open Folder</sys:String>
     <sys:String x:Key="Panel.ChangeFolder">Change Folder</sys:String>
     <sys:String x:Key="Panel.NoFolder">No folder open</sys:String>
-    <sys:String x:Key="Panel.NoFolderHint">Open a folder to browse and search every note inside it.</sys:String>
+    <sys:String x:Key="Panel.NoFolderHint">Choose a folder to browse and search every note inside it.</sys:String>
     <sys:String x:Key="Panel.Filter">Filter files…</sys:String>
     <sys:String x:Key="Panel.NoHeadings">No headings yet</sys:String>
     <sys:String x:Key="Panel.NoHeadingsHint">Start a line with # and it shows up here.</sys:String>
@@ -97,7 +95,6 @@
     <!-- Status bar -->
     <sys:String x:Key="Status.Line">Ln</sys:String>
     <sys:String x:Key="Status.Column">Col</sys:String>
-    <sys:String x:Key="Status.Saved">Saved</sys:String>
     <sys:String x:Key="Status.Modified">Unsaved changes</sys:String>
     <sys:String x:Key="Status.Untitled">Untitled</sys:String>
     <sys:String x:Key="Status.EncodingTip">Reopen with a different encoding</sys:String>

@@ -42,6 +42,22 @@ public static class LaunchOptions
     /// <summary>Dismisses the start-up dialog after this many milliseconds.</summary>
     public static int? CloseDialogAfter { get; set; }
 
+    /// <summary>Opens this ribbon tab at startup; see <c>--tab</c>.</summary>
+    public static string? Tab { get; set; }
+
+    /// <summary>
+    /// Types one character into the open document so the unsaved state can be
+    /// photographed. It never saves, and it is meant for a scratch copy.
+    /// </summary>
+    public static bool MakeDirty { get; set; }
+
+    /// <summary>
+    /// Starts in this language without saving it as the preference. Chinese
+    /// labels are shorter than English ones and the band has to be checked in
+    /// both, so the screenshots can switch without touching the settings file.
+    /// </summary>
+    public static string? Language { get; set; }
+
     public static void Parse(IEnumerable<string> args)
     {
         foreach (var arg in args)
@@ -54,6 +70,12 @@ public static class LaunchOptions
                 Dialog = arg["--dialog=".Length..];
             else if (arg.StartsWith("--dialog-close=", StringComparison.Ordinal))
                 CloseDialogAfter = int.TryParse(arg["--dialog-close=".Length..], out var ms) ? ms : null;
+            else if (arg.StartsWith("--tab=", StringComparison.Ordinal))
+                Tab = arg["--tab=".Length..];
+            else if (arg == "--dirty")
+                MakeDirty = true;
+            else if (arg.StartsWith("--lang=", StringComparison.Ordinal))
+                Language = arg["--lang=".Length..];
             else if (arg.StartsWith("--theme=", StringComparison.Ordinal))
                 ThemeOverride = arg["--theme=".Length..];
             else if (arg.StartsWith("--width=", StringComparison.Ordinal))

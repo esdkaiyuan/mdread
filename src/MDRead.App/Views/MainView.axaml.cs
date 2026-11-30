@@ -188,6 +188,20 @@ public partial class MainView : UserControl, IMainCommands
 
         AddHandler(KeyDownEvent, OnWindowKeyDown, RoutingStrategies.Tunnel);
         SizeChanged += (_, e) => ApplyResponsiveLayout(e.NewSize.Width);
+
+        if (LaunchOptions.Tab is { } tab)
+        {
+            // After the responsive pass has run: it decides whether the band is
+            // folded, and folding it here would undo the tab that was asked for.
+            Dispatcher.UIThread.Post(() => Ribbon.SelectTab(tab), DispatcherPriority.Loaded);
+        }
+
+        if (LaunchOptions.MakeDirty)
+        {
+            // After the document is open. This edits the buffer and nothing else,
+            // which is why it is only ever pointed at a scratch copy.
+            Dispatcher.UIThread.Post(() => EditorView.InsertText(" "), DispatcherPriority.Loaded);
+        }
     }
 
     private void ApplySettings()

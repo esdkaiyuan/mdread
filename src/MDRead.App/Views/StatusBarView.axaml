@@ -10,7 +10,12 @@
             <StackPanel Orientation="Horizontal" Spacing="14" VerticalAlignment="Center">
                 <TextBlock x:Name="PositionText" Classes="caption" />
                 <TextBlock x:Name="CountText" Classes="caption" />
-                <TextBlock x:Name="StateText" Classes="caption" />
+                <!-- Name and save state are two different facts; giving them the
+                     same grey made the strip read as one long run of text. -->
+                <StackPanel x:Name="DocumentInfo" Orientation="Horizontal" Spacing="5">
+                    <TextBlock x:Name="StateText" Classes="caption" />
+                    <TextBlock x:Name="SaveStateText" Classes="caption" />
+                </StackPanel>
             </StackPanel>
 
             <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">

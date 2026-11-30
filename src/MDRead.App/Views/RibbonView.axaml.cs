@@ -44,7 +44,8 @@ public partial class RibbonView : UserControl
     public void Rebuild()
     {
         BuildTabs();
-        GroupHost.IsVisible = !_compact;
+        ToolTip.SetTip(SettingsButton, Localizer.T("Btn.Settings"));
+        GroupBand.IsVisible = !_compact;
         ShowTab(_selectedTab);
     }
 
@@ -55,8 +56,17 @@ public partial class RibbonView : UserControl
     /// </summary>
     public void SetCompact(bool compact)
     {
+        if (_compact == compact)
+            return;
+
         _compact = compact;
+        GroupBand.IsVisible = !compact;
         GroupHost.IsVisible = !compact;
+        CompactGroupHost.IsVisible = compact;
+
+        // The groups live in different containers in the two modes, so they have
+        // to be built again for the one that is now in use.
+        ShowTab(_selectedTab);
     }
 
     private void BuildTabs()
@@ -82,13 +92,18 @@ public partial class RibbonView : UserControl
 
     private void OnTabClicked(int index)
     {
-        if (_compact && index == _selectedTab && GroupHost.IsVisible)
+        if (_compact)
         {
-            GroupHost.IsVisible = false;
-            return;
+            // A second tap on the same tab folds the band away again.
+            if (index == _selectedTab && GroupBand.IsVisible)
+            {
+                GroupBand.IsVisible = false;
+                return;
+            }
+
+            GroupBand.IsVisible = true;
         }
 
-        GroupHost.IsVisible = true;
         ShowTab(index);
     }
 
@@ -100,6 +115,7 @@ public partial class RibbonView : UserControl
             _tabButtons[i].Classes.Set("active", i == _selectedTab);
 
         GroupHost.Children.Clear();
+        CompactGroupHost.Children.Clear();
         switch (_selectedTab)
         {
             case 0:
@@ -120,9 +136,29 @@ public partial class RibbonView : UserControl
         }
     }
 
+    /// <summary>
+    /// Opens one tab by name. The screenshot harness needs it: checking the
+    /// other four bands used to mean clicking, which a build script cannot do.
+    /// </summary>
+    public void SelectTab(string name)
+    {
+        string[] names = ["file", "home", "insert", "view", "help"];
+        var index = Array.FindIndex(names, n => string.Equals(n, name, StringComparison.OrdinalIgnoreCase));
+        if (index < 0)
+            return;
+
+        GroupBand.IsVisible = true;
+        GroupHost.IsVisible = !_compact;
+        CompactGroupHost.IsVisible = _compact;
+        ShowTab(index);
+    }
+
     private void BuildFileTab()
     {
-        Group("Grp.File",
+        // A single group does not need a caption: on this tab the caption would
+        // read "File" directly under the lit "File" tab, which is the same word
+        // twice and costs a line of height to say nothing.
+        Group(null,
             Command("Btn.New", () => Commands?.NewDocument(), "Btn.NewTip"),
             Command("Btn.Open", () => Commands?.OpenDocument(), "Btn.OpenTip"),
             Command("Btn.Recent", () => Commands?.ShowRecentFiles(), "Btn.RecentTip"),
@@ -130,7 +166,7 @@ public partial class RibbonView : UserControl
             Command("Btn.SaveAs", () => Commands?.SaveDocumentAs()),
             Command("Btn.Export", () => Commands?.ExportDocument(), "Btn.ExportTip"));
 
-        Group("Grp.Document",
+        Group(null,
             Command("Btn.Reload", () => Commands?.ReloadDocument(), "Btn.ReloadTip"),
             Command("Btn.Close", () => Commands?.CloseDocument()));
     }
@@ -162,7 +198,7 @@ public partial class RibbonView : UserControl
 
     private void BuildInsertTab()
     {
-        Group("Grp.Insert",
+        Group(null,
             Command("Btn.Link", () => Commands?.InsertLink()),
             Command("Btn.Image", () => Commands?.InsertImage()),
             Command("Btn.Table", () => Commands?.InsertTable()),
@@ -192,25 +228,32 @@ public partial class RibbonView : UserControl
 
     private void BuildHelpTab()
     {
-        Group("Grp.About",
+        Group(null,
             Command("Btn.About", () => Commands?.ShowAbout()),
             Command("Btn.Shortcuts", () => Commands?.ShowShortcuts()));
     }
 
-    /// <summary>One group: its buttons on top, its caption underneath.</summary>
-    private void Group(string titleKey, params Control[] items)
+    /// <summary>
+    /// One group: its buttons, and a caption underneath when there is more than
+    /// one group on the tab to tell apart.
+    /// </summary>
+    private void Group(string? titleKey, params Control[] items)
     {
-        if (GroupHost.Children.Count > 0)
+        Panel host = _compact ? CompactGroupHost : GroupHost;
+
+        // The divider only makes sense between groups that are named. Wrapped
+        // onto a second line it would sit at the start of that line like a
+        // stray mark, so narrow layouts use spacing instead.
+        if (! _compact && host.Children.Count > 0)
         {
-            GroupHost.Children.Add(new Border
+            host.Children.Add(new Border
             {
                 Width = 1,
-                Margin = new Thickness(10, 4, 10, 4),
-                Background = new SolidColorBrush(Color.FromArgb(0x00, 0, 0, 0)),
-                BorderBrush = Application.Current?.TryFindResource("AppBorder", out var border) == true
-                    ? border as IBrush
-                    : Brushes.LightGray,
-                BorderThickness = new Thickness(1, 0, 0, 0),
+                Margin = new Thickness(9, 4, 9, 4),
+                // Resolved for the active variant. Looking it up on the
+                // Application returned the light-theme value, which painted a
+                // bright line across the dark ribbon.
+                Background = ThemeResources.Brush("AppBorder", Color.FromRgb(0xE2, 0xE6, 0xEB)),
             });
         }
 
@@ -219,20 +262,29 @@ public partial class RibbonView : UserControl
             Orientation = Orientation.Horizontal,
             Spacing = 2,
             HorizontalAlignment = HorizontalAlignment.Center,
+            VerticalAlignment = VerticalAlignment.Center,
         };
         foreach (var item in items)
             buttons.Children.Add(item);
 
-        var group = new StackPanel { Spacing = 3, Margin = new Thickness(0, 0, 0, 0) };
-        group.Children.Add(buttons);
-        group.Children.Add(new TextBlock
+        var group = new StackPanel
         {
-            Text = Localizer.T(titleKey),
-            Classes = { "caption" },
-            HorizontalAlignment = HorizontalAlignment.Center,
-        });
+            Spacing = 3,
+            VerticalAlignment = VerticalAlignment.Center,
+        };
+        group.Children.Add(buttons);
 
-        GroupHost.Children.Add(group);
+        if (titleKey is not null && !_compact)
+        {
+            group.Children.Add(new TextBlock
+            {
+                Text = Localizer.T(titleKey),
+                Classes = { "groupCaption" },
+                HorizontalAlignment = HorizontalAlignment.Center,
+            });
+        }
+
+        host.Children.Add(group);
     }
 
     private Button Command(string labelKey, Action action, string? tooltipKey = null)

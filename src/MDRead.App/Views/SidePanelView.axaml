@@ -26,7 +26,13 @@
             <Grid>
                 <!-- Files -->
                 <DockPanel x:Name="FilesPage" LastChildFill="True">
-                    <StackPanel DockPanel.Dock="Top" Margin="12,10,12,6" Spacing="6">
+                    <!-- The folder row and the filter only mean something once a
+                         tree is there to filter; before that they were a third
+                         copy of "no folder open" stacked above the real one. -->
+                    <StackPanel x:Name="FilesHeader"
+                                DockPanel.Dock="Top"
+                                Margin="12,10,12,6"
+                                Spacing="6">
                         <Grid ColumnDefinitions="*,Auto">
                             <TextBlock x:Name="FolderLabel"
                                        Classes="caption"

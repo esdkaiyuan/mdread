@@ -18,6 +18,13 @@
         <Setter Property="FontSize" Value="{DynamicResource UiFontSizeSmall}" />
     </Style>
 
+    <!-- The caption under a ribbon group. A step smaller than the buttons it
+         labels, so it reads as a heading rather than another command. -->
+    <Style Selector="TextBlock.groupCaption">
+        <Setter Property="Foreground" Value="{DynamicResource AppTextMuted}" />
+        <Setter Property="FontSize" Value="11" />
+    </Style>
+
     <Style Selector="TextBlock.sectionTitle">
         <Setter Property="FontSize" Value="11" />
         <Setter Property="FontWeight" Value="SemiBold" />
@@ -84,11 +91,13 @@
         <Setter Property="TextAlignment" Value="Center" />
     </Style>
 
-    <!-- Ribbon: icon beside a caption, for groups with many short commands. -->
+    <!-- Ribbon: caption only, for groups with many short commands. A common
+         minimum width keeps the row from looking like a ragged strip of tabs. -->
     <Style Selector="Button.ribbonSmall">
-        <Setter Property="Padding" Value="7,4" />
+        <Setter Property="Padding" Value="9,4" />
+        <Setter Property="MinWidth" Value="60" />
         <Setter Property="HorizontalAlignment" Value="Stretch" />
-        <Setter Property="HorizontalContentAlignment" Value="Left" />
+        <Setter Property="HorizontalContentAlignment" Value="Center" />
     </Style>
 
     <Style Selector="Button.ribbonSmall TextBlock">

@@ -195,6 +195,13 @@ public sealed class DialogHost
             Opacity = 0,
         };
 
+        // A screenshot must not catch a card halfway through its fade. The
+        // transition is a frame of animation; a build script wants the card as
+        // it settles, so the harness path skips the fade entirely.
+        var instant = LaunchOptions.ScreenshotPath is not null;
+        if (instant)
+            view.Transitions = null;
+
         view.CloseRequested += (_, _) => card.Close(null);
 
         // Tapping the dimmed area behind a sheet dismisses it, which on a phone is
@@ -212,13 +219,22 @@ public sealed class DialogHost
         layer.Children.Add(holder);
 
         // The fade has to start from an attached control, or the transition never
-        // runs and the card simply appears.
-        Dispatcher.UIThread.Post(() =>
+        // runs and the card simply appears. The screenshot path skips it: there
+        // the frame has to show the card as it settles, and a fade caught in
+        // flight is a picture of a half-transparent dialog.
+        if (instant)
         {
             scrim.Opacity = 1;
             view.Opacity = 1;
-        }, DispatcherPriority.Background);
-
+        }
+        else
+        {
+            Dispatcher.UIThread.Post(() =>
+            {
+                scrim.Opacity = 1;
+                view.Opacity = 1;
+            }, DispatcherPriority.Background);
+        }
         Dispatcher.UIThread.Post(() => view.FocusContent(), DispatcherPriority.Loaded);
 
         var result = await card.Result;

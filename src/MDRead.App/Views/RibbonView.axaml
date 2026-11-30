@@ -1,7 +1,10 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              x:Class="MDRead.App.Views.RibbonView">
-    <Border Background="{DynamicResource AppBackground}"
+    <!-- One surface for the tabs and their groups. The band used to sit on its
+         own tinted strip with a border above and below, which read as three
+         stacked bars for what is a single bar of controls. -->
+    <Border Background="{DynamicResource AppSurface}"
             BorderBrush="{DynamicResource AppBorder}"
             BorderThickness="0,0,0,1">
         <StackPanel>
@@ -18,12 +21,19 @@
                         FontSize="15" />
             </Grid>
 
-            <Border x:Name="GroupBand"
-                    Background="{DynamicResource AppSurface}"
-                    BorderBrush="{DynamicResource AppBorder}"
-                    BorderThickness="0,1,0,1"
-                    Padding="8,6,8,4">
-                <StackPanel x:Name="GroupHost" Orientation="Horizontal" />
+            <!-- Two hosts for the same groups. Wide windows lay the groups out in
+                 a row; a narrow one lets them wrap, because eight commands in a
+                 row are wider than a phone and the ones past the edge were
+                 simply cut off. -->
+            <Border x:Name="GroupBand" Padding="8,6">
+                <Panel>
+                    <StackPanel x:Name="GroupHost" Orientation="Horizontal" />
+                    <WrapPanel x:Name="CompactGroupHost"
+                               Orientation="Horizontal"
+                               ItemSpacing="8"
+                               LineSpacing="4"
+                               IsVisible="False" />
+                </Panel>
             </Border>
         </StackPanel>
     </Border>

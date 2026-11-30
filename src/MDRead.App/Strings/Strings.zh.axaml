@@ -9,14 +9,12 @@
     <sys:String x:Key="Tab.View">视图</sys:String>
     <sys:String x:Key="Tab.Help">帮助</sys:String>
 
-    <sys:String x:Key="Grp.File">文件</sys:String>
     <sys:String x:Key="Grp.Clipboard">剪贴板</sys:String>
-    <sys:String x:Key="Grp.Document">文档</sys:String>
     <sys:String x:Key="Grp.Format">格式</sys:String>
     <sys:String x:Key="Grp.Paragraph">段落</sys:String>
-    <sys:String x:Key="Grp.Insert">插入</sys:String>
     <sys:String x:Key="Grp.Workspace">工作区</sys:String>
-    <sys:String x:Key="Grp.About">帮助</sys:String>
+    <sys:String x:Key="Grp.ViewMode">视图</sys:String>
+    <sys:String x:Key="Grp.Appearance">外观</sys:String>
 
     <sys:String x:Key="Btn.New">新建</sys:String>
     <sys:String x:Key="Btn.NewTip">新建文档 (Ctrl+N)</sys:String>
@@ -73,7 +71,7 @@
     <sys:String x:Key="Panel.OpenFolder">打开文件夹</sys:String>
     <sys:String x:Key="Panel.ChangeFolder">更换文件夹</sys:String>
     <sys:String x:Key="Panel.NoFolder">尚未打开文件夹</sys:String>
-    <sys:String x:Key="Panel.NoFolderHint">打开一个文件夹，即可浏览并搜索里面的全部笔记。</sys:String>
+    <sys:String x:Key="Panel.NoFolderHint">选一个文件夹，即可浏览并搜索里面的全部笔记。</sys:String>
     <sys:String x:Key="Panel.Filter">筛选文件…</sys:String>
     <sys:String x:Key="Panel.NoHeadings">还没有标题</sys:String>
     <sys:String x:Key="Panel.NoHeadingsHint">在行首输入 # 即可在这里看到它。</sys:String>
@@ -92,7 +90,6 @@
 
     <sys:String x:Key="Status.Line">行</sys:String>
     <sys:String x:Key="Status.Column">列</sys:String>
-    <sys:String x:Key="Status.Saved">已保存</sys:String>
     <sys:String x:Key="Status.Modified">未保存的更改</sys:String>
     <sys:String x:Key="Status.Untitled">未命名</sys:String>
     <sys:String x:Key="Status.EncodingTip">用其他编码重新打开</sys:String>

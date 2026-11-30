@@ -11,14 +11,34 @@ namespace MDRead.App.Dialogs;
 /// <summary>Editor, appearance and language preferences.</summary>
 public static class SettingsDialog
 {
-    private static readonly string[] FontChoices =
+    /// <summary>
+    /// A font the editor can use: a short name to show, and the family with its
+    /// fallbacks to store. The full stack does not fit in the box, and the box
+    /// cut the text off mid-word.
+    /// </summary>
+    private sealed class FontOption
+    {
+        public FontOption(string label, string family)
+        {
+            Label = label;
+            Family = family;
+        }
+
+        public string Label { get; }
+
+        public string Family { get; }
+
+        public override string ToString() => Label;
+    }
+
+    private static readonly FontOption[] FontChoices =
     [
-        "Cascadia Mono, Consolas, monospace",
-        "Consolas, monospace",
-        "JetBrains Mono, Consolas, monospace",
-        "Fira Code, Consolas, monospace",
-        "Courier New, monospace",
-        "Segoe UI, sans-serif",
+        new("Cascadia Mono", "Cascadia Mono, Consolas, monospace"),
+        new("Consolas", "Consolas, monospace"),
+        new("JetBrains Mono", "JetBrains Mono, Consolas, monospace"),
+        new("Fira Code", "Fira Code, Consolas, monospace"),
+        new("Courier New", "Courier New, monospace"),
+        new("Segoe UI", "Segoe UI, sans-serif"),
     ];
 
     public static async Task<AppSettings?> ShowAsync(DialogHost host, AppSettings current)
@@ -29,7 +49,7 @@ public static class SettingsDialog
         // Editor
         var fontBox = new ComboBox { ItemsSource = FontChoices, SelectedIndex = 0 };
         var match = Array.FindIndex(FontChoices,
-            f => string.Equals(f, current.EditorFontFamily, StringComparison.OrdinalIgnoreCase));
+            f => string.Equals(f.Family, current.EditorFontFamily, StringComparison.OrdinalIgnoreCase));
         fontBox.SelectedIndex = match >= 0 ? match : 0;
 
         var sizeBox = new NumericUpDown
@@ -101,7 +121,8 @@ public static class SettingsDialog
         footer.Children.Add(DialogKit.FooterButton(
             new DialogButton(Localizer.T("Dlg.Ok"), "ok", IsDefault: true, IsAccent: true), card, _ =>
             {
-                current.EditorFontFamily = fontBox.SelectedItem as string ?? FontChoices[0];
+                current.EditorFontFamily = (fontBox.SelectedItem as FontOption)?.Family
+                                          ?? FontChoices[0].Family;
                 current.EditorFontSize = (double)(sizeBox.Value ?? 14);
                 current.TabWidth = (int)(tabBox.Value ?? 4);
                 current.WordWrap = wrapCheck.IsChecked == true;
@@ -122,13 +143,17 @@ public static class SettingsDialog
         return result;
     }
 
+    /// <summary>
+    /// A heading between groups of fields. It is darker than the labels under
+    /// it, so the eye can tell a section from a field without reading both.
+    /// </summary>
     private static TextBlock Section(string text) => new()
     {
         Text = text,
         FontSize = 11,
         FontWeight = FontWeight.SemiBold,
-        Foreground = ThemeResources.Brush("AppTextMuted", Color.FromRgb(0x65, 0x6D, 0x76)),
-        Margin = new Thickness(0, 6, 0, 0),
+        Foreground = ThemeResources.Brush("AppText", Color.FromRgb(0x1F, 0x23, 0x28)),
+        Margin = new Thickness(0, 12, 0, 2),
     };
 
     private static StackPanel Row(Control child) => new()
