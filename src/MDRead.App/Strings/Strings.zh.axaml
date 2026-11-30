@@ -122,9 +122,10 @@
     <sys:String x:Key="Dlg.Export.Html">HTML 文档</sys:String>
     <sys:String x:Key="Dlg.Export.Markdown">Markdown 源文件</sys:String>
     <sys:String x:Key="Dlg.Export.Path">保存到</sys:String>
-    <sys:String x:Key="Dlg.Export.Theme">配色</sys:String>
+    <sys:String x:Key="Dlg.Export.Theme">页面主题</sys:String>
     <sys:String x:Key="Dlg.Export.Note">导出的页面已内嵌样式，没有网络也能正常打开。</sys:String>
 
+    <sys:String x:Key="Dlg.About">关于 MDRead</sys:String>
     <sys:String x:Key="Dlg.About.Tagline">一个不打扰你的 Markdown 编辑器。</sys:String>
     <sys:String x:Key="Dlg.About.BuiltWith">基于 Avalonia 与 .NET 构建</sys:String>
 

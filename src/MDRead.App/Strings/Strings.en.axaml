@@ -128,9 +128,10 @@
     <sys:String x:Key="Dlg.Export.Html">HTML document</sys:String>
     <sys:String x:Key="Dlg.Export.Markdown">Markdown source</sys:String>
     <sys:String x:Key="Dlg.Export.Path">Save to</sys:String>
-    <sys:String x:Key="Dlg.Export.Theme">Colour scheme</sys:String>
+    <sys:String x:Key="Dlg.Export.Theme">Page theme</sys:String>
     <sys:String x:Key="Dlg.Export.Note">The exported page embeds its styles, so it opens correctly anywhere without a network connection.</sys:String>
 
+    <sys:String x:Key="Dlg.About">About MDRead</sys:String>
     <sys:String x:Key="Dlg.About.Tagline">A Markdown editor that stays out of the way.</sys:String>
     <sys:String x:Key="Dlg.About.BuiltWith">Built with Avalonia and .NET</sys:String>
 

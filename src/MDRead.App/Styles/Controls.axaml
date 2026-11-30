@@ -1,7 +1,12 @@
 <Styles xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <!-- Shared look. Everything reads colours from Themes/Tokens.axaml; nothing
-         here names a literal colour, so both themes stay in sync. -->
+         here names a literal colour, so both themes stay in sync.
+
+         The palette has no hue in it, so every distinction in this file has to be
+         made with something other than colour: a fill, a weight, a rule or a
+         gap. Where a control used to be tinted to show it was selected, it now
+         carries a grey well or a darker ink instead. -->
 
     <Style Selector="TextBlock">
         <Setter Property="Foreground" Value="{DynamicResource AppText}" />
@@ -29,6 +34,7 @@
         <Setter Property="FontSize" Value="11" />
         <Setter Property="FontWeight" Value="SemiBold" />
         <Setter Property="Foreground" Value="{DynamicResource AppTextMuted}" />
+        <Setter Property="TextWrapping" Value="Wrap" />
     </Style>
 
     <!-- Buttons -->
@@ -57,21 +63,54 @@
         <Setter Property="Opacity" Value="0.45" />
     </Style>
 
-    <Style Selector="Button.accent">
+    <!-- The primary action: a solid block of ink with the paper colour on it.
+         It is the one filled button in the app, so it stays the one that means
+         "the thing you were here to do". -->
+    <Style Selector="Button.primary">
         <Setter Property="Background" Value="{DynamicResource AppAccent}" />
         <Setter Property="Foreground" Value="{DynamicResource AppOnAccent}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource AppAccent}" />
         <Setter Property="FontWeight" Value="SemiBold" />
     </Style>
 
     <!-- The label is a TextBlock, and the TextBlock style above sets a colour of
          its own, so inheritance alone would leave dark text on a dark accent. -->
-    <Style Selector="Button.accent TextBlock">
+    <Style Selector="Button.primary TextBlock">
         <Setter Property="Foreground" Value="{DynamicResource AppOnAccent}" />
     </Style>
 
-    <Style Selector="Button.accent:pointerover /template/ ContentPresenter">
+    <Style Selector="Button.primary:pointerover /template/ ContentPresenter">
         <Setter Property="Background" Value="{DynamicResource AppAccentHover}" />
-        <Setter Property="BorderBrush" Value="Transparent" />
+        <Setter Property="BorderBrush" Value="{DynamicResource AppAccentHover}" />
+    </Style>
+
+    <!-- An outlined button: a neutral alternative to a filled one, and the shape
+         a destructive action takes, since nothing in this app is red. -->
+    <Style Selector="Button.outline">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderBrush" Value="{DynamicResource AppBorderStrong}" />
+        <Setter Property="Foreground" Value="{DynamicResource AppText}" />
+    </Style>
+
+    <Style Selector="Button.outline:pointerover /template/ ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource AppHover}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource AppText}" />
+    </Style>
+
+    <Style Selector="Button.danger">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderBrush" Value="{DynamicResource AppText}" />
+        <Setter Property="Foreground" Value="{DynamicResource AppText}" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+
+    <Style Selector="Button.danger:pointerover /template/ ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource AppPressed}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource AppText}" />
+    </Style>
+
+    <Style Selector="Button.danger TextBlock">
+        <Setter Property="Foreground" Value="{DynamicResource AppText}" />
     </Style>
 
     <!-- Ribbon: a large icon over a caption. -->
@@ -102,9 +141,19 @@
 
     <Style Selector="Button.ribbonSmall TextBlock">
         <Setter Property="FontSize" Value="12" />
+        <!-- A glyph inside a button is a label like any other, so it takes the
+             button's colour. The base TextBlock style would otherwise leave it
+             in full ink while the text beside it is muted. -->
+        <Setter Property="Foreground" Value="{DynamicResource AppTextMuted}" />
     </Style>
 
-    <!-- Ribbon tab strip. -->
+    <Style Selector="Button.ribbonSmall.active TextBlock">
+        <Setter Property="Foreground" Value="{DynamicResource AppText}" />
+    </Style>
+
+    <!-- Ribbon tab strip. The selected tab is a grey well with dark text: the
+         same treatment the side panel uses for its own tabs, so the two read as
+         one system. -->
     <Style Selector="Button.ribbonTab">
         <Setter Property="Padding" Value="14,6" />
         <Setter Property="CornerRadius" Value="6" />
@@ -113,7 +162,7 @@
 
     <Style Selector="Button.ribbonSmall.active">
         <Setter Property="Background" Value="{DynamicResource AppAccentSoft}" />
-        <Setter Property="Foreground" Value="{DynamicResource AppAccent}" />
+        <Setter Property="Foreground" Value="{DynamicResource AppText}" />
     </Style>
 
     <Style Selector="Button.ribbonSmall.active:pointerover /template/ ContentPresenter">
@@ -122,7 +171,7 @@
     </Style>
 
     <Style Selector="Button.ribbonTab.active">
-        <Setter Property="Foreground" Value="{DynamicResource AppAccent}" />
+        <Setter Property="Foreground" Value="{DynamicResource AppText}" />
         <Setter Property="FontWeight" Value="SemiBold" />
         <Setter Property="Background" Value="{DynamicResource AppAccentSoft}" />
     </Style>
@@ -138,7 +187,7 @@
     </Style>
 
     <Style Selector="Button.panelTab.active">
-        <Setter Property="Foreground" Value="{DynamicResource AppAccent}" />
+        <Setter Property="Foreground" Value="{DynamicResource AppText}" />
         <Setter Property="FontWeight" Value="SemiBold" />
         <Setter Property="Background" Value="{DynamicResource AppAccentSoft}" />
     </Style>
@@ -148,11 +197,82 @@
         <Setter Property="BorderBrush" Value="Transparent" />
     </Style>
 
+    <!-- Document tabs. The third of the three tab strips in the app — ribbon,
+         panel, document — and it follows the same rule: the selected one is a
+         grey well in full ink, the rest are muted. -->
+    <Style Selector="Button.documentTab">
+        <Setter Property="Padding" Value="10,4" />
+        <Setter Property="CornerRadius" Value="5" />
+        <Setter Property="Foreground" Value="{DynamicResource AppTextMuted}" />
+    </Style>
+
+    <Style Selector="Button.documentTab TextBlock">
+        <Setter Property="FontSize" Value="12.5" />
+        <Setter Property="Foreground" Value="{DynamicResource AppTextMuted}" />
+    </Style>
+
+    <Style Selector="Button.documentTab.active">
+        <Setter Property="Foreground" Value="{DynamicResource AppText}" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Background" Value="{DynamicResource AppAccentSoft}" />
+    </Style>
+
+    <Style Selector="Button.documentTab.active TextBlock">
+        <Setter Property="Foreground" Value="{DynamicResource AppText}" />
+    </Style>
+
+    <Style Selector="Button.documentTab.active:pointerover /template/ ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource AppAccentSoft}" />
+        <Setter Property="BorderBrush" Value="Transparent" />
+    </Style>
+
+    <!-- The little cross that closes a document. Muted until it is pointed at,
+         so a row of tabs does not read as a row of crosses. -->
+    <Style Selector="Button.tabClose">
+        <Setter Property="Padding" Value="3,0" />
+        <Setter Property="FontSize" Value="13" />
+        <Setter Property="CornerRadius" Value="4" />
+        <Setter Property="Foreground" Value="{DynamicResource AppTextMuted}" />
+    </Style>
+
+    <Style Selector="Button.tabClose TextBlock">
+        <Setter Property="Foreground" Value="{DynamicResource AppTextMuted}" />
+    </Style>
+
+    <Style Selector="Button.tabClose:pointerover /template/ ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource AppBorder}" />
+        <Setter Property="BorderBrush" Value="Transparent" />
+    </Style>
+
+    <Style Selector="Button.tabClose:pointerover TextBlock">
+        <Setter Property="Foreground" Value="{DynamicResource AppText}" />
+    </Style>
+
     <!-- Panel header buttons. -->
     <Style Selector="Button.panelHeader">
         <Setter Property="Padding" Value="6,3" />
         <Setter Property="FontSize" Value="12" />
         <Setter Property="Foreground" Value="{DynamicResource AppTextMuted}" />
+    </Style>
+
+    <!-- A header button that lights up shows a grey well, not a box drawn
+         round it. The rule is the same everywhere else in the app. -->
+    <Style Selector="Button.panelHeader:pointerover /template/ ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource AppHover}" />
+        <Setter Property="BorderBrush" Value="Transparent" />
+    </Style>
+
+    <Style Selector="Button.panelHeader TextBlock">
+        <Setter Property="Foreground" Value="{DynamicResource AppTextMuted}" />
+    </Style>
+
+    <!-- Drawn icons take their colour from the palette like everything else. -->
+    <Style Selector="Path.icon">
+        <Setter Property="Fill" Value="{DynamicResource AppTextMuted}" />
+    </Style>
+
+    <Style Selector="Button:pointerover Path.icon">
+        <Setter Property="Fill" Value="{DynamicResource AppText}" />
     </Style>
 
     <!-- Toggle buttons. -->
@@ -169,8 +289,12 @@
 
     <Style Selector="ToggleButton:checked /template/ ContentPresenter">
         <Setter Property="Background" Value="{DynamicResource AppAccentSoft}" />
-        <Setter Property="Foreground" Value="{DynamicResource AppAccent}" />
+        <Setter Property="Foreground" Value="{DynamicResource AppText}" />
         <Setter Property="BorderBrush" Value="Transparent" />
+    </Style>
+
+    <Style Selector="ToggleButton:checked TextBlock">
+        <Setter Property="Foreground" Value="{DynamicResource AppText}" />
     </Style>
 
     <Style Selector="ToggleButton:pointerover /template/ ContentPresenter">
@@ -188,6 +312,12 @@
         <Setter Property="FontSize" Value="{DynamicResource UiFontSize}" />
         <Setter Property="MinHeight" Value="30" />
         <Setter Property="SelectionBrush" Value="{DynamicResource AppSelection}" />
+        <Setter Property="CaretBrush" Value="{DynamicResource AppText}" />
+    </Style>
+
+    <!-- A focused field is marked with a darker rule, not a colour. -->
+    <Style Selector="TextBox:focused">
+        <Setter Property="BorderBrush" Value="{DynamicResource AppFocus}" />
     </Style>
 
     <Style Selector="ComboBox">
@@ -197,17 +327,47 @@
         <Setter Property="CornerRadius" Value="5" />
         <Setter Property="MinHeight" Value="30" />
         <Setter Property="FontSize" Value="{DynamicResource UiFontSize}" />
+        <Setter Property="Padding" Value="8,0" />
     </Style>
 
-    <Style Selector="CheckBox">
-        <Setter Property="Foreground" Value="{DynamicResource AppText}" />
-        <Setter Property="FontSize" Value="{DynamicResource UiFontSize}" />
-        <Setter Property="MinHeight" Value="26" />
+    <Style Selector="ComboBox:focused">
+        <Setter Property="BorderBrush" Value="{DynamicResource AppFocus}" />
     </Style>
 
-    <Style Selector="RadioButton">
+    <Style Selector="ComboBoxItem">
         <Setter Property="Foreground" Value="{DynamicResource AppText}" />
+        <Setter Property="Padding" Value="8,5" />
+        <Setter Property="CornerRadius" Value="4" />
+    </Style>
+
+    <Style Selector="NumericUpDown">
+        <Setter Property="Background" Value="{DynamicResource AppBackground}" />
+        <Setter Property="Foreground" Value="{DynamicResource AppText}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource AppBorder}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="5" />
+        <Setter Property="MinHeight" Value="30" />
+        <Setter Property="Padding" Value="8,0" />
         <Setter Property="FontSize" Value="{DynamicResource UiFontSize}" />
+    </Style>
+
+    <Style Selector="NumericUpDown:focused">
+        <Setter Property="BorderBrush" Value="{DynamicResource AppFocus}" />
+    </Style>
+
+    <Style Selector="NumericUpDown RepeatButton">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Foreground" Value="{DynamicResource AppTextMuted}" />
+        <Setter Property="BorderBrush" Value="Transparent" />
+        <Setter Property="Padding" Value="4,0" />
+    </Style>
+
+    <!-- Checkboxes and radios are left to the platform theme: it paints them
+         with the system accent, which Themes/Tokens.axaml overrides with a
+         neutral grey, so they land in the same palette as everything else. -->
+
+    <Style Selector="CheckBox TextBlock">
+        <Setter Property="Foreground" Value="{DynamicResource AppText}" />
     </Style>
 
     <!-- Lists -->
@@ -233,7 +393,7 @@
     </Style>
 
     <Style Selector="ListBox>ListBoxItem:selected TextBlock">
-        <Setter Property="Foreground" Value="{DynamicResource AppAccent}" />
+        <Setter Property="Foreground" Value="{DynamicResource AppText}" />
     </Style>
 
     <!-- TreeView -->
@@ -274,6 +434,19 @@
 
     <Style Selector="GridSplitter">
         <Setter Property="Background" Value="{DynamicResource AppBorder}" />
+    </Style>
+
+    <!-- Tooltips are the one place where the app inverts: paper text on an ink
+         background, so a hint reads the same on any surface it lands on. -->
+    <Style Selector="ToolTip">
+        <Setter Property="Background" Value="{DynamicResource AppText}" />
+        <Setter Property="Foreground" Value="{DynamicResource AppBackground}" />
+        <Setter Property="FontSize" Value="{DynamicResource UiFontSizeSmall}" />
+        <Setter Property="Padding" Value="8,4" />
+    </Style>
+
+    <Style Selector="ToolTip TextBlock">
+        <Setter Property="Foreground" Value="{DynamicResource AppBackground}" />
     </Style>
 
     <!-- Scroll bars: thin and unobtrusive. The arrow buttons are dropped

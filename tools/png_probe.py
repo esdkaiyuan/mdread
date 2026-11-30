@@ -10,6 +10,7 @@ Usage:
     python tools/png_probe.py pixel <file> <x> <y> [x y ...]
     python tools/png_probe.py row   <file> <y> [step]
     python tools/png_probe.py crop  <file> <out> <x> <y> <w> <h> [scale]
+    python tools/png_probe.py chroma <file> [tolerance]
 """
 
 import struct
@@ -134,6 +135,75 @@ def crop(image, x, y, w, h, scale):
     return w * scale, h * scale, out
 
 
+def chroma(image, tolerance):
+    """Counts pixels that carry a hue.
+
+    A monochrome interface is one where the red, green and blue channels of
+    every pixel agree. Two kinds of pixel break that, and they are not equally
+    serious:
+
+    * Text drawn with subpixel antialiasing fringes every stroke with its own
+      colour, so a line of grey text throws off a rainbow of one-pixel pixels.
+      Those are a property of the font rasteriser, not of the palette.
+    * A genuinely coloured object — a colour emoji, a blue button — leaves a
+      patch of pixels that all lean the same way.
+
+    The two are told apart by looking at a small neighbourhood rather than at
+    single pixels. A rasteriser fringe is one pixel tall and alternates
+    direction from stroke to stroke, so no two neighbouring pixels of a letter
+    lean the same way for long. A coloured object is a field: its pixels lean
+    the same way in every direction.
+    """
+    width, height, channels, palette, pixels = image
+    coloured = {}
+    histogram = {}
+
+    def signature(r, g, b):
+        """Which way this pixel leans: red over green, and green over blue."""
+        return (r > g, g > b)
+
+    for y in range(height):
+        for x in range(width):
+            r, g, b = pixel_at(image, x, y)
+            histogram[(r, g, b)] = histogram.get((r, g, b), 0) + 1
+            if max(r, g, b) - min(r, g, b) > tolerance:
+                coloured[(x, y)] = signature(r, g, b)
+
+    # A pixel belongs to a coloured object when most of its neighbours are
+    # coloured too and they all lean the same way.
+    objects = set()
+    for (x, y), sig in coloured.items():
+        same = 0
+        near = 0
+        for dy in (-1, 0, 1):
+            for dx in (-1, 0, 1):
+                if dx == 0 and dy == 0:
+                    continue
+                neighbour = coloured.get((x + dx, y + dy))
+                if neighbour is None:
+                    continue
+                near += 1
+                if neighbour == sig:
+                    same += 1
+        if near >= 4 and same >= 4:
+            objects.add((x, y))
+
+    # Group the object pixels into blocks so the report says where they are.
+    blocks = {}
+    for (x, y) in objects:
+        blocks.setdefault((x // 16, y // 16), []).append((x, y))
+
+    patches = []
+    for (bx, by), pts in sorted(blocks.items()):
+        if len(pts) < 12:
+            continue
+        xs = [p[0] for p in pts]
+        ys = [p[1] for p in pts]
+        patches.append((min(xs), min(ys), max(xs), max(ys), len(pts)))
+
+    return coloured, histogram, objects, patches
+
+
 def main(argv):
     if len(argv) < 3:
         raise SystemExit(__doc__)
@@ -144,6 +214,31 @@ def main(argv):
 
     if command == "info":
         print(f"{path}: {width}x{height}, {channels} channel(s)")
+        return
+
+    if command == "chroma":
+        tolerance = int(argv[3]) if len(argv) > 3 else 2
+        coloured, histogram, objects, patches = chroma(image, tolerance)
+        total = width * height
+        print(f"{path}: {total} pixels, tolerance {tolerance}")
+        print(f"  pixels with a hue: {len(coloured)} ({len(coloured) * 100.0 / total:.4f}%)")
+        print(f"  pixels in a coloured patch: {len(objects)}")
+        print(f"  coloured patches: {len(patches)}")
+        for (x0, y0, x1, y1, n) in patches[:20]:
+            r, g, b = pixel_at(image, x0, y0)
+            print(f"    ({x0},{y0})-({x1},{y1}) = #{r:02X}{g:02X}{b:02X}  {n} px")
+
+        print("  most common saturated colours:")
+        saturated = {c: n for c, n in histogram.items() if max(c) - min(c) > tolerance}
+        for (r, g, b), count in sorted(saturated.items(), key=lambda kv: -kv[1])[:8]:
+            print(f"    #{r:02X}{g:02X}{b:02X} x{count}")
+
+        if "--strict" in argv:
+            # A patch of colour on the screen is a colour in the interface.
+            # Stray pixels are the font rasteriser and are not counted.
+            print(f"  verdict: {'FAIL' if patches else 'PASS'}")
+            raise SystemExit(1 if patches else 0)
+
         return
 
     if command == "pixel":

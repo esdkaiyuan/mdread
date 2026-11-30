@@ -1,7 +1,6 @@
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Layout;
-using Avalonia.Media;
 using Avalonia.Platform.Storage;
 using MDRead.App.Localization;
 using MDRead.Core.Export;
@@ -23,7 +22,7 @@ public static class ExportDialog
 {
     public static async Task<ExportRequest?> ShowAsync(DialogHost host, string? documentPath, string suggestedName)
     {
-        var card = DialogKit.CreateFrame(Localizer.T("Dlg.Export"), out var content, width: 520);
+        var card = DialogKit.CreateFrame(Localizer.T("Dlg.Export"), out var content, DialogKit.WidthWide);
         var footer = DialogKit.CreateFooter(card);
 
         var formatBox = new ComboBox
@@ -65,15 +64,9 @@ public static class ExportDialog
 
         content.Children.Add(DialogKit.Field(Localizer.T("Dlg.Export.Format"), formatBox));
         content.Children.Add(DialogKit.Field(Localizer.T("Dlg.Export.Theme"), themeBox));
-        content.Children.Add(DialogKit.Field(Localizer.T("Dlg.Export.Path"), pathRow, labelWidth: 80));
+        content.Children.Add(DialogKit.Field(Localizer.T("Dlg.Export.Path"), pathRow));
 
-
-        var note = new TextBlock
-        {
-            Text = Localizer.T("Dlg.Export.Note"),
-            Classes = { "caption" },
-            TextWrapping = TextWrapping.Wrap,
-        };
+        var note = DialogKit.Hint(Localizer.T("Dlg.Export.Note"));
         content.Children.Add(note);
 
         formatBox.SelectionChanged += (_, _) =>

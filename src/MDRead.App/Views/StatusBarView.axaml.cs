@@ -89,8 +89,12 @@ public partial class StatusBarView : UserControl
         // The token, resolved for the current theme. Looking the brush up on the
         // Application alone finds nothing here — the colours live in the theme
         // dictionaries, and a miss used to fall through to plain grey.
-        StateText.Foreground = ThemeResources.Brush("AppTextMuted", Avalonia.Media.Color.FromRgb(0x65, 0x6D, 0x76));
-        SaveStateText.Foreground = ThemeResources.Brush("AppAccent", Avalonia.Media.Color.FromRgb(0x2F, 0x6F, 0xED));
+        StateText.Foreground = ThemeResources.Brush("AppTextMuted", Avalonia.Media.Color.FromRgb(0x6B, 0x6B, 0x6B));
+
+        // The unsaved marker is bold ink rather than a colour, so it reads the
+        // same way in a palette that has no colour in it.
+        SaveStateText.Foreground = ThemeResources.Brush("AppText", Avalonia.Media.Color.FromRgb(0x16, 0x16, 0x16));
+        SaveStateText.FontWeight = Avalonia.Media.FontWeight.SemiBold;
         DocumentInfo.IsVisible = !_compact && _documentName is not null;
 
         EncodingButton.Content = _encoding.Name;

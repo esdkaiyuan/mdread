@@ -162,7 +162,7 @@ public partial class SidePanelView : UserControl
     {
         BuildPanelTabs();
         ApplyFilesState(_filesState);
-        OutlineTitle.Text = Localizer.T("Panel.Outline").ToUpperInvariant();
+        OutlineTitle.Text = Localizer.T("Panel.Outline");
         OutlineEmptyTitle.Text = Localizer.T("Panel.NoHeadings");
         OutlineEmptyHint.Text = Localizer.T("Panel.NoHeadingsHint");
         FilterBox.PlaceholderText = Localizer.T("Panel.Filter");

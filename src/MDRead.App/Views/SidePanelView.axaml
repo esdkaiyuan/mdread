@@ -62,7 +62,7 @@
                                        TextAlignment="Center"
                                        TextWrapping="Wrap"
                                        MaxWidth="200" />
-                            <Button x:Name="FilesEmptyButton" Classes="accent" HorizontalAlignment="Center" Content="Open Folder" />
+                            <Button x:Name="FilesEmptyButton" Classes="primary" HorizontalAlignment="Center" Content="Open Folder" />
                         </StackPanel>
                     </Grid>
                 </DockPanel>

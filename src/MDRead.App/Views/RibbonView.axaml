@@ -17,8 +17,7 @@
                         HorizontalAlignment="Right"
                         VerticalAlignment="Center"
                         Classes="panelHeader"
-                        Content="⚙"
-                        FontSize="15" />
+                        Padding="6,3" />
             </Grid>
 
             <!-- Two hosts for the same groups. Wide windows lay the groups out in

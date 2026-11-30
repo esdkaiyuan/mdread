@@ -3,9 +3,11 @@ using Avalonia.Controls;
 using Avalonia.Layout;
 using Avalonia.Markup.Xaml;
 using Avalonia.Media;
+using MDRead.App.Controls;
 using MDRead.App.Localization;
 using MDRead.App.Services;
 using MDRead.Core.Settings;
+using IconPath = Avalonia.Controls.Shapes.Path;
 
 namespace MDRead.App.Views;
 
@@ -27,6 +29,19 @@ public partial class RibbonView : UserControl
     public RibbonView()
     {
         InitializeComponent();
+
+        // Drawn rather than typed: the gear character comes back from the
+        // system as a colour emoji on some platforms, which puts a hue on a
+        // screen that is meant to have none.
+        SettingsButton.Content = new IconPath
+        {
+            Data = Icons.Gear(),
+            Classes = { "icon" },
+            Width = 16,
+            Height = 16,
+            Stretch = Stretch.Uniform,
+        };
+
         SettingsButton.Click += (_, _) => Commands?.OpenSettings();
     }
 
@@ -252,8 +267,10 @@ public partial class RibbonView : UserControl
                 Margin = new Thickness(9, 4, 9, 4),
                 // Resolved for the active variant. Looking it up on the
                 // Application returned the light-theme value, which painted a
-                // bright line across the dark ribbon.
-                Background = ThemeResources.Brush("AppBorder", Color.FromRgb(0xE2, 0xE6, 0xEB)),
+                // bright line across the dark ribbon. The fallback is a plain
+                // grey: a hint of blue in a rule is exactly what the palette
+                // is not allowed to have.
+                Background = ThemeResources.Brush("AppBorder", Color.FromRgb(0xDC, 0xDC, 0xDC)),
             });
         }
 

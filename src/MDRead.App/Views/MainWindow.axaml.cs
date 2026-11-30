@@ -17,6 +17,9 @@ public partial class MainWindow : Window
     {
         InitializeComponent();
 
+        // Grey antialiasing, so no glyph carries a colour fringe.
+        TextRendering.UseGreyAntialiasing(this);
+
         var savedWidth = LaunchOptions.Width ?? AppState.Settings.WindowWidth;
         var savedHeight = LaunchOptions.Height ?? AppState.Settings.WindowHeight;
 

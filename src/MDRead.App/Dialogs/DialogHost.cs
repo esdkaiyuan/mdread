@@ -117,33 +117,34 @@ public sealed class DialogHost
         if (_topLevel is not Window owner)
             return null;
 
-        var root = new Grid
-        {
-            Margin = new Thickness(22, 18, 22, 16),
-            RowDefinitions = new RowDefinitions("Auto,Auto"),
-        };
+        // The same card the phone draws on its layer, so a dialog is the same
+        // shape wherever it appears. The only difference is the title: a window
+        // already has one in its title bar, so the card leaves it out.
+        var view = new DialogCardView { ShowTitle = false, Width = card.Width };
+        view.Title = card.Title;
+        view.Body = card.Content;
+        view.Footer = card.Footer;
 
-        root.Children.Add(card.Content);
-
-        if (card.Footer is { } footer)
-        {
-            Grid.SetRow(footer, 1);
-            root.Children.Add(footer);
-        }
+        var padding = new Thickness(20);
 
         var window = new Window
         {
             Title = card.Title,
-            Width = card.Width,
+            Width = card.Width + padding.Left + padding.Right,
+            MaxHeight = Math.Max(240, owner.Bounds.Height - 80),
             SizeToContent = SizeToContent.Height,
             CanResize = false,
             ShowInTaskbar = false,
             WindowStartupLocation = WindowStartupLocation.CenterOwner,
-            Background = ThemeResources.Brush("AppBackground", Colors.White),
-            Content = root,
+            Background = ThemeResources.Brush("AppSurfaceAlt", Color.FromRgb(0xEC, 0xEC, 0xEC)),
+            Content = new Border { Padding = padding, Child = view },
         };
 
         window.KeyDown += (_, e) => Dismiss(card, e);
+
+        // A dialog is its own window, so it does not inherit the setting the
+        // main window made.
+        TextRendering.UseGreyAntialiasing(window);
 
         // Either end can happen first: a button closes the card and with it the
         // window, while the title bar's close button settles the card with null.
@@ -177,23 +178,25 @@ public sealed class DialogHost
         // screen and — because an oversized child is centred, not clipped — slides
         // the body out over the left padding.
         var width = Math.Max(240, Math.Min(card.Width, layer.Bounds.Width - 32));
-        card.Content.MaxWidth = Math.Max(200, width - 40);
+        card.Content.MaxWidth = Math.Max(200, width - 48);
 
         var scrim = new Border
         {
-            Background = new SolidColorBrush(Color.FromArgb(0x66, 0, 0, 0)),
+            Background = ThemeResources.Brush("AppScrim", Color.FromArgb(0x66, 0, 0, 0)),
             Opacity = 0,
         };
 
         var view = new DialogCardView
         {
-            Title = card.Title,
-            Body = card.Content,
-            Footer = card.Footer,
             Width = width,
             MaxHeight = Math.Max(200, layer.Bounds.Height - 48),
+            Margin = new Thickness(16),
             Opacity = 0,
         };
+
+        view.Title = card.Title;
+        view.Body = card.Content;
+        view.Footer = card.Footer;
 
         // A screenshot must not catch a card halfway through its fade. The
         // transition is a frame of animation; a build script wants the card as

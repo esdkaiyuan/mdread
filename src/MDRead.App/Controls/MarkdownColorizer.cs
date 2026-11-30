@@ -87,14 +87,17 @@ public sealed class MarkdownColorizer : DocumentColorizingTransformer
     {
         IBrush Lookup(string key, Color fallback) => ThemeResources.Brush(key, fallback);
 
-        _heading = Lookup("MdHeading", Color.FromRgb(0x0A, 0x56, 0xA8));
-        _emphasis = Lookup("MdEmphasis", Color.FromRgb(0x7A, 0x3E, 0x9D));
-        _code = Lookup("MdCode", Color.FromRgb(0xB3, 0x40, 0x1F));
-        _link = Lookup("MdLink", Color.FromRgb(0x09, 0x69, 0xDA));
-        _quote = Lookup("MdQuote", Color.FromRgb(0x57, 0x60, 0x6A));
-        _listMarker = Lookup("MdListMarker", Color.FromRgb(0x1A, 0x7F, 0x37));
-        _fence = Lookup("MdFence", Color.FromRgb(0x6E, 0x77, 0x81));
-        _marker = Lookup("MdMarker", Color.FromRgb(0x8C, 0x95, 0x9F));
+        // Greys all the way down: the source view is the same document as the
+        // preview, and a colour here that is missing over there would make the
+        // two panes disagree about the same file.
+        _heading = Lookup("MdHeading", Color.FromRgb(0x16, 0x16, 0x16));
+        _emphasis = Lookup("MdEmphasis", Color.FromRgb(0x16, 0x16, 0x16));
+        _code = Lookup("MdCode", Color.FromRgb(0x2B, 0x2B, 0x2B));
+        _link = Lookup("MdLink", Color.FromRgb(0x16, 0x16, 0x16));
+        _quote = Lookup("MdQuote", Color.FromRgb(0x6B, 0x6B, 0x6B));
+        _listMarker = Lookup("MdListMarker", Color.FromRgb(0x6B, 0x6B, 0x6B));
+        _fence = Lookup("MdFence", Color.FromRgb(0x8C, 0x8C, 0x8C));
+        _marker = Lookup("MdMarker", Color.FromRgb(0xA3, 0xA3, 0xA3));
     }
 
     protected override void ColorizeLine(DocumentLine line)

@@ -4,6 +4,7 @@ using Avalonia.Input;
 using Avalonia.Markup.Xaml;
 using Avalonia.Media;
 using AvaloniaEdit;
+using MDRead.App.Services;
 using MDRead.Core.Documents;
 using MDRead.Core.Settings;
 
@@ -33,6 +34,33 @@ public partial class MarkdownEditorView : UserControl
         Editor.TextArea.Caret.PositionChanged += (_, _) => CaretMoved?.Invoke(this, EventArgs.Empty);
         Editor.TextArea.TextEntered += OnTextEntered;
         Editor.AddHandler(KeyDownEvent, OnEditorKeyDown, Avalonia.Interactivity.RoutingStrategies.Tunnel);
+
+        ApplyEditorTheme();
+    }
+
+    /// <summary>
+    /// The editor draws its own furniture — the band that marks the line the
+    /// caret is on, the line numbers — from a palette of its own, which is a
+    /// pale green. In a grey interface that band is the only coloured thing on
+    /// the page, so it is repainted here in the same greys as everything else.
+    /// </summary>
+    private void ApplyEditorTheme()
+    {
+        var view = Editor.TextArea.TextView;
+
+        // The well that marks the current line.
+        var band = ThemeResources.Brush("AppSurfaceAlt", Color.FromRgb(0xEC, 0xEC, 0xEC));
+        view.CurrentLineBackground = band;
+
+        // The rule the editor draws around that well. Left unset — or set to a
+        // transparent brush, which it treats the same way — it falls back to
+        // its own green outline, and that outline is drawn at the edges of the
+        // band whether or not a pen was supplied. Drawing it in the band's own
+        // colour puts the rule inside the well: the line reads as one soft
+        // patch of grey, with no edge and no colour.
+        view.CurrentLineBorder = new Pen(band, 1);
+
+        Editor.LineNumbersForeground = ThemeResources.Brush("AppTextMuted", Color.FromRgb(0x6B, 0x6B, 0x6B));
     }
 
     /// <summary>Raised whenever the caret or selection moves.</summary>
@@ -90,6 +118,7 @@ public partial class MarkdownEditorView : UserControl
     public void RefreshTheme()
     {
         _colorizer.ApplyTheme();
+        ApplyEditorTheme();
         Editor.TextArea.TextView.Redraw();
     }
 

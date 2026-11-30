@@ -1,8 +1,7 @@
-using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Media;
-using MDRead.App.Services;
 using MDRead.App.Localization;
+using MDRead.App.Services;
 
 namespace MDRead.App.Dialogs;
 
@@ -11,7 +10,7 @@ public static class LanguageDialog
     /// <summary>Returns the chosen language code, or null when cancelled.</summary>
     public static async Task<string?> ShowAsync(DialogHost host)
     {
-        var card = DialogKit.CreateFrame(Localizer.T("Dlg.Language"), out var content, width: 340);
+        var card = DialogKit.CreateFrame(Localizer.T("Dlg.Language"), out var content, DialogKit.WidthSmall);
         var footer = DialogKit.CreateFooter(card);
 
         var list = new ListBox { MinHeight = 90 };
@@ -26,11 +25,7 @@ public static class LanguageDialog
             list.SelectedIndex = 0;
 
         content.Children.Add(list);
-        content.Children.Add(new TextBlock
-        {
-            Text = Localizer.T("Dlg.LanguageHint"),
-            Classes = { "caption" },
-        });
+        content.Children.Add(DialogKit.Hint(Localizer.T("Dlg.LanguageHint")));
 
         string? result = null;
         footer.Children.Add(DialogKit.FooterButton(
@@ -53,15 +48,18 @@ public static class AboutDialog
 {
     public static async Task ShowAsync(DialogHost host)
     {
-        var card = DialogKit.CreateFrame("MDRead", out var content, width: 380);
+        var card = DialogKit.CreateFrame(Localizer.T("Dlg.About"), out var content, DialogKit.WidthSmall);
         var footer = DialogKit.CreateFooter(card);
 
+        // The name is set large, but in the same ink as everything else. A
+        // product name in colour would be the one loud thing in a grey
+        // interface.
         content.Children.Add(new TextBlock
         {
             Text = "MDRead",
-            FontSize = 26,
+            FontSize = 24,
             FontWeight = FontWeight.Bold,
-            Foreground = ThemeResources.Brush("AppText", Color.FromRgb(0x1F, 0x23, 0x28)),
+            Foreground = ThemeResources.Brush("AppText", Color.FromRgb(0x16, 0x16, 0x16)),
         });
 
         content.Children.Add(new TextBlock
@@ -70,20 +68,10 @@ public static class AboutDialog
             Classes = { "caption" },
         });
 
-        content.Children.Add(new TextBlock
-        {
-            Text = Localizer.T("Dlg.About.Tagline"),
-            TextWrapping = TextWrapping.Wrap,
-            Foreground = ThemeResources.Brush("AppText", Color.FromRgb(0x1F, 0x23, 0x28)),
-        });
+        content.Children.Add(DialogKit.Body(Localizer.T("Dlg.About.Tagline")));
 
-        content.Children.Add(new TextBlock
-        {
-            Text = Localizer.T("Dlg.About.BuiltWith") + " " + AppInfo.FrameworkVersion,
-            Classes = { "caption" },
-            TextWrapping = TextWrapping.Wrap,
-            Margin = new Thickness(0, 6, 0, 0),
-        });
+        content.Children.Add(DialogKit.Hint(
+            Localizer.T("Dlg.About.BuiltWith") + " " + AppInfo.FrameworkVersion));
 
         footer.Children.Add(DialogKit.FooterButton(
             new DialogButton(Localizer.T("Dlg.Close"), "close", IsDefault: true, IsAccent: true),
@@ -99,7 +87,7 @@ public static class RecentDialog
     /// <summary>Returns the chosen path, or null when the dialog was dismissed.</summary>
     public static async Task<string?> ShowAsync(DialogHost host, IReadOnlyList<string> files)
     {
-        var card = DialogKit.CreateFrame(Localizer.T("Dlg.Recent"), out var content, width: 520);
+        var card = DialogKit.CreateFrame(Localizer.T("Dlg.Recent"), out var content, DialogKit.WidthWide);
         var footer = DialogKit.CreateFooter(card);
 
         string? result = null;
@@ -107,12 +95,7 @@ public static class RecentDialog
 
         if (files.Count == 0)
         {
-            content.Children.Add(new TextBlock
-            {
-                Text = Localizer.T("Dlg.Recent.Empty"),
-                Classes = { "caption" },
-                TextWrapping = TextWrapping.Wrap,
-            });
+            content.Children.Add(DialogKit.Hint(Localizer.T("Dlg.Recent.Empty")));
         }
         else
         {

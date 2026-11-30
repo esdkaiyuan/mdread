@@ -1,7 +1,12 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.Linq;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
+using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using Avalonia.Styling;
 using MDRead.App.Localization;
@@ -58,6 +63,7 @@ public partial class App : Application
 
         base.OnFrameworkInitializationCompleted();
     }
+
 
     /// <summary>
     /// Exports the open document as a PDF and quits. It exists so the export path

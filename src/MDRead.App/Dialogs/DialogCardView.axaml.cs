@@ -1,6 +1,9 @@
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.LogicalTree;
 using Avalonia.Markup.Xaml;
+using Avalonia.Media;
+using MDRead.App.Services;
 
 namespace MDRead.App.Dialogs;
 
@@ -16,6 +19,30 @@ public partial class DialogCardView : UserControl
         InitializeComponent();
 
         CloseButton.Click += (_, _) => CloseRequested?.Invoke(this, EventArgs.Empty);
+
+        ApplyShadow();
+
+        // The shadow is the one part of the card that cannot be a DynamicResource,
+        // so it is re-resolved when the theme changes.
+        if (Application.Current is { } app)
+            app.ActualThemeVariantChanged += (_, _) => ApplyShadow();
+    }
+
+    /// <summary>
+    /// The card's only soft edge. It comes from the palette rather than a hex
+    /// value, so the dark theme can deepen it instead of leaving a black shadow
+    /// on a black background.
+    /// </summary>
+    private void ApplyShadow()
+    {
+        CardBorder.BoxShadow = new BoxShadows(new BoxShadow
+        {
+            OffsetX = 0,
+            OffsetY = 10,
+            Blur = 30,
+            Spread = 0,
+            Color = ThemeResources.Color("AppShadow", Color.FromArgb(0x40, 0, 0, 0)),
+        });
     }
 
     public string Title
@@ -23,9 +50,16 @@ public partial class DialogCardView : UserControl
         set
         {
             TitleText.Text = value;
-            TitleRow.IsVisible = !string.IsNullOrEmpty(value);
+            TitleRow.IsVisible = ShowTitle && !string.IsNullOrEmpty(value);
         }
     }
+
+    /// <summary>
+    /// Whether the card draws its own title. A desktop window already has one
+    /// in its title bar, so the card leaves it out there; a phone has no title
+    /// bar and needs the card to carry it.
+    /// </summary>
+    public bool ShowTitle { get; set; } = true;
 
     public Control? Body
     {
@@ -44,7 +78,7 @@ public partial class DialogCardView : UserControl
                 return;
 
             FooterHost.Content = value;
-            FooterHost.IsVisible = true;
+            FooterRow.IsVisible = true;
         }
     }
 

@@ -23,7 +23,7 @@
                 <DockPanel Grid.Column="2" LastChildFill="True">
                     <!-- Open document tabs -->
                     <Border DockPanel.Dock="Top"
-                            Height="34"
+                            Height="{DynamicResource DocumentTabHeight}"
                             Background="{DynamicResource AppSurface}"
                             BorderBrush="{DynamicResource AppBorder}"
                             BorderThickness="0,0,0,1">
@@ -67,7 +67,7 @@
                 <Border x:Name="PanelScrim"
                         Grid.ColumnSpan="3"
                         IsVisible="False"
-                        Background="#4D000000" />
+                        Background="{DynamicResource AppScrim}" />
 
                 <views:SidePanelView x:Name="SidePanel" Grid.Column="0" />
 

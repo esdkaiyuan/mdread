@@ -1,8 +1,4 @@
-using Avalonia;
 using Avalonia.Controls;
-using Avalonia.Layout;
-using Avalonia.Media;
-using MDRead.App.Services;
 using MDRead.App.Localization;
 using MDRead.Core.Settings;
 
@@ -43,7 +39,7 @@ public static class SettingsDialog
 
     public static async Task<AppSettings?> ShowAsync(DialogHost host, AppSettings current)
     {
-        var card = DialogKit.CreateFrame(Localizer.T("Dlg.Settings"), out var content, width: 500);
+        var card = DialogKit.CreateFrame(Localizer.T("Dlg.Settings"), out var content, DialogKit.WidthMedium);
         var footer = DialogKit.CreateFooter(card);
 
         // Editor
@@ -59,7 +55,6 @@ public static class SettingsDialog
             Maximum = 32,
             Increment = 1,
             FormatString = "0",
-            MinWidth = 110,
         };
 
         var tabBox = new NumericUpDown
@@ -69,16 +64,15 @@ public static class SettingsDialog
             Maximum = 8,
             Increment = 1,
             FormatString = "0",
-            MinWidth = 110,
         };
 
         var wrapCheck = new CheckBox { Content = Localizer.T("Dlg.WordWrap"), IsChecked = current.WordWrap };
         var numbersCheck = new CheckBox { Content = Localizer.T("Dlg.LineNumbers"), IsChecked = current.ShowLineNumbers };
 
-        content.Children.Add(Section(Localizer.T("Dlg.Settings.Editor")));
+        content.Children.Add(DialogKit.FirstSection(Localizer.T("Dlg.Settings.Editor")));
         content.Children.Add(DialogKit.Field(Localizer.T("Dlg.Font"), fontBox));
-        content.Children.Add(DialogKit.Field(Localizer.T("Dlg.FontSize"), Row(sizeBox)));
-        content.Children.Add(DialogKit.Field(Localizer.T("Dlg.TabWidth"), Row(tabBox)));
+        content.Children.Add(DialogKit.Field(Localizer.T("Dlg.FontSize"), sizeBox));
+        content.Children.Add(DialogKit.Field(Localizer.T("Dlg.TabWidth"), tabBox));
         content.Children.Add(wrapCheck);
         content.Children.Add(numbersCheck);
 
@@ -97,11 +91,10 @@ public static class SettingsDialog
                 "dark" => 2,
                 _ => 0,
             },
-            MinWidth = 200,
         };
 
-        content.Children.Add(Section(Localizer.T("Dlg.Settings.Appearance")));
-        content.Children.Add(DialogKit.Field(Localizer.T("Dlg.Theme"), Row(themeBox)));
+        content.Children.Add(DialogKit.Section(Localizer.T("Dlg.Settings.Appearance")));
+        content.Children.Add(DialogKit.Field(Localizer.T("Dlg.Theme"), themeBox));
 
         // Language
         var languageBox = new ComboBox
@@ -109,11 +102,10 @@ public static class SettingsDialog
             ItemsSource = Localizer.Available.Select(l => l.Label).ToList(),
             SelectedIndex = Math.Max(0, Localizer.Available.ToList()
                 .FindIndex(l => l.Code == current.Language)),
-            MinWidth = 200,
         };
 
-        content.Children.Add(Section(Localizer.T("Dlg.Settings.General")));
-        content.Children.Add(DialogKit.Field(Localizer.T("Dlg.Language"), Row(languageBox)));
+        content.Children.Add(DialogKit.Section(Localizer.T("Dlg.Settings.General")));
+        content.Children.Add(DialogKit.Field(Localizer.T("Dlg.Language"), languageBox));
 
         AppSettings? result = null;
         footer.Children.Add(DialogKit.FooterButton(
@@ -142,23 +134,4 @@ public static class SettingsDialog
         await host.ShowAsync(card);
         return result;
     }
-
-    /// <summary>
-    /// A heading between groups of fields. It is darker than the labels under
-    /// it, so the eye can tell a section from a field without reading both.
-    /// </summary>
-    private static TextBlock Section(string text) => new()
-    {
-        Text = text,
-        FontSize = 11,
-        FontWeight = FontWeight.SemiBold,
-        Foreground = ThemeResources.Brush("AppText", Color.FromRgb(0x1F, 0x23, 0x28)),
-        Margin = new Thickness(0, 12, 0, 2),
-    };
-
-    private static StackPanel Row(Control child) => new()
-    {
-        Orientation = Orientation.Horizontal,
-        Children = { child },
-    };
 }

@@ -42,6 +42,10 @@ public partial class MainView : UserControl, IMainCommands
     {
         InitializeComponent();
 
+        // On a phone this is the root of the whole interface, so the setting
+        // belongs here as well as on the desktop window.
+        TextRendering.UseGreyAntialiasing(this);
+
         _refresh = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(200) };
         _refresh.Tick += (_, _) =>
         {
@@ -116,7 +120,7 @@ public partial class MainView : UserControl, IMainCommands
                         Localizer.T("Dlg.UnsavedTitle"),
                         $"{label}\n\n{Localizer.T("Dlg.UnsavedBody")}",
                         new DialogButton(Localizer.T("Dlg.Save"), "save", IsDefault: true, IsAccent: true),
-                        new DialogButton(Localizer.T("Dlg.Discard"), "discard"),
+                        new DialogButton(Localizer.T("Dlg.Discard"), "discard", IsDanger: true),
                         new DialogButton(Localizer.T("Dlg.Cancel"), "cancel"));
                 }
 
@@ -375,7 +379,7 @@ public partial class MainView : UserControl, IMainCommands
             Localizer.T("Dlg.UnsavedTitle"),
             $"{document.DisplayName}\n\n{Localizer.T("Dlg.UnsavedBody")}",
             new DialogButton(Localizer.T("Dlg.Save"), "save", IsDefault: true, IsAccent: true),
-            new DialogButton(Localizer.T("Dlg.Discard"), "discard"),
+            new DialogButton(Localizer.T("Dlg.Discard"), "discard", IsDanger: true),
             new DialogButton(Localizer.T("Dlg.Cancel"), "cancel"));
 
         return choice switch
@@ -525,7 +529,6 @@ public partial class MainView : UserControl, IMainCommands
             {
                 Text = document.DisplayName + (document.IsModified ? " •" : string.Empty),
                 VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center,
-                FontSize = 12.5,
             };
 
             var row = new StackPanel
@@ -535,11 +538,12 @@ public partial class MainView : UserControl, IMainCommands
                 Children = { label },
             };
 
+            // The look of a tab is in Styles/Controls.axaml, so the ribbon, the
+            // panel and the document strip cannot drift apart.
             var tab = new Button
             {
                 Content = row,
                 Classes = { "documentTab" },
-                Padding = new Thickness(10, 4),
             };
 
             if (ReferenceEquals(document, _active))
@@ -552,8 +556,6 @@ public partial class MainView : UserControl, IMainCommands
             {
                 Content = "×",
                 Classes = { "tabClose" },
-                FontSize = 13,
-                Padding = new Thickness(3, 0),
                 VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center,
             };
             close.Click += (_, _) => _ = CloseAsync(document);
@@ -888,6 +890,12 @@ public partial class MainView : UserControl, IMainCommands
         // preview and the syntax colours have to be produced again. The preview
         // has to be forced: the text did not change, only the palette did.
         EditorView.RefreshTheme();
+
+        // The ribbon's group separators are built in code, and code cannot
+        // follow a theme change on its own. Rebuilding is the cheapest way to
+        // let them pick up the new palette.
+        Ribbon.Rebuild();
+
         if (_active is not null)
             PreviewView.Render(_active.Text, _active.DirectoryPath, keepScrollPosition: true, force: true);
     }
@@ -1008,7 +1016,7 @@ public partial class MainView : UserControl, IMainCommands
         {
             var choice = await DialogKit.AskAsync(dialogs, Localizer.T("Dlg.Reload.Title"),
                 $"{_active.DisplayName}\n\n{Localizer.T("Dlg.Reload.Body")}",
-                new DialogButton(Localizer.T("Dlg.Discard"), "reload", IsDefault: true, IsAccent: true),
+                new DialogButton(Localizer.T("Dlg.Discard"), "reload", IsDefault: true, IsDanger: true),
                 new DialogButton(Localizer.T("Dlg.Cancel"), "cancel"));
 
             if (choice != "reload")

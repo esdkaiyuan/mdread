@@ -14,7 +14,7 @@ public static class InsertDialogs
 {
     public static async Task<TableRequest?> ShowTableAsync(DialogHost host)
     {
-        var card = DialogKit.CreateFrame(Localizer.T("Dlg.Table"), out var content, width: 380);
+        var card = DialogKit.CreateFrame(Localizer.T("Dlg.Table"), out var content, DialogKit.WidthSmall);
         var footer = DialogKit.CreateFooter(card);
 
         var rows = new NumericUpDown { Value = 3, Minimum = 1, Maximum = 50, Increment = 1, FormatString = "0" };
@@ -44,7 +44,7 @@ public static class InsertDialogs
 
     public static async Task<ImageRequest?> ShowImageAsync(DialogHost host)
     {
-        var card = DialogKit.CreateFrame(Localizer.T("Dlg.Image"), out var content, width: 540);
+        var card = DialogKit.CreateFrame(Localizer.T("Dlg.Image"), out var content, DialogKit.WidthWide);
         var footer = DialogKit.CreateFooter(card);
 
         var pathBox = new TextBox();
@@ -57,8 +57,8 @@ public static class InsertDialogs
         browse.Margin = new Thickness(8, 0, 0, 0);
         pathRow.Children.Add(browse);
 
-        content.Children.Add(DialogKit.Field(Localizer.T("Dlg.Image.Path"), pathRow, labelWidth: 90));
-        content.Children.Add(DialogKit.Field(Localizer.T("Dlg.Image.Alt"), altBox, labelWidth: 90));
+        content.Children.Add(DialogKit.Field(Localizer.T("Dlg.Image.Path"), pathRow));
+        content.Children.Add(DialogKit.Field(Localizer.T("Dlg.Image.Alt"), altBox));
 
         browse.Click += async (_, _) =>
         {

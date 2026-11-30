@@ -21,20 +21,24 @@ public sealed record MarkdownPalette(
     IBrush Border,
     IBrush Surface,
     IBrush CodeText,
-    IBrush QuoteBar)
+    IBrush QuoteBar,
+    IBrush OnAccent)
 {
     public static MarkdownPalette FromResources()
     {
         IBrush Get(string key, Color fallback) => ThemeResources.Brush(key, fallback);
 
+        // A document has no colour of its own. Structure comes from weight,
+        // size, an underline and a tinted well, so the text can stay ink.
         return new MarkdownPalette(
-            Text: Get("AppText", Color.FromRgb(0x1F, 0x23, 0x28)),
-            Muted: Get("AppTextMuted", Color.FromRgb(0x65, 0x6D, 0x76)),
-            Accent: Get("AppAccent", Color.FromRgb(0x09, 0x69, 0xDA)),
-            Border: Get("AppBorder", Color.FromRgb(0xD8, 0xDE, 0xE4)),
-            Surface: Get("AppSurface", Color.FromRgb(0xF6, 0xF8, 0xFA)),
-            CodeText: Get("MdCode", Color.FromRgb(0xB3, 0x40, 0x1F)),
-            QuoteBar: Get("AppBorderStrong", Color.FromRgb(0xC3, 0xCB, 0xD3)));
+            Text: Get("AppText", Color.FromRgb(0x16, 0x16, 0x16)),
+            Muted: Get("AppTextMuted", Color.FromRgb(0x6B, 0x6B, 0x6B)),
+            Accent: Get("AppText", Color.FromRgb(0x16, 0x16, 0x16)),
+            Border: Get("AppBorder", Color.FromRgb(0xDC, 0xDC, 0xDC)),
+            Surface: Get("AppCodeBg", Color.FromRgb(0xF0, 0xF0, 0xF0)),
+            CodeText: Get("AppText", Color.FromRgb(0x16, 0x16, 0x16)),
+            QuoteBar: Get("AppBorderStrong", Color.FromRgb(0xB8, 0xB8, 0xB8)),
+            OnAccent: Get("AppBackground", Colors.White));
     }
 
     /// <summary>
@@ -43,25 +47,27 @@ public sealed record MarkdownPalette(
     /// in, unless the caller asks for the dark one.
     /// </summary>
     public static MarkdownPalette Light { get; } = new(
-        Text: new SolidColorBrush(Color.FromRgb(0x1F, 0x23, 0x28)),
-        Muted: new SolidColorBrush(Color.FromRgb(0x65, 0x6D, 0x76)),
-        Accent: new SolidColorBrush(Color.FromRgb(0x09, 0x69, 0xDA)),
-        Border: new SolidColorBrush(Color.FromRgb(0xD8, 0xDE, 0xE4)),
-        Surface: new SolidColorBrush(Color.FromRgb(0xF6, 0xF8, 0xFA)),
-        CodeText: new SolidColorBrush(Color.FromRgb(0xB3, 0x40, 0x1F)),
-        QuoteBar: new SolidColorBrush(Color.FromRgb(0xC3, 0xCB, 0xD3)));
+        Text: new SolidColorBrush(Color.FromRgb(0x16, 0x16, 0x16)),
+        Muted: new SolidColorBrush(Color.FromRgb(0x6B, 0x6B, 0x6B)),
+        Accent: new SolidColorBrush(Color.FromRgb(0x16, 0x16, 0x16)),
+        Border: new SolidColorBrush(Color.FromRgb(0xDC, 0xDC, 0xDC)),
+        Surface: new SolidColorBrush(Color.FromRgb(0xF0, 0xF0, 0xF0)),
+        CodeText: new SolidColorBrush(Color.FromRgb(0x16, 0x16, 0x16)),
+        QuoteBar: new SolidColorBrush(Color.FromRgb(0xB8, 0xB8, 0xB8)),
+        OnAccent: new SolidColorBrush(Colors.White));
 
     public static MarkdownPalette Dark { get; } = new(
-        Text: new SolidColorBrush(Color.FromRgb(0xD8, 0xDB, 0xE0)),
-        Muted: new SolidColorBrush(Color.FromRgb(0x9A, 0xA0, 0xA8)),
-        Accent: new SolidColorBrush(Color.FromRgb(0x6C, 0xB0, 0xF5)),
-        Border: new SolidColorBrush(Color.FromRgb(0x3A, 0x3D, 0x42)),
-        Surface: new SolidColorBrush(Color.FromRgb(0x26, 0x28, 0x2C)),
-        CodeText: new SolidColorBrush(Color.FromRgb(0xFF, 0xA6, 0x57)),
-        QuoteBar: new SolidColorBrush(Color.FromRgb(0x4A, 0x4E, 0x55)));
+        Text: new SolidColorBrush(Color.FromRgb(0xE6, 0xE6, 0xE6)),
+        Muted: new SolidColorBrush(Color.FromRgb(0x9A, 0x9A, 0x9A)),
+        Accent: new SolidColorBrush(Color.FromRgb(0xE6, 0xE6, 0xE6)),
+        Border: new SolidColorBrush(Color.FromRgb(0x3A, 0x3A, 0x3A)),
+        Surface: new SolidColorBrush(Color.FromRgb(0x29, 0x29, 0x29)),
+        CodeText: new SolidColorBrush(Color.FromRgb(0xE6, 0xE6, 0xE6)),
+        QuoteBar: new SolidColorBrush(Color.FromRgb(0x56, 0x56, 0x56)),
+        OnAccent: new SolidColorBrush(Color.FromRgb(0x1B, 0x1B, 0x1B)));
 
     public static Color Background(ExportTheme theme) =>
-        theme == ExportTheme.Dark ? Color.FromRgb(0x1E, 0x1F, 0x22) : Colors.White;
+        theme == ExportTheme.Dark ? Color.FromRgb(0x1B, 0x1B, 0x1B) : Colors.White;
 }
 
 /// <summary>
@@ -262,9 +268,8 @@ public static class MarkdownRenderer
             // Task list items carry their checkbox as a TaskList inline at the
             // start of the first paragraph; the bullet would double it up.
             var firstParagraph = item.OfType<ParagraphBlock>().FirstOrDefault();
-            var isTask = firstParagraph?.Inline?.FirstChild is TaskList task;
-            if (isTask && firstParagraph?.Inline?.FirstChild is TaskList checkedTask)
-                marker = checkedTask.Checked ? "☑" : "☐";
+            var isTask = firstParagraph?.Inline?.FirstChild is TaskList;
+            var checkedTask = firstParagraph?.Inline?.FirstChild as TaskList;
 
             var row = new Grid
             {
@@ -272,16 +277,33 @@ public static class MarkdownRenderer
                 Margin = new Thickness(list.IsOrdered ? 4 : 0, 0, 0, 0),
             };
 
-            var markerText = new TextBlock
+            Control markerControl;
+            if (isTask)
             {
-                Text = marker,
-                Foreground = palette.Muted,
-                Margin = new Thickness(0, 0, 8, 0),
-                VerticalAlignment = VerticalAlignment.Top,
-                MinWidth = list.IsOrdered ? 18 : 10,
-            };
-            Grid.SetColumn(markerText, 0);
-            row.Children.Add(markerText);
+                // Drawn, not typed: the ballot characters come back from the
+                // system as a colour emoji on most platforms.
+                markerControl = Icons.CheckBox(
+                    checkedTask?.Checked == true,
+                    palette.Accent,
+                    palette.OnAccent,
+                    palette.Border);
+
+                markerControl.Margin = new Thickness(0, 2, 8, 0);
+            }
+            else
+            {
+                markerControl = new TextBlock
+                {
+                    Text = marker,
+                    Foreground = palette.Muted,
+                    Margin = new Thickness(0, 0, 8, 0),
+                    VerticalAlignment = VerticalAlignment.Top,
+                    MinWidth = list.IsOrdered ? 18 : 10,
+                };
+            }
+
+            Grid.SetColumn(markerControl, 0);
+            row.Children.Add(markerControl);
 
             var content = new StackPanel();
             foreach (var child in item)
@@ -496,7 +518,13 @@ public static class MarkdownRenderer
                     if (skipTaskList)
                         break;
 
-                    target.Add(StyledRun(task.Checked ? "☑ " : "☐ ", italic, bold, palette.Text));
+                    // The same drawn box the list marker uses, for a task list
+                    // that appears inside a paragraph rather than at the head
+                    // of a list item.
+                    var box = Icons.CheckBox(task.Checked, palette.Accent, palette.OnAccent, palette.Border);
+                    box.VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center;
+                    box.Margin = new Thickness(0, 0, 4, 0);
+                    target.Add(new InlineUIContainer(box));
                     break;
 
                 case ContainerInline nested:
