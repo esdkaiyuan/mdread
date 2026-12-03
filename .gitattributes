@@ -1,0 +1,22 @@
+# The repository decides its own line endings, not the machine it is cloned
+# on. A clone of this repository must produce the same bytes on Windows, on
+# Linux and on macOS, whatever core.autocrlf happens to be set to there.
+#
+# Text is stored with LF and checked out with LF. The stored form is what the
+# build reads, so a Windows checkout and a Linux checkout compile the same
+# bytes and a diff never shows a whole file as changed because of its endings.
+* text=auto eol=lf
+
+# A Windows batch file needs its carriage returns to run: cmd.exe can misread
+# a label or a goto in a file that ends its lines with LF alone.
+*.bat text eol=crlf
+
+# These are read as images, not text. Saying so keeps git from touching a
+# single byte of them, whatever it guesses from the content.
+*.png binary
+*.ico binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.woff binary
+*.woff2 binary

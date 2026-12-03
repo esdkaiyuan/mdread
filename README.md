@@ -72,14 +72,25 @@ src/
   MDRead.Android/   Android activity host.
   MDRead.iOS/       iOS app delegate host.
 tests/
-  MDRead.Core.Tests/  50 tests over the parts that are easy to get wrong.
+  MDRead.Core.Tests/  59 tests over the parts that are easy to get wrong.
 tools/pdf_probe.py    Reads an exported PDF back and checks its structure.
 tools/png_probe.py    Reads pixels out of a screenshot without any image library.
 tools/platform_palette.py  Keeps the platform theme's palette free of colour.
 tools/platform_probe/ A development tool that audits that palette at runtime.
 tools/string_keys.py  Checks that every UI string exists in both dictionaries.
+tools/line_endings.py  Checks that the files still have the endings the
+                      repository says they should have.
 legacy/qt/            The previous Qt implementation, kept for reference.
 ```
+
+The repository decides its own line endings, in `.gitattributes`: text is
+stored with LF and checked out with LF, so a clone produces the same bytes on
+Windows as on Linux, whatever `core.autocrlf` is set to on the machine that
+cloned it. A Windows batch file is the one exception and is checked out with
+CRLF, because `cmd.exe` misreads a label in a file whose lines end with LF
+alone. Without that file the answer to "what ends a line here" lived in one
+person's global git configuration, and two clones of the same commit could
+differ.
 
 ## What works
 
@@ -244,6 +255,15 @@ python tools/platform_palette.py          # regenerate
 python tools/platform_palette.py check    # fail if stale, coloured or mistyped
 ```
 
+`tools/line_endings.py` is the same kind of gate for the bytes themselves. It
+checks the working tree, or with `--index` what is about to be committed, and
+fails if a file's line endings are not the ones `.gitattributes` promises:
+
+```bash
+python tools/line_endings.py           # fail if a file's endings drifted
+python tools/line_endings.py --index   # check what is staged for commit
+```
+
 These are how the screenshots in `docs/` were produced, and how layout
 regressions get caught in a build script.
 
@@ -318,5 +338,9 @@ MDRead 是一个 Markdown 编辑器，支持实时预览、文件树、大纲和
   连窗口的关闭按钮也只是变灰而不变红。平台自带的控件同样受约束，平台调色板由
   `tools/platform_palette.py` 统一中性化后生成，用 `check` 可验证是否还有残留颜色
 - 图标是画出来的路径而非字符：⚙、☑ 这类字符会交给彩色 emoji 字体渲染，颜色不受控
+- 换行符由仓库自己定，不看机器的全局 git 配置：`.gitattributes` 规定文本一律以 LF
+  存储、以 LF 检出（只有 `.bat` 例外，检出为 CRLF），所以同一个 commit 在 Windows
+  和 Linux 上检出的字节完全一致。`tools/line_endings.py` 可检查工作区或暂存区
+  是否有人把换行符改乱了
 
 `legacy/qt/` 保留上一版 Qt 实现，仅供对照。
