@@ -38,6 +38,9 @@ public partial class MainWindow : Window
     /// <summary>Exports the open document as a PDF; used by the headless smoke test.</summary>
     public bool ExportPdf(string path) => Shell.ExportPdf(path);
 
+    /// <summary>Exports the open document as an HTML page; used by the headless smoke test.</summary>
+    public bool ExportHtml(string path) => Shell.ExportHtml(path);
+
     /// <summary>Closes the dialog in front; used by the headless smoke test.</summary>
     public void DismissTopDialog() => Shell.DismissTopDialog();
 

@@ -30,6 +30,9 @@ public static class LaunchOptions
     /// <summary>When set, the document is exported as a PDF here and the app quits.</summary>
     public static string? PdfPath { get; set; }
 
+    /// <summary>When set, the document is exported as an HTML page here and the app quits.</summary>
+    public static string? HtmlPath { get; set; }
+
     /// <summary>
     /// Draws dialogs inside the view instead of opening a window, which is what a
     /// phone does. Used to photograph the card on a desktop.
@@ -84,6 +87,8 @@ public static class LaunchOptions
                 ScreenshotPath = arg["--shot=".Length..];
             else if (arg.StartsWith("--pdf=", StringComparison.Ordinal))
                 PdfPath = arg["--pdf=".Length..];
+            else if (arg.StartsWith("--html=", StringComparison.Ordinal))
+                HtmlPath = arg["--html=".Length..];
             else if (arg.StartsWith("--dialog=", StringComparison.Ordinal))
                 Dialog = arg["--dialog=".Length..];
             else if (arg.StartsWith("--dialog-close=", StringComparison.Ordinal))

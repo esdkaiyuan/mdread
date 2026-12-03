@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using MDRead.Core.Export;
 using MDRead.Core.Search;
 using MDRead.Core.Settings;
@@ -191,6 +192,43 @@ public class ExportTests
     {
         var html = HtmlExporter.ToStandaloneHtml("text", "t", ExportTheme.Dark);
 
-        Assert.Contains("#1e1f22", html);
+        Assert.Contains("#1b1b1b", html);
     }
+
+    [Fact]
+    public void TheExportHasNoColourInIt()
+    {
+        var light = HtmlExporter.ToStandaloneHtml("# Title\n\nA [link](https://example.com).",
+                                                 "Title", ExportTheme.Light);
+        var dark = HtmlExporter.ToStandaloneHtml("# Title\n\nA [link](https://example.com).",
+                                                "Title", ExportTheme.Dark);
+
+        foreach (var page in new[] { light, dark })
+        {
+            foreach (var hex in HexColours(page))
+            {
+                var red = Convert.ToInt32(hex[..2], 16);
+                var green = Convert.ToInt32(hex[2..4], 16);
+                var blue = Convert.ToInt32(hex[4..], 16);
+
+                Assert.True(red == green && green == blue,
+                            $"{hex} is not a grey, so the exported page is not monochrome");
+            }
+        }
+    }
+
+    [Fact]
+    public void ALinkInTheExportIsUnderlinedInk()
+    {
+        var html = HtmlExporter.ToStandaloneHtml("text", "t", ExportTheme.Light);
+
+        // The same rule the preview follows: a link is ink with a line under
+        // it, not a colour.
+        Assert.Contains("text-decoration: underline", html);
+        Assert.DoesNotContain("#0969da", html);
+    }
+
+    private static IEnumerable<string> HexColours(string html) =>
+        Regex.Matches(html, @"#([0-9a-fA-F]{6})\b")
+            .Select(match => match.Groups[1].Value);
 }

@@ -52,6 +52,9 @@ public partial class App : Application
                 if (LaunchOptions.PdfPath is { } pdf)
                     ExportPdfAndExit(window, pdf);
 
+                if (LaunchOptions.HtmlPath is { } html)
+                    ExportHtmlAndExit(window, html);
+
                 break;
 
             case ISingleViewApplicationLifetime singleView:
@@ -85,6 +88,31 @@ public partial class App : Application
         catch (Exception ex)
         {
             Console.Error.WriteLine($"pdf export failed: {ex.Message}");
+        }
+
+        window.Close();
+    }
+
+    /// <summary>
+    /// Exports the open document as a standalone HTML page and quits. It is the
+    /// counterpart of the PDF export, and it exists for the same reason: the
+    /// exported palette has to be checkable without a person opening the file.
+    /// </summary>
+    private static async void ExportHtmlAndExit(MainWindow window, string path)
+    {
+        await Task.Delay(1200);
+
+        try
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+            if (window.ExportHtml(path))
+                Console.WriteLine($"exported -> {path}");
+            else
+                Console.Error.WriteLine("nothing to export");
+        }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine($"html export failed: {ex.Message}");
         }
 
         window.Close();

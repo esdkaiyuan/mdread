@@ -72,7 +72,7 @@ src/
   MDRead.Android/   Android activity host.
   MDRead.iOS/       iOS app delegate host.
 tests/
-  MDRead.Core.Tests/  48 tests over the parts that are easy to get wrong.
+  MDRead.Core.Tests/  50 tests over the parts that are easy to get wrong.
 tools/pdf_probe.py    Reads an exported PDF back and checks its structure.
 tools/png_probe.py    Reads pixels out of a screenshot without any image library.
 tools/platform_palette.py  Keeps the platform theme's palette free of colour.
@@ -117,7 +117,9 @@ legacy/qt/            The previous Qt implementation, kept for reference.
   desktop, a centred card on a scrim over the document where the platform has one
   view instead of windows. The same dialog code runs on both.
 - **Export** — self-contained HTML (styles embedded, opens offline) and a real
-  PDF, laid out at A4 and rendered at 150 dpi.
+  PDF, laid out at A4 and rendered at 150 dpi. The exported page carries the
+  same monochrome rule as the interface: its palette is the application's own
+  greys, and a link in it is underlined ink rather than blue.
 - **One colour, and it is none.** The interface is monochrome: there is no hue
   anywhere in it, only ink on paper. A selected row is a grey well with a dark
   bar down its side, a destructive action is bold ink in an outlined button, a
@@ -250,12 +252,19 @@ Two more put the cursor somewhere particular, which is how the outline can be
 photographed following it: `--caret=22` puts the caret on a line, and
 `--new=3` opens three empty buffers so the names on the tabs can be read.
 
+The exports can be checked the same way, without opening a dialog: `--pdf=`
+writes a PDF and `--html=` writes a standalone page, and both quit afterwards.
+The page is the interesting one, because its palette is a second copy of the
+interface's — a blue link in it would be the one place the rule slipped.
+
 ```bash
 dotnet run --project src/MDRead.Desktop -- --tab=view --lang=zh \
   --shot=out/view-zh.png docs/sample.md
 
 dotnet run --project src/MDRead.Desktop -- --panel-tab=outline --caret=22 \
   --shot=out/outline.png docs/sample.md
+
+dotnet run --project src/MDRead.Desktop -- --html=out/page.html docs/sample.md
 ```
 
 `tools/string_keys.py` covers the other half of the interface: a missing string

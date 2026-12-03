@@ -46,15 +46,19 @@ public static class HtmlExporter
     private static string stylesheet(ExportTheme theme)
     {
         var dark = theme == ExportTheme.Dark;
-        var background = dark ? "#1e1f22" : "#ffffff";
-        var foreground = dark ? "#d8dbe0" : "#1f2328";
-        var muted = dark ? "#9aa0a8" : "#656d76";
-        var border = dark ? "#3a3d42" : "#d8dee4";
-        var surface = dark ? "#26282c" : "#f6f8fa";
-        var accent = dark ? "#6cb0f5" : "#0969da";
+
+        // The same neutrals the application itself uses. An exported file that
+        // came out in a different palette would be the one place where the
+        // interface stopped being monochrome, and a link in blue on a page of
+        // black ink is the loudest way to break that rule.
+        var background = dark ? "#1b1b1b" : "#ffffff";
+        var foreground = dark ? "#e6e6e6" : "#161616";
+        var muted = dark ? "#9a9a9a" : "#6b6b6b";
+        var border = dark ? "#3a3a3a" : "#dcdcdc";
+        var surface = dark ? "#232323" : "#f6f6f6";
 
         return $$"""
-            :root { color-scheme: {{(dark ? "dark" : "light")}}; }
+            :root { color-scheme: {{(dark ? "dark" : "light")}}; accent-color: {{foreground}}; }
             * { box-sizing: border-box; }
             body {
               margin: 0;
@@ -71,7 +75,7 @@ public static class HtmlExporter
             h3 { font-size: 1.25em; }
             h4 { font-size: 1em; }
             p { margin: 0 0 1em; }
-            a { color: {{accent}}; text-decoration: none; }
+            a { color: {{foreground}}; text-decoration: underline; }
             a:hover { text-decoration: underline; }
             code {
               font: 0.875em/1.5 "Cascadia Mono", Consolas, "SF Mono", Menlo, monospace;

@@ -1111,6 +1111,22 @@ public partial class MainView : UserControl, IMainCommands
         return true;
     }
 
+    /// <summary>
+    /// Exports the open document as a standalone HTML page without a dialog.
+    /// Used by the smoke test, so that the exported palette can be checked
+    /// without a person opening the file.
+    /// </summary>
+    public bool ExportHtml(string path, ExportTheme theme = ExportTheme.Light)
+    {
+        if (_active is null)
+            return false;
+
+        var html = HtmlExporter.ToStandaloneHtml(_active.Text, _active.DisplayName, theme);
+
+        File.WriteAllText(path, html, new UTF8Encoding(false));
+        return true;
+    }
+
     private async Task ExportAsync()
     {
         if (_active is null || Dialogs is not { } dialogs)
