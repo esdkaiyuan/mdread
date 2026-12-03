@@ -14,10 +14,6 @@
         <Setter Property="TextWrapping" Value="NoWrap" />
     </Style>
 
-    <Style Selector="TextBlock.muted">
-        <Setter Property="Foreground" Value="{DynamicResource AppTextMuted}" />
-    </Style>
-
     <Style Selector="TextBlock.caption">
         <Setter Property="Foreground" Value="{DynamicResource AppTextMuted}" />
         <Setter Property="FontSize" Value="{DynamicResource UiFontSizeSmall}" />
@@ -84,19 +80,9 @@
         <Setter Property="BorderBrush" Value="{DynamicResource AppAccentHover}" />
     </Style>
 
-    <!-- An outlined button: a neutral alternative to a filled one, and the shape
-         a destructive action takes, since nothing in this app is red. -->
-    <Style Selector="Button.outline">
-        <Setter Property="Background" Value="Transparent" />
-        <Setter Property="BorderBrush" Value="{DynamicResource AppBorderStrong}" />
-        <Setter Property="Foreground" Value="{DynamicResource AppText}" />
-    </Style>
-
-    <Style Selector="Button.outline:pointerover /template/ ContentPresenter">
-        <Setter Property="Background" Value="{DynamicResource AppHover}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource AppText}" />
-    </Style>
-
+    <!-- A destructive action is outlined rather than filled. Nothing in this
+         app is red, so the shape of the button is what says "this one throws
+         something away". -->
     <Style Selector="Button.danger">
         <Setter Property="Background" Value="Transparent" />
         <Setter Property="BorderBrush" Value="{DynamicResource AppText}" />
@@ -111,23 +97,6 @@
 
     <Style Selector="Button.danger TextBlock">
         <Setter Property="Foreground" Value="{DynamicResource AppText}" />
-    </Style>
-
-    <!-- Ribbon: a large icon over a caption. -->
-    <Style Selector="Button.ribbon">
-        <Setter Property="Padding" Value="8,6" />
-        <Setter Property="MinWidth" Value="52" />
-        <Setter Property="Height" Value="62" />
-    </Style>
-
-    <Style Selector="Button.ribbon StackPanel">
-        <Setter Property="Spacing" Value="3" />
-    </Style>
-
-    <Style Selector="Button.ribbon TextBlock">
-        <Setter Property="FontSize" Value="11" />
-        <Setter Property="HorizontalAlignment" Value="Center" />
-        <Setter Property="TextAlignment" Value="Center" />
     </Style>
 
     <!-- Ribbon: caption only, for groups with many short commands. A common
@@ -412,7 +381,9 @@
         <Setter Property="Background" Value="{DynamicResource AppAccentSoft}" />
     </Style>
 
-    <!-- Containers -->
+    <!-- Containers. The side panel and the dialog card each get their shape
+         from here, so a rule drawn round a panel cannot drift from the rule
+         drawn round a card. -->
     <Style Selector="Border.panel">
         <Setter Property="Background" Value="{DynamicResource AppSurface}" />
         <Setter Property="BorderBrush" Value="{DynamicResource AppBorder}" />
@@ -424,12 +395,6 @@
         <Setter Property="BorderBrush" Value="{DynamicResource AppBorder}" />
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="CornerRadius" Value="{DynamicResource PanelRadius}" />
-    </Style>
-
-    <Style Selector="Border.divider">
-        <Setter Property="Background" Value="{DynamicResource AppBorder}" />
-        <Setter Property="Width" Value="1" />
-        <Setter Property="Margin" Value="6,8" />
     </Style>
 
     <Style Selector="GridSplitter">

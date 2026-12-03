@@ -77,8 +77,6 @@ public partial class MarkdownEditorView : UserControl
 
     public int CaretColumn => Editor.TextArea.Caret.Column;
 
-    public int SelectionLength => Editor.SelectionLength;
-
     public string SelectedText => Editor.SelectedText;
 
     /// <summary>Points the editor at a document, replacing whatever it showed.</summary>
@@ -283,11 +281,21 @@ public partial class MarkdownEditorView : UserControl
         Editor.Focus();
     }
 
-    /// <summary>Replaces an offset range and returns the new caret position.</summary>
-    public void ReplaceRange(int start, int length, string replacement, bool selectResult = false)
+    /// <summary>
+    /// Inserts a block of text that has to sit on lines of its own.
+    /// </summary>
+    /// <remarks>
+    /// A table dropped into the middle of a sentence breaks the sentence in
+    /// two. A block that starts at the beginning of a line needs nothing added
+    /// in front of it, and one that starts in the middle of a line needs a
+    /// break first.
+    /// </remarks>
+    public void InsertBlock(string text)
     {
-        Editor.Document.Replace(start, Math.Clamp(length, 0, Editor.Document.TextLength - start), replacement);
-        Editor.CaretOffset = start + (selectResult ? 0 : replacement.Length);
+        var start = Editor.SelectionStart;
+        var needsBreak = start > 0 && Editor.Document.GetText(start - 1, 1) != "\n";
+
+        InsertText((needsBreak ? "\n" : string.Empty) + text);
     }
 
     public void Undo() => Editor.Undo();

@@ -26,7 +26,6 @@
     <sys:String x:Key="Btn.Export">导出</sys:String>
     <sys:String x:Key="Btn.ExportTip">导出为 HTML</sys:String>
     <sys:String x:Key="Btn.Close">关闭</sys:String>
-    <sys:String x:Key="Btn.Exit">退出</sys:String>
 
     <sys:String x:Key="Btn.Undo">撤销</sys:String>
     <sys:String x:Key="Btn.Redo">重做</sys:String>
@@ -56,6 +55,7 @@
 
     <sys:String x:Key="Btn.Files">文件</sys:String>
     <sys:String x:Key="Btn.Outline">大纲</sys:String>
+    <sys:String x:Key="Btn.Search">搜索</sys:String>
     <sys:String x:Key="Btn.EditorOnly">编辑</sys:String>
     <sys:String x:Key="Btn.PreviewOnly">预览</sys:String>
     <sys:String x:Key="Btn.Split">分栏</sys:String>
@@ -75,7 +75,6 @@
     <sys:String x:Key="Panel.Filter">筛选文件…</sys:String>
     <sys:String x:Key="Panel.NoHeadings">还没有标题</sys:String>
     <sys:String x:Key="Panel.NoHeadingsHint">在行首输入 # 即可在这里看到它。</sys:String>
-    <sys:String x:Key="Panel.NoFileOpen">未打开文档</sys:String>
     <sys:String x:Key="Panel.SearchPlaceholder">在当前文档中搜索…</sys:String>
     <sys:String x:Key="Panel.ReplacePlaceholder">替换为…</sys:String>
     <sys:String x:Key="Panel.MatchCase">区分大小写</sys:String>
@@ -92,7 +91,7 @@
     <sys:String x:Key="Status.Column">列</sys:String>
     <sys:String x:Key="Status.Modified">未保存的更改</sys:String>
     <sys:String x:Key="Status.Untitled">未命名</sys:String>
-    <sys:String x:Key="Status.EncodingTip">用其他编码重新打开</sys:String>
+    <sys:String x:Key="Status.EncodingTip">此文件读取与保存时使用的编码</sys:String>
     <sys:String x:Key="Status.LineEndingTip">保存时使用的换行符</sys:String>
     <sys:String x:Key="Status.ViewModeTip">在编辑器、预览与分栏之间切换</sys:String>
 
@@ -147,9 +146,7 @@
     <sys:String x:Key="FilePicker.OpenMarkdown">打开 Markdown 文件</sys:String>
     <sys:String x:Key="FilePicker.SaveMarkdown">保存 Markdown 文件</sys:String>
     <sys:String x:Key="FilePicker.MarkdownFilter">Markdown</sys:String>
-    <sys:String x:Key="FilePicker.AllFilter">所有文件</sys:String>
     <sys:String x:Key="FilePicker.ExportHtml">导出 HTML</sys:String>
-    <sys:String x:Key="FilePicker.HtmlFilter">HTML 文档</sys:String>
     <sys:String x:Key="FilePicker.ChooseFolder">选择文件夹</sys:String>
     <sys:String x:Key="FilePicker.ImageFilter">图片</sys:String>
 
@@ -157,6 +154,9 @@
     <sys:String x:Key="Panel.Hide">收起面板</sys:String>
     <sys:String x:Key="Panel.NoFiles">这里没有 Markdown 文件</sys:String>
     <sys:String x:Key="Panel.NoFilesHint">该文件夹里没有 .md 文件，可以换一个文件夹，或把笔记放进去。</sys:String>
+    <sys:String x:Key="Panel.NoMatches">没有符合筛选条件的文件</sys:String>
+    <sys:String x:Key="Panel.NoMatchesHint">文件都还在，清除筛选条件即可重新看到它们。</sys:String>
+    <sys:String x:Key="Panel.ClearFilter">清除筛选</sys:String>
     <sys:String x:Key="Panel.Searching">正在搜索…</sys:String>
     <sys:String x:Key="Status.Words">词</sys:String>
     <sys:String x:Key="Status.Chars">字符</sys:String>

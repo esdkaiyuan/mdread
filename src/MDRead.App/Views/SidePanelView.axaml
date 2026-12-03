@@ -2,9 +2,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              x:Class="MDRead.App.Views.SidePanelView"
              MinWidth="220">
-    <Border Background="{DynamicResource AppSurface}"
-            BorderBrush="{DynamicResource AppBorder}"
-            BorderThickness="0,0,1,0">
+    <Border Classes="panel">
         <DockPanel LastChildFill="True">
             <!-- Panel switcher -->
             <Border DockPanel.Dock="Top"

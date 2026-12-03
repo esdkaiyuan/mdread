@@ -76,9 +76,6 @@ public sealed class DialogHost
     /// <summary>Where a dialog's own file pickers should be raised.</summary>
     public IStorageProvider? Storage => _topLevel.StorageProvider;
 
-    /// <summary>True when dialogs are drawn inside the view instead of in a window.</summary>
-    public bool UsesLayer => _useLayer;
-
     public async Task<object?> ShowAsync(DialogCard card)
     {
         _open.Add(card);

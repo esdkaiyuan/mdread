@@ -74,13 +74,12 @@ public interface IMainCommands
 
     void ToggleFilePanel();
 
-    void ToggleOutlinePanel();
+    /// <summary>Brings one page of the side panel to the front.</summary>
+    void ShowPanel(PanelKind kind);
 
     void SetViewMode(ViewMode mode);
 
     void CycleTheme();
-
-    void SetLanguage(string language);
 
     void OpenFolder();
 

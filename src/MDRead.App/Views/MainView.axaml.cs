@@ -1,5 +1,4 @@
 using System.Text;
-using System.Text.RegularExpressions;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
@@ -36,6 +35,8 @@ public partial class MainView : UserControl, IMainCommands
     private bool _compact;
     private CancellationTokenSource? _folderSearch;
     private DialogHost? _dialogs;
+    private int _wordCount;
+    private int _charCount;
 
     public MainView()
     {
@@ -174,6 +175,7 @@ public partial class MainView : UserControl, IMainCommands
         SidePanel.SearchRequested += OnSearchRequested;
         SidePanel.ReplaceAllRequested += OnReplaceAll;
         SidePanel.ResultActivated += OnResultActivated;
+        SidePanel.PanelChanged += OnPanelChanged;
 
         EditorView.TextEdited += (_, _) => ScheduleRefresh();
         EditorView.CaretMoved += (_, _) =>
@@ -213,8 +215,9 @@ public partial class MainView : UserControl, IMainCommands
         if (LaunchOptions.PanelTab is { } panelTab)
         {
             // After the responsive pass has run, for the same reason the ribbon
-            // tab is applied there.
-            Dispatcher.UIThread.Post(() => SidePanel.Show(ParsePanelKind(panelTab)),
+            // tab is applied there. Asking for a page implies asking for the
+            // panel, so the two switches do not have to be given together.
+            Dispatcher.UIThread.Post(() => OpenPanelOn(ParsePanelKind(panelTab)),
                                      DispatcherPriority.Loaded);
         }
 
@@ -226,8 +229,15 @@ public partial class MainView : UserControl, IMainCommands
                                      DispatcherPriority.Loaded);
         }
 
-        if (LaunchOptions.NewDocuments is { } count and > 1)
+        if (LaunchOptions.Filter is { } filter)
         {
+            // As if the reader had typed it, so the tree is filtered the same
+            // way and the empty state is the one a real filter would produce.
+            Dispatcher.UIThread.Post(() => SidePanel.SetFilter(filter),
+                                     DispatcherPriority.Loaded);
+        }
+
+        if (LaunchOptions.NewDocuments is { } count and > 1)        {
             // After the first document has been dealt with, so that opening a
             // file does not swallow the empty buffers.
             Dispatcher.UIThread.Post(() =>
@@ -250,15 +260,20 @@ public partial class MainView : UserControl, IMainCommands
         EditorView.ApplySettings(AppState.Settings);
         _viewMode = AppState.Settings.ViewMode;
         ApplyViewMode();
+
+        // The page the panel was last on is remembered, so it comes back the way
+        // the user left it instead of always starting on the files.
+        SidePanel.Show(AppState.Settings.PanelPage);
         SetPanelVisible(AppState.Settings.ShowFilePanel, persist: false);
 
-        Ribbon.OutlinePanelVisible = AppState.Settings.ShowOutlinePanel;
         Ribbon.ViewMode = _viewMode;
     }
 
     private void RestoreWorkspace()
     {
-        var workspace = AppState.Settings.WorkspaceDirectory;
+        // A folder given on the command line stands in for the saved one
+        // without being written to the settings file.
+        var workspace = LaunchOptions.Workspace ?? AppState.Settings.WorkspaceDirectory;
         if (!string.IsNullOrEmpty(workspace) && Directory.Exists(workspace))
             SidePanel.SetRoot(workspace);
         else
@@ -556,17 +571,29 @@ public partial class MainView : UserControl, IMainCommands
         SidePanel.SetActiveHeading(EditorView.CaretLine);
     }
 
+    /// <summary>
+    /// Counts the words and characters in the open document.
+    /// </summary>
+    /// <remarks>
+    /// The counting itself lives in <see cref="TextStatistics"/>, where it can
+    /// be tested. What matters here is that it does not run on every move of
+    /// the caret: the caret moves far more often than the text changes.
+    /// </remarks>
     private void UpdateCounts()
     {
         if (_active is null)
         {
-            Status.SetCounts(0, 0);
-            return;
+            _wordCount = 0;
+            _charCount = 0;
+        }
+        else
+        {
+            var (words, characters) = TextStatistics.Count(_active.Text);
+            _wordCount = words;
+            _charCount = characters;
         }
 
-        var text = _active.Text;
-        var words = Regex.Matches(text, @"[\p{L}\p{N}]+").Count;
-        Status.SetCounts(words, text.Length);
+        Status.SetCounts(_wordCount, _charCount);
     }
 
     private void UpdateStatus()
@@ -576,7 +603,10 @@ public partial class MainView : UserControl, IMainCommands
 
         Status.SetCaret(EditorView.CaretLine, EditorView.CaretColumn);
         Status.SetDocument(_active.DisplayName, _active.Encoding, _active.LineEnding, _active.IsModified);
-        UpdateCounts();
+
+        // The counts are put up from the last count rather than counted again:
+        // the caret moves far more often than the text changes.
+        Status.SetCounts(_wordCount, _charCount);
     }
 
     private void RebuildTabs()
@@ -705,10 +735,38 @@ public partial class MainView : UserControl, IMainCommands
             PanelColumn.Width = show ? new GridLength(width) : new GridLength(0);
         }
 
-        Ribbon.FilePanelVisible = show;
-
         if (persist)
             AppState.Update(s => s.ShowFilePanel = show);
+
+        SyncPanelState();
+    }
+
+    /// <summary>
+    /// Puts the panel's state on the ribbon. The ribbon has one button per page
+    /// and lights the one that matches, so the two cannot drift apart: the
+    /// ribbon says what is on screen, and the panel says the same thing.
+    /// </summary>
+    private void SyncPanelState()
+    {
+        PanelKind? page = SidePanel.IsVisible ? SidePanel.CurrentPanel : null;
+        if (Ribbon.PanelPage == page)
+            return;
+
+        Ribbon.PanelPage = page;
+        Ribbon.Rebuild();
+    }
+
+    /// <summary>
+    /// A page was chosen from inside the panel. The ribbon follows, and the
+    /// choice is remembered.
+    /// </summary>
+    private void OnPanelChanged(PanelKind kind)
+    {
+        // Writing the file is only worth it when the page really moved.
+        if (AppState.Settings.PanelPage != kind)
+            AppState.Update(s => s.PanelPage = kind);
+
+        SyncPanelState();
     }
 
     /// <summary>Closes the overlay after a pick, which is what a sheet is for.</summary>
@@ -838,7 +896,6 @@ public partial class MainView : UserControl, IMainCommands
             return;
 
         var builder = new StringBuilder();
-        builder.AppendLine();
 
         var header = Enumerable.Range(1, request.Columns)
             .Select(i => " " + Localizer.Format("Dlg.Table.Column", i) + " ");
@@ -850,16 +907,16 @@ public partial class MainView : UserControl, IMainCommands
             builder.Append('|').Append(string.Join('|', Enumerable.Repeat("     ", request.Columns))).AppendLine("|");
 
         builder.AppendLine();
-        EditorView.InsertText(builder.ToString());
+        EditorView.InsertBlock(builder.ToString());
     }
 
     public void InsertCodeBlock()
     {
         var selected = EditorView.SelectedText;
-        EditorView.InsertText($"```\n{(string.IsNullOrEmpty(selected) ? string.Empty : selected)}\n```\n");
+        EditorView.InsertBlock($"```\n{(string.IsNullOrEmpty(selected) ? string.Empty : selected)}\n```\n");
     }
 
-    public void InsertHorizontalRule() => EditorView.InsertText("\n---\n");
+    public void InsertHorizontalRule() => EditorView.InsertBlock("---\n");
 
     public void InsertDate() => EditorView.InsertText(DateTime.Now.ToString("yyyy-MM-dd"));
 
@@ -888,37 +945,41 @@ public partial class MainView : UserControl, IMainCommands
             s.WorkspaceDirectory = path;
             s.ShowFilePanel = true;
         });
-        Ribbon.FilePanelVisible = true;
-        Ribbon.Rebuild();
     }
 
+    /// <summary>
+    /// Shows or hides the side panel, keeping whichever page it was on. This is
+    /// what Ctrl+0 does.
+    /// </summary>
     public void ToggleFilePanel()
     {
-        var show = !SidePanel.IsVisible;
-        SetPanelVisible(show, persist: !_compact);
-        Ribbon.FilePanelVisible = show;
-        Ribbon.Rebuild();
+        SetPanelVisible(!SidePanel.IsVisible, persist: !_compact);
     }
 
-    public void ToggleOutlinePanel()
+    /// <summary>
+    /// Brings a page of the side panel to the front. Pressing the button for the
+    /// page that is already showing closes the panel, so the ribbon's page
+    /// buttons work as the switches they look like.
+    /// </summary>
+    public void ShowPanel(PanelKind kind)
     {
-        // If the panel is already showing the outline, the command hides it;
-        // otherwise it brings the outline forward.
-        var alreadyShowing = SidePanel.IsVisible && SidePanel.CurrentPanel == PanelKind.Outline;
-
-        if (alreadyShowing)
+        if (SidePanel.IsVisible && SidePanel.CurrentPanel == kind)
         {
-            SetPanelVisible(false, persist: false);
-        }
-        else
-        {
-            SetPanelVisible(true, persist: false);
-            SidePanel.Show(PanelKind.Outline);
-            AppState.Update(s => s.ShowOutlinePanel = true);
+            SetPanelVisible(false, persist: !_compact);
+            return;
         }
 
-        Ribbon.OutlinePanelVisible = !alreadyShowing;
-        Ribbon.Rebuild();
+        OpenPanelOn(kind);
+    }
+
+    /// <summary>
+    /// Opens the panel on a page. Unlike the ribbon's button this never closes
+    /// anything: asking for a page is not asking for a toggle.
+    /// </summary>
+    private void OpenPanelOn(PanelKind kind)
+    {
+        SidePanel.Show(kind);
+        SetPanelVisible(true, persist: !_compact);
     }
 
     public void CycleTheme()
@@ -1324,6 +1385,16 @@ public partial class MainView : UserControl, IMainCommands
 
             item.Click += (_, _) =>
             {
+                // An unsaved buffer has no bytes on disk to read again, so the
+                // choice is the encoding it will be written with. Without this
+                // the control did nothing at all until the file was saved.
+                if (_active.FilePath is null)
+                {
+                    _active.SetEncoding(encoding);
+                    UpdateStatus();
+                    return;
+                }
+
                 _active.ReloadWithEncoding(encoding);
                 EditorView.Attach(_active);
                 RefreshPreview(force: true);
@@ -1384,6 +1455,15 @@ public partial class MainView : UserControl, IMainCommands
             return;
         }
 
+        // F1 opens the About card on its own, the way every other program
+        // does. The list of shortcuts offers it, so it has to work.
+        if (e.Key == Key.F1)
+        {
+            ShowAbout();
+            e.Handled = true;
+            return;
+        }
+
         if (!e.KeyModifiers.HasFlag(KeyModifiers.Control))
             return;
 
@@ -1411,6 +1491,10 @@ public partial class MainView : UserControl, IMainCommands
                 break;
             case Key.I:
                 ToggleItalic();
+                break;
+            case Key.OemTilde:
+                // The backtick, which is where the inline-code shortcut lives.
+                ToggleInlineCode();
                 break;
             case Key.F:
                 SetPanelVisible(true, persist: false);

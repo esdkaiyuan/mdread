@@ -86,21 +86,6 @@ public static class DialogKit
     }
 
     /// <summary>
-    /// The two buttons every form ends with: cancel first, then the one that
-    /// confirms. Written once so the order and the treatment never drift apart
-    /// between dialogs.
-    /// </summary>
-    public static void AddStandardFooter(DialogCard card, string confirmLabel,
-                                         Action<object?> confirm)
-    {
-        var footer = CreateFooter(card);
-        footer.Children.Add(FooterButton(
-            new DialogButton(Localizer.T("Dlg.Cancel"), null), card, card.Close));
-        footer.Children.Add(FooterButton(
-            new DialogButton(confirmLabel, "ok", IsDefault: true, IsAccent: true), card, confirm));
-    }
-
-    /// <summary>
     /// Shows a message with the given buttons and returns the chosen result, or
     /// null when the dialog was dismissed.
     /// </summary>

@@ -95,10 +95,17 @@ legacy/qt/            The previous Qt implementation, kept for reference.
   and regular-expression options. Search runs as you type, and a folder search
   runs off the UI thread so typing never waits for it. The outline follows the
   caret: the section the cursor is in is marked in the list, so the reader does
-  not have to count lines to find out where they are.
+  not have to count lines to find out where they are. The tree has three pages —
+  files, outline and search — and the ribbon has one button for each of them,
+  so the button that is lit is always the page that is on show. Reading the
+  folder happens off the UI thread and waits for the typing to settle, so a
+  filter over a large workspace does not freeze the window. A filter that
+  matches nothing says so and offers to clear itself, rather than claiming the
+  folder is empty.
 - **Files** — multiple tabs, unsaved-change prompts, recent files, reload from
   disk, workspace memory. Encoding and line endings are preserved: a GB18030
-  file with CRLF stays that way when it is saved. The numbers on the empty
+  file with CRLF stays that way when it is saved, and an unsaved buffer can be
+  told what encoding it will be written with. The numbers on the empty
   buffers belong to the buffers that are open, so saving one to a file hands its
   number back and the sequence has no holes in it.
 - **Interface** — light and dark themes that switch at runtime, English and
@@ -243,10 +250,11 @@ regressions get caught in a build script.
 The rest of the shell can be reached the same way, so every band can be checked
 without clicking: `--tab=file|home|insert|view|help` opens one ribbon tab,
 `--panel-tab=files|outline|search` opens one page of the side panel,
-`--lang=zh` starts in Chinese without writing that to the settings file, and
-`--dirty` types one character into the buffer so the unsaved marker can be
-photographed. Point `--dirty` at a scratch copy — it edits memory, never the
-file it was given.
+`--workspace=<dir>` puts a folder in the file tree, `--filter=<text>` fills the
+filter in it, `--lang=zh` starts in Chinese without writing that to the settings
+file, and `--dirty` types one character into the buffer so the unsaved marker
+can be photographed. Point `--dirty` at a scratch copy — it edits memory, never
+the file it was given.
 
 Two more put the cursor somewhere particular, which is how the outline can be
 photographed following it: `--caret=22` puts the caret on a line, and

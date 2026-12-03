@@ -12,6 +12,19 @@ public enum ViewMode
     SplitHorizontal,
 }
 
+/// <summary>Which page the side panel is showing.</summary>
+/// <remarks>
+/// It lives beside <see cref="ViewMode"/> because it is the same kind of thing:
+/// a choice the user makes, that survives a restart, and that both the ribbon
+/// and the panel have to agree about.
+/// </remarks>
+public enum PanelKind
+{
+    Files,
+    Outline,
+    Search,
+}
+
 /// <summary>
 /// Everything that survives a restart. Plain mutable properties so it can be
 /// round-tripped with System.Text.Json without ceremony.
@@ -34,7 +47,8 @@ public sealed class AppSettings
 
     public bool ShowFilePanel { get; set; } = true;
 
-    public bool ShowOutlinePanel { get; set; } = true;
+    /// <summary>The page the side panel was on when it was last closed.</summary>
+    public PanelKind PanelPage { get; set; } = PanelKind.Files;
 
     /// <summary>Where the user left the splitter between the side panel and the editor.</summary>
     public double PanelWidth { get; set; } = 264;

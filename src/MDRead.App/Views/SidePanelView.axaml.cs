@@ -10,15 +10,9 @@ using MDRead.App.Localization;
 using MDRead.App.Services;
 using MDRead.Core.Markdown;
 using MDRead.Core.Search;
+using MDRead.Core.Settings;
 
 namespace MDRead.App.Views;
-
-public enum PanelKind
-{
-    Files,
-    Outline,
-    Search,
-}
 
 public enum SearchScope
 {
@@ -39,7 +33,15 @@ public sealed record SearchResultItem(
 public enum FilesState
 {
     NoFolder,
+
+    /// <summary>The folder holds no Markdown at all.</summary>
     EmptyFolder,
+
+    /// <summary>The folder has notes, but the filter is hiding every one of them.</summary>
+    NoMatches,
+
+    /// <summary>The tree is showing.</summary>
+    HasFiles,
 }
 
 /// <summary>
@@ -47,6 +49,15 @@ public enum FilesState
 /// </summary>
 public partial class SidePanelView : UserControl
 {
+    /// <summary>One folder or file in the tree, before it becomes a control.</summary>
+    /// <remarks>
+    /// Reading the disk produces these; turning them into tree items happens on
+    /// the UI thread. Keeping the two apart is what lets the folder be read in
+    /// the background without touching a control off the UI thread.
+    /// </remarks>
+    private sealed record FileNode(string Name, string FullPath, bool IsDirectory,
+                                   List<FileNode> Children);
+
     private static readonly string[] MarkdownExtensions = [".md", ".markdown", ".mdown", ".txt"];
 
     private static readonly string[] SkippedDirectories =
@@ -54,6 +65,7 @@ public partial class SidePanelView : UserControl
 
     private readonly List<Button> _tabButtons = [];
     private readonly DispatcherTimer _liveSearch;
+    private readonly DispatcherTimer _filterTimer;
     private readonly List<OutlineNode> _outline = [];
     private PanelKind _kind = PanelKind.Files;
     private string? _root;
@@ -61,13 +73,14 @@ public partial class SidePanelView : UserControl
     private FilesState _filesState = FilesState.NoFolder;
     private bool _suppressActivation;
     private int _activeLine;
+    private int _treeGeneration;
 
     public SidePanelView()
     {
         InitializeComponent();
 
         OpenFolderButton.Click += (_, _) => Commands?.OpenFolder();
-        FilesEmptyButton.Click += (_, _) => Commands?.OpenFolder();
+        FilesEmptyButton.Click += (_, _) => OnEmptyButtonClicked();
         CollapseButton.Click += (_, _) => CollapseRequested?.Invoke(this, EventArgs.Empty);
 
         // Typing in the box searches for what is in it, a beat after the last key.
@@ -79,10 +92,21 @@ public partial class SidePanelView : UserControl
             RaiseSearch();
         };
 
+        // The same idea for the file filter: reading the folder costs a walk of
+        // the disk, and doing that on every letter makes the tree lag behind the
+        // keyboard.
+        _filterTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(180) };
+        _filterTimer.Tick += (_, _) =>
+        {
+            _filterTimer.Stop();
+            _ = RefreshTreeAsync();
+        };
+
         FilterBox.TextChanged += (_, _) =>
         {
             _filter = FilterBox.Text ?? string.Empty;
-            RebuildTree();
+            _filterTimer.Stop();
+            _filterTimer.Start();
         };
 
         SearchBox.TextChanged += (_, _) =>
@@ -152,6 +176,9 @@ public partial class SidePanelView : UserControl
 
     public event Action<SearchResultItem>? ResultActivated;
 
+    /// <summary>Raised when the panel switches to another page.</summary>
+    public event Action<PanelKind>? PanelChanged;
+
     public event Action<string, SearchOptions, SearchScope>? SearchRequested;
 
     public event Action<string, SearchOptions>? ReplaceAllRequested;
@@ -190,19 +217,61 @@ public partial class SidePanelView : UserControl
         UpdateFolderLabel();
     }
 
-    /// <summary>The three texts the Files page shows when there is no tree to show.</summary>
+    /// <summary>
+    /// The three texts the Files page shows when there is no tree to show.
+    /// </summary>
+    /// <remarks>
+    /// A filter that hides every file is a state of its own: the folder is
+    /// there and the notes are in it, so telling the reader the folder is empty
+    /// would be a lie, and the way out is to clear the filter.
+    /// </remarks>
     private void ApplyFilesState(FilesState state)
     {
         _filesState = state;
-        var empty = state == FilesState.EmptyFolder;
 
-        FilesEmptyTitle.Text = Localizer.T(empty ? "Panel.NoFiles" : "Panel.NoFolder");
-        FilesEmptyHint.Text = Localizer.T(empty ? "Panel.NoFilesHint" : "Panel.NoFolderHint");
-        FilesEmptyButton.Content = Localizer.T(empty ? "Panel.ChangeFolder" : "Panel.OpenFolder");
+        FilesEmptyTitle.Text = Localizer.T(state switch
+        {
+            FilesState.EmptyFolder => "Panel.NoFiles",
+            FilesState.NoMatches => "Panel.NoMatches",
+            _ => "Panel.NoFolder",
+        });
+
+        FilesEmptyHint.Text = Localizer.T(state switch
+        {
+            FilesState.EmptyFolder => "Panel.NoFilesHint",
+            FilesState.NoMatches => "Panel.NoMatchesHint",
+            _ => "Panel.NoFolderHint",
+        });
+
+        FilesEmptyButton.Content = Localizer.T(state switch
+        {
+            FilesState.EmptyFolder => "Panel.ChangeFolder",
+            FilesState.NoMatches => "Panel.ClearFilter",
+            _ => "Panel.OpenFolder",
+        });
+    }
+
+    /// <summary>
+    /// The button under the empty tree. What it offers depends on why the tree
+    /// is empty: a folder with nothing in it wants another folder, and a filter
+    /// that matches nothing wants to be cleared.
+    /// </summary>
+    private void OnEmptyButtonClicked()
+    {
+        if (_filesState == FilesState.NoMatches)
+        {
+            FilterBox.Text = string.Empty;
+            return;
+        }
+
+        Commands?.OpenFolder();
     }
 
     public void Show(PanelKind kind)
     {
+        if (_kind == kind)
+            return;
+
         _kind = kind;
         FilesPage.IsVisible = kind == PanelKind.Files;
         OutlinePage.IsVisible = kind == PanelKind.Outline;
@@ -210,6 +279,11 @@ public partial class SidePanelView : UserControl
 
         for (var i = 0; i < _tabButtons.Count; i++)
             _tabButtons[i].Classes.Set("active", i == (int)kind);
+
+        // The ribbon has a button for every page, and those buttons light up for
+        // the page on show. A page changed from inside the panel has to be
+        // reported, or the ribbon keeps showing a page that is no longer there.
+        PanelChanged?.Invoke(kind);
     }
 
     public void FocusSearch()
@@ -219,16 +293,19 @@ public partial class SidePanelView : UserControl
         SearchBox.SelectAll();
     }
 
+    /// <summary>Fills the file filter, exactly as if the reader had typed it.</summary>
+    public void SetFilter(string filter) => FilterBox.Text = filter;
+
     /// <summary>Points the tree at a folder; null shows the empty state.</summary>
-    public void SetRoot(string? directory)
-    {
+    public void SetRoot(string? directory)    {
         _root = directory;
-        RebuildTree();
         UpdateFolderLabel();
 
         // Searching a folder that is not open is not a thing the caller can ask
         // for, so the scope is offered only when there is something to search.
         SetFolderSearchAvailable(directory is not null);
+
+        _ = RefreshTreeAsync();
     }
 
     public void SetOutline(IReadOnlyList<OutlineNode> outline)
@@ -471,49 +548,129 @@ public partial class SidePanelView : UserControl
             : Path.GetFileName(_root.TrimEnd(Path.DirectorySeparatorChar));
     }
 
-    private void RebuildTree()
+    /// <summary>
+    /// Reads the folder and puts the tree on screen. The walk of the disk is the
+    /// slow part and it touches no control, so it happens off the UI thread and
+    /// the tree is assembled when it comes back.
+    /// </summary>
+    private async Task RefreshTreeAsync()
+    {
+        // Every request takes a number. A request whose number has been
+        // overtaken by a newer one is dropped: its answer describes a filter
+        // the user has already typed past.
+        var generation = ++_treeGeneration;
+        var root = _root;
+
+        FileNode? snapshot = null;
+        if (!string.IsNullOrEmpty(root) && Directory.Exists(root))
+            snapshot = await Task.Run(() => ScanDirectory(new DirectoryInfo(root!), isRoot: true));
+
+        if (generation != _treeGeneration)
+            return;
+
+        RebuildTree(snapshot);
+    }
+
+    private void RebuildTree(FileNode? root)
     {
         FileTree.Items.Clear();
-        var hasRoot = !string.IsNullOrEmpty(_root) && Directory.Exists(_root);
 
-        if (!hasRoot)
+        if (root is null)
         {
             ApplyFilesState(FilesState.NoFolder);
             FilesEmpty.IsVisible = true;
             FileTree.IsVisible = false;
             FilesHeader.IsVisible = false;
+            FilterBox.IsVisible = false;
             return;
         }
 
-        var rootNode = BuildDirectoryNode(new DirectoryInfo(_root!), isRoot: true);
-        var hasFiles = rootNode is not null && rootNode.ItemsSource?.Cast<object>().Any() == true;
+        // The header carries the folder name and the filter, so it stays put
+        // even when the filter hides everything. Otherwise the one thing that
+        // would undo the filter is the thing that disappeared.
+        FilesHeader.IsVisible = true;
 
-        // A folder with no markdown in it used to render an empty tree with no
-        // explanation, which reads as a broken panel.
-        if (!hasFiles)
-            ApplyFilesState(FilesState.EmptyFolder);
+        var children = new List<TreeViewItem>();
+        foreach (var child in root.Children)
+        {
+            if (child.IsDirectory)
+            {
+                if (BuildTreeItem(child) is { } folder)
+                    children.Add(folder);
+            }
+            else if (MatchesFilter(child.Name))
+            {
+                children.Add(BuildFileNode(child));
+            }
+        }
 
-        FilesEmpty.IsVisible = !hasFiles;
-        FileTree.IsVisible = hasFiles;
-        FilesHeader.IsVisible = hasFiles;
-
-        if (!hasFiles)
+        if (children.Count == 0)
+        {
+            // A folder with no markdown in it used to render an empty tree with
+            // no explanation, which reads as a broken panel. A filter that
+            // matches nothing is a different thing, and says so.
+            ApplyFilesState(_filter.Length > 0 ? FilesState.NoMatches : FilesState.EmptyFolder);
+            FilesEmpty.IsVisible = true;
+            FileTree.IsVisible = false;
+            FilterBox.IsVisible = _filter.Length > 0;
             return;
+        }
 
-        rootNode!.IsExpanded = true;
-        FileTree.Items.Add(rootNode);
+        ApplyFilesState(FilesState.HasFiles);
+        FilesEmpty.IsVisible = false;
+        FileTree.IsVisible = true;
+        FilterBox.IsVisible = true;
+
+        var rootItem = new TreeViewItem
+        {
+            Header = BuildNodeHeader(isDirectory: true, root.Name, isRoot: true),
+            ItemsSource = children,
+            IsExpanded = true,
+        };
+
+        FileTree.Items.Add(rootItem);
     }
 
     /// <summary>
-    /// Builds one folder's nodes. Folders that contain no markdown are pruned so
-    /// the tree shows notes rather than every build artefact on disk.
+    /// Builds one folder's nodes. Folders that end up with nothing in them are
+    /// pruned, so the tree shows notes rather than every build artefact on disk.
     /// </summary>
-    private TreeViewItem? BuildDirectoryNode(DirectoryInfo directory, bool isRoot)
+    private TreeViewItem? BuildTreeItem(FileNode node)
     {
         var children = new List<TreeViewItem>();
 
-        IEnumerable<DirectoryInfo> directories;
-        IEnumerable<FileInfo> files;
+        foreach (var child in node.Children)
+        {
+            if (child.IsDirectory)
+            {
+                if (BuildTreeItem(child) is { } folder)
+                    children.Add(folder);
+            }
+            else if (MatchesFilter(child.Name))
+            {
+                children.Add(BuildFileNode(child));
+            }
+        }
+
+        if (children.Count == 0)
+            return null;
+
+        return new TreeViewItem
+        {
+            Header = BuildNodeHeader(isDirectory: true, node.Name, isRoot: false),
+            ItemsSource = children,
+            IsExpanded = false,
+        };
+    }
+
+    /// <summary>
+    /// Reads one folder and the folders under it. This is the part that touches
+    /// the disk, so it runs away from the UI thread.
+    /// </summary>
+    private static FileNode? ScanDirectory(DirectoryInfo directory, bool isRoot)
+    {
+        List<DirectoryInfo> directories;
+        List<FileInfo> files;
         try
         {
             directories = directory.EnumerateDirectories()
@@ -524,7 +681,6 @@ public partial class SidePanelView : UserControl
 
             files = directory.EnumerateFiles()
                 .Where(f => MarkdownExtensions.Contains(f.Extension, StringComparer.OrdinalIgnoreCase))
-                .Where(MatchesFilter)
                 .OrderBy(f => f.Name, StringComparer.OrdinalIgnoreCase)
                 .ToList();
         }
@@ -533,44 +689,39 @@ public partial class SidePanelView : UserControl
             return null;
         }
 
+        var children = new List<FileNode>();
+
         foreach (var child in directories)
         {
-            var node = BuildDirectoryNode(child, isRoot: false);
+            var node = ScanDirectory(child, isRoot: false);
             if (node is not null)
                 children.Add(node);
         }
 
         foreach (var file in files)
-            children.Add(BuildFileNode(file));
+            children.Add(new FileNode(file.Name, file.FullName, IsDirectory: false, []));
 
         if (children.Count == 0 && !isRoot)
             return null;
 
-        var item = new TreeViewItem
-        {
-            Header = BuildNodeHeader(isDirectory: true, directory.Name, isRoot),
-            ItemsSource = children,
-            IsExpanded = isRoot,
-        };
-
-        return item;
+        return new FileNode(directory.Name, directory.FullName, IsDirectory: true, children);
     }
 
-    private TreeViewItem BuildFileNode(FileInfo file)
+    private TreeViewItem BuildFileNode(FileNode file)
     {
         var item = new TreeViewItem
         {
             Header = BuildNodeHeader(isDirectory: false, Path.GetFileNameWithoutExtension(file.Name), false),
-            Tag = file.FullName,
+            Tag = file.FullPath,
         };
 
-        item.DoubleTapped += (_, _) => FileActivated?.Invoke(file.FullName);
+        item.DoubleTapped += (_, _) => FileActivated?.Invoke(file.FullPath);
         item.KeyDown += (_, e) =>
         {
             if (e.Key is Key.Enter or Key.Space)
             {
                 e.Handled = true;
-                FileActivated?.Invoke(file.FullName);
+                FileActivated?.Invoke(file.FullPath);
             }
         };
 
@@ -604,9 +755,9 @@ public partial class SidePanelView : UserControl
         return stack;
     }
 
-    private bool MatchesFilter(FileInfo file) =>
+    private bool MatchesFilter(string name) =>
         _filter.Length == 0
-        || file.Name.Contains(_filter, StringComparison.OrdinalIgnoreCase);
+        || name.Contains(_filter, StringComparison.OrdinalIgnoreCase);
 
     private static void Flatten(IEnumerable<OutlineNode> nodes, List<OutlineNode> target)
     {

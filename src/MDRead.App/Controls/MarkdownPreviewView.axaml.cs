@@ -69,12 +69,6 @@ public partial class MarkdownPreviewView : UserControl
         }
     }
 
-    public void ScrollToTop()
-    {
-        Scroller.Offset = Scroller.Offset.WithY(0);
-        _lastOffset = 0;
-    }
-
     /// <summary>Scrolls to the heading whose text matches, for outline navigation.</summary>
     public bool ScrollToHeading(string text)
     {

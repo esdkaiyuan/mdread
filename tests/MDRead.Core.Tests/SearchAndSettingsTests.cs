@@ -1,4 +1,5 @@
 using System.Text.RegularExpressions;
+using MDRead.Core.Documents;
 using MDRead.Core.Export;
 using MDRead.Core.Search;
 using MDRead.Core.Settings;
@@ -125,6 +126,26 @@ public class SettingsTests
 
         Assert.Equal("system", restored.Theme);
         Assert.Equal("en", restored.Language);
+    }
+
+    [Fact]
+    public void ThePanelPageSurvivesARoundTrip()
+    {
+        var settings = new AppSettings { PanelPage = PanelKind.Outline };
+
+        var restored = AppSettings.FromJson(settings.ToJson());
+
+        Assert.Equal(PanelKind.Outline, restored.PanelPage);
+    }
+
+    [Fact]
+    public void SettingsWithoutAPanelPageStartOnTheFiles()
+    {
+        // A file written before the panel remembered its page has no such key.
+        // It must not leave the ribbon claiming a page the panel is not on.
+        var restored = AppSettings.FromJson("{ \"Theme\": \"dark\" }");
+
+        Assert.Equal(PanelKind.Files, restored.PanelPage);
     }
 
     [Fact]

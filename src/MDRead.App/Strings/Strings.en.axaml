@@ -29,7 +29,6 @@
     <sys:String x:Key="Btn.Export">Export</sys:String>
     <sys:String x:Key="Btn.ExportTip">Export to HTML</sys:String>
     <sys:String x:Key="Btn.Close">Close</sys:String>
-    <sys:String x:Key="Btn.Exit">Exit</sys:String>
 
     <sys:String x:Key="Btn.Undo">Undo</sys:String>
     <sys:String x:Key="Btn.Redo">Redo</sys:String>
@@ -59,6 +58,7 @@
 
     <sys:String x:Key="Btn.Files">Files</sys:String>
     <sys:String x:Key="Btn.Outline">Outline</sys:String>
+    <sys:String x:Key="Btn.Search">Search</sys:String>
     <sys:String x:Key="Btn.EditorOnly">Editor</sys:String>
     <sys:String x:Key="Btn.PreviewOnly">Preview</sys:String>
     <sys:String x:Key="Btn.Split">Split</sys:String>
@@ -79,7 +79,6 @@
     <sys:String x:Key="Panel.Filter">Filter files…</sys:String>
     <sys:String x:Key="Panel.NoHeadings">No headings yet</sys:String>
     <sys:String x:Key="Panel.NoHeadingsHint">Start a line with # and it shows up here.</sys:String>
-    <sys:String x:Key="Panel.NoFileOpen">No document open</sys:String>
     <sys:String x:Key="Panel.SearchPlaceholder">Search this document…</sys:String>
     <sys:String x:Key="Panel.ReplacePlaceholder">Replace with…</sys:String>
     <sys:String x:Key="Panel.MatchCase">Match case</sys:String>
@@ -97,7 +96,7 @@
     <sys:String x:Key="Status.Column">Col</sys:String>
     <sys:String x:Key="Status.Modified">Unsaved changes</sys:String>
     <sys:String x:Key="Status.Untitled">Untitled</sys:String>
-    <sys:String x:Key="Status.EncodingTip">Reopen with a different encoding</sys:String>
+    <sys:String x:Key="Status.EncodingTip">The encoding this file is read and written with</sys:String>
     <sys:String x:Key="Status.LineEndingTip">Line ending used when saving</sys:String>
     <sys:String x:Key="Status.ViewModeTip">Switch between editor, preview and split</sys:String>
 
@@ -153,9 +152,7 @@
     <sys:String x:Key="FilePicker.OpenMarkdown">Open Markdown File</sys:String>
     <sys:String x:Key="FilePicker.SaveMarkdown">Save Markdown File</sys:String>
     <sys:String x:Key="FilePicker.MarkdownFilter">Markdown</sys:String>
-    <sys:String x:Key="FilePicker.AllFilter">All files</sys:String>
     <sys:String x:Key="FilePicker.ExportHtml">Export HTML</sys:String>
-    <sys:String x:Key="FilePicker.HtmlFilter">HTML document</sys:String>
     <sys:String x:Key="FilePicker.ChooseFolder">Choose Folder</sys:String>
     <sys:String x:Key="FilePicker.ImageFilter">Images</sys:String>
 
@@ -164,6 +161,9 @@
     <sys:String x:Key="Panel.Hide">Hide panel</sys:String>
     <sys:String x:Key="Panel.NoFiles">No Markdown files here</sys:String>
     <sys:String x:Key="Panel.NoFilesHint">This folder holds no .md files. Pick another one, or drop a note into it.</sys:String>
+    <sys:String x:Key="Panel.NoMatches">Nothing matches the filter</sys:String>
+    <sys:String x:Key="Panel.NoMatchesHint">The notes are still there. Clear the filter to see them again.</sys:String>
+    <sys:String x:Key="Panel.ClearFilter">Clear filter</sys:String>
     <sys:String x:Key="Panel.Searching">Searching…</sys:String>
     <sys:String x:Key="Status.Words">words</sys:String>
     <sys:String x:Key="Status.Chars">chars</sys:String>

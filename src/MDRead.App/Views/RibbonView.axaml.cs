@@ -51,9 +51,16 @@ public partial class RibbonView : UserControl
     /// <summary>Which view mode is current, so the View tab can show it.</summary>
     public ViewMode ViewMode { get; set; } = ViewMode.SplitVertical;
 
-    public bool FilePanelVisible { get; set; } = true;
-
-    public bool OutlinePanelVisible { get; set; } = true;
+    /// <summary>
+    /// The page the side panel is on, or null when the panel is closed.
+    /// </summary>
+    /// <remarks>
+    /// One value rather than a flag per page: the pages are alternatives to one
+    /// another, so two lit buttons at once would be a claim the panel cannot
+    /// keep. The ribbon reads this to light the button that matches what is
+    /// really on screen.
+    /// </remarks>
+    public PanelKind? PanelPage { get; set; }
 
     /// <summary>Rebuilds every label. Call once at startup and after a language switch.</summary>
     public void Rebuild()
@@ -224,9 +231,12 @@ public partial class RibbonView : UserControl
 
     private void BuildViewTab()
     {
+        // The three pages of the side panel. They are one choice, not three, so
+        // only the page on show is lit.
         Group("Grp.Workspace",
-            Toggle("Btn.Files", () => Commands?.ToggleFilePanel(), FilePanelVisible),
-            Toggle("Btn.Outline", () => Commands?.ToggleOutlinePanel(), OutlinePanelVisible));
+            Toggle("Btn.Files", () => Commands?.ShowPanel(PanelKind.Files), PanelPage == PanelKind.Files),
+            Toggle("Btn.Outline", () => Commands?.ShowPanel(PanelKind.Outline), PanelPage == PanelKind.Outline),
+            Toggle("Btn.Search", () => Commands?.ShowPanel(PanelKind.Search), PanelPage == PanelKind.Search));
 
         Group("Grp.ViewMode",
             Toggle("Btn.EditorOnly", () => Commands?.SetViewMode(ViewMode.Editor),

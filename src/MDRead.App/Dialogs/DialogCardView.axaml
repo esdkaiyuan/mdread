@@ -16,10 +16,7 @@
     </UserControl.Transitions>
 
     <Border x:Name="CardBorder"
-            Background="{DynamicResource AppBackground}"
-            BorderBrush="{DynamicResource AppBorder}"
-            BorderThickness="1"
-            CornerRadius="10"
+            Classes="card"
             Padding="24,20,24,18">
         <Grid RowDefinitions="Auto,*,Auto">
             <Grid x:Name="TitleRow"

@@ -54,6 +54,16 @@ public static class LaunchOptions
     public static string? PanelTab { get; set; }
 
     /// <summary>
+    /// Puts a folder in the side panel at startup; see <c>--workspace</c>.
+    /// </summary>
+    public static string? Workspace { get; set; }
+
+    /// <summary>
+    /// Fills the file filter at startup; see <c>--filter</c>.
+    /// </summary>
+    public static string? Filter { get; set; }
+
+    /// <summary>
     /// Puts the caret on this line of the open document, counting from one.
     /// Used to photograph what the interface does when the cursor is in a
     /// particular part of the text.
@@ -97,6 +107,10 @@ public static class LaunchOptions
                 Tab = arg["--tab=".Length..];
             else if (arg.StartsWith("--panel-tab=", StringComparison.Ordinal))
                 PanelTab = arg["--panel-tab=".Length..];
+            else if (arg.StartsWith("--workspace=", StringComparison.Ordinal))
+                Workspace = arg["--workspace=".Length..];
+            else if (arg.StartsWith("--filter=", StringComparison.Ordinal))
+                Filter = arg["--filter=".Length..];
             else if (arg.StartsWith("--caret=", StringComparison.Ordinal))
                 CaretLine = int.TryParse(arg["--caret=".Length..], out var line) ? line : null;
             else if (arg.StartsWith("--new=", StringComparison.Ordinal))
