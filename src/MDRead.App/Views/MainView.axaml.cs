@@ -33,7 +33,6 @@ public partial class MainView : UserControl, IMainCommands
 
     private MarkdownDocument? _active;
     private ViewMode _viewMode = ViewMode.SplitVertical;
-    private int _untitledCounter;
     private bool _compact;
     private CancellationTokenSource? _folderSearch;
     private DialogHost? _dialogs;
@@ -177,7 +176,11 @@ public partial class MainView : UserControl, IMainCommands
         SidePanel.ResultActivated += OnResultActivated;
 
         EditorView.TextEdited += (_, _) => ScheduleRefresh();
-        EditorView.CaretMoved += (_, _) => UpdateStatus();
+        EditorView.CaretMoved += (_, _) =>
+        {
+            UpdateStatus();
+            FollowOutlineWithCaret();
+        };
 
         Status.EncodingButtonClicked += (_, _) => ShowEncodingMenu();
         Status.LineEndingButtonClicked += (_, _) => ShowLineEndingMenu();
@@ -206,7 +209,41 @@ public partial class MainView : UserControl, IMainCommands
             // which is why it is only ever pointed at a scratch copy.
             Dispatcher.UIThread.Post(() => EditorView.InsertText(" "), DispatcherPriority.Loaded);
         }
+
+        if (LaunchOptions.PanelTab is { } panelTab)
+        {
+            // After the responsive pass has run, for the same reason the ribbon
+            // tab is applied there.
+            Dispatcher.UIThread.Post(() => SidePanel.Show(ParsePanelKind(panelTab)),
+                                     DispatcherPriority.Loaded);
+        }
+
+        if (LaunchOptions.CaretLine is { } caretLine)
+        {
+            // Moving the caret is what the outline follows, so this is how the
+            // two are photographed together.
+            Dispatcher.UIThread.Post(() => EditorView.ScrollToLine(caretLine),
+                                     DispatcherPriority.Loaded);
+        }
+
+        if (LaunchOptions.NewDocuments is { } count and > 1)
+        {
+            // After the first document has been dealt with, so that opening a
+            // file does not swallow the empty buffers.
+            Dispatcher.UIThread.Post(() =>
+            {
+                for (var i = 1; i < count; i++)
+                    NewDocument();
+            }, DispatcherPriority.Loaded);
+        }
     }
+
+    private static PanelKind ParsePanelKind(string name) => name switch
+    {
+        "outline" => PanelKind.Outline,
+        "search" => PanelKind.Search,
+        _ => PanelKind.Files,
+    };
 
     private void ApplySettings()
     {
@@ -241,15 +278,24 @@ public partial class MainView : UserControl, IMainCommands
 
     public void NewDocument()
     {
-        _untitledCounter++;
-        var name = _untitledCounter == 1
-            ? Localizer.T("Status.Untitled")
-            : $"{Localizer.T("Status.Untitled")} {_untitledCounter}";
-
-        var document = new MarkdownDocument(displayName: name);
+        var document = new MarkdownDocument(displayName: NextUntitledName());
         _documents.Add(document);
         Activate(document);
         EditorView.FocusEditor();
+    }
+
+    /// <summary>
+    /// The name for a new empty buffer. The numbers go to the buffers that are
+    /// actually open, so saving "Untitled 2" to a file hands that number back
+    /// to the pool instead of leaving a gap in the sequence.
+    /// </summary>
+    private string NextUntitledName()
+    {
+        var label = Localizer.T("Status.Untitled");
+
+        return UntitledNaming.Next(
+            label,
+            _documents.Where(d => d.IsUntitled).Select(d => d.DisplayName));
     }
 
     public void OpenDocument() => _ = OpenDocumentAsync();
@@ -352,7 +398,6 @@ public partial class MainView : UserControl, IMainCommands
 
         if (_documents.Count == 0)
         {
-            _untitledCounter = 0;
             NewDocument();
             return;
         }
@@ -477,6 +522,11 @@ public partial class MainView : UserControl, IMainCommands
 
         var outline = MarkdownService.ExtractOutline(_active.Text);
         SidePanel.SetOutline(outline);
+
+        // The outline was rebuilt, so the row that marks the current section
+        // has to be marked again against the caret's present position.
+        SidePanel.SetActiveHeading(EditorView.CaretLine);
+
         UpdateCounts();
         UpdateStatus();
     }
@@ -494,6 +544,16 @@ public partial class MainView : UserControl, IMainCommands
             PreviewView.ScrollToHeading(heading.Text);
 
         DismissCompactPanel();
+    }
+
+    /// <summary>
+    /// Keeps the outline pointing at the section the caret is in. The outline
+    /// is a map of the document, and a map that does not say where you are
+    /// makes the reader count lines to find out.
+    /// </summary>
+    private void FollowOutlineWithCaret()
+    {
+        SidePanel.SetActiveHeading(EditorView.CaretLine);
     }
 
     private void UpdateCounts()

@@ -6,6 +6,10 @@ same UI code.
 
 ![MDRead](docs/screenshot-light.png)
 
+The outline on the left marks the section the cursor is in:
+
+![MDRead outline](docs/screenshot-outline.png)
+
 On a phone the same interface narrows to one column, the side panel turns into a
 sheet, and dialogs turn into cards: see `docs/screenshot-phone.png`,
 `docs/screenshot-phone-panel.png` and `docs/screenshot-phone-dialog.png`.
@@ -68,7 +72,7 @@ src/
   MDRead.Android/   Android activity host.
   MDRead.iOS/       iOS app delegate host.
 tests/
-  MDRead.Core.Tests/  40 tests over the parts that are easy to get wrong.
+  MDRead.Core.Tests/  48 tests over the parts that are easy to get wrong.
 tools/pdf_probe.py    Reads an exported PDF back and checks its structure.
 tools/png_probe.py    Reads pixels out of a screenshot without any image library.
 tools/platform_palette.py  Keeps the platform theme's palette free of colour.
@@ -89,10 +93,14 @@ legacy/qt/            The previous Qt implementation, kept for reference.
 - **Panels** — file tree with filtering, outline built from the parsed document,
   search in the current document or across the workspace with case, whole-word
   and regular-expression options. Search runs as you type, and a folder search
-  runs off the UI thread so typing never waits for it.
+  runs off the UI thread so typing never waits for it. The outline follows the
+  caret: the section the cursor is in is marked in the list, so the reader does
+  not have to count lines to find out where they are.
 - **Files** — multiple tabs, unsaved-change prompts, recent files, reload from
   disk, workspace memory. Encoding and line endings are preserved: a GB18030
-  file with CRLF stays that way when it is saved.
+  file with CRLF stays that way when it is saved. The numbers on the empty
+  buffers belong to the buffers that are open, so saving one to a file hands its
+  number back and the sequence has no holes in it.
 - **Interface** — light and dark themes that switch at runtime, English and
   Simplified Chinese, ribbon with File/Home/Insert/View/Help, status bar with
   encoding and line-ending menus, a side panel you can drag wider.
@@ -232,14 +240,22 @@ regressions get caught in a build script.
 
 The rest of the shell can be reached the same way, so every band can be checked
 without clicking: `--tab=file|home|insert|view|help` opens one ribbon tab,
+`--panel-tab=files|outline|search` opens one page of the side panel,
 `--lang=zh` starts in Chinese without writing that to the settings file, and
 `--dirty` types one character into the buffer so the unsaved marker can be
 photographed. Point `--dirty` at a scratch copy — it edits memory, never the
 file it was given.
 
+Two more put the cursor somewhere particular, which is how the outline can be
+photographed following it: `--caret=22` puts the caret on a line, and
+`--new=3` opens three empty buffers so the names on the tabs can be read.
+
 ```bash
 dotnet run --project src/MDRead.Desktop -- --tab=view --lang=zh \
   --shot=out/view-zh.png docs/sample.md
+
+dotnet run --project src/MDRead.Desktop -- --panel-tab=outline --caret=22 \
+  --shot=out/outline.png docs/sample.md
 ```
 
 `tools/string_keys.py` covers the other half of the interface: a missing string

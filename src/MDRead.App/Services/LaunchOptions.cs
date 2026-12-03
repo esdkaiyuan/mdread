@@ -46,6 +46,24 @@ public static class LaunchOptions
     public static string? Tab { get; set; }
 
     /// <summary>
+    /// Opens this page of the side panel at startup; see <c>--panel-tab</c>.
+    /// </summary>
+    public static string? PanelTab { get; set; }
+
+    /// <summary>
+    /// Puts the caret on this line of the open document, counting from one.
+    /// Used to photograph what the interface does when the cursor is in a
+    /// particular part of the text.
+    /// </summary>
+    public static int? CaretLine { get; set; }
+
+    /// <summary>
+    /// Opens this many empty buffers at startup; see <c>--new</c>. The names
+    /// they are given are the thing being looked at.
+    /// </summary>
+    public static int? NewDocuments { get; set; }
+
+    /// <summary>
     /// Types one character into the open document so the unsaved state can be
     /// photographed. It never saves, and it is meant for a scratch copy.
     /// </summary>
@@ -72,6 +90,12 @@ public static class LaunchOptions
                 CloseDialogAfter = int.TryParse(arg["--dialog-close=".Length..], out var ms) ? ms : null;
             else if (arg.StartsWith("--tab=", StringComparison.Ordinal))
                 Tab = arg["--tab=".Length..];
+            else if (arg.StartsWith("--panel-tab=", StringComparison.Ordinal))
+                PanelTab = arg["--panel-tab=".Length..];
+            else if (arg.StartsWith("--caret=", StringComparison.Ordinal))
+                CaretLine = int.TryParse(arg["--caret=".Length..], out var line) ? line : null;
+            else if (arg.StartsWith("--new=", StringComparison.Ordinal))
+                NewDocuments = int.TryParse(arg["--new=".Length..], out var count) ? count : null;
             else if (arg == "--dirty")
                 MakeDirty = true;
             else if (arg.StartsWith("--lang=", StringComparison.Ordinal))

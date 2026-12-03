@@ -54,10 +54,13 @@ public partial class SidePanelView : UserControl
 
     private readonly List<Button> _tabButtons = [];
     private readonly DispatcherTimer _liveSearch;
+    private readonly List<OutlineNode> _outline = [];
     private PanelKind _kind = PanelKind.Files;
     private string? _root;
     private string _filter = string.Empty;
     private FilesState _filesState = FilesState.NoFolder;
+    private bool _suppressActivation;
+    private int _activeLine;
 
     public SidePanelView()
     {
@@ -122,6 +125,12 @@ public partial class SidePanelView : UserControl
 
         OutlineList.SelectionChanged += (_, _) =>
         {
+            // A row selected because the caret moved into its section is not a
+            // request to scroll the editor, and answering it would fight the
+            // reader for the scroll position.
+            if (_suppressActivation)
+                return;
+
             if (OutlineList.SelectedItem is ListBoxItem { Tag: OutlineNode node })
                 HeadingActivated?.Invoke(node);
         };
@@ -225,10 +234,11 @@ public partial class SidePanelView : UserControl
     public void SetOutline(IReadOnlyList<OutlineNode> outline)
     {
         OutlineList.Items.Clear();
-        var flat = new List<OutlineNode>();
-        Flatten(outline, flat);
 
-        foreach (var node in flat)
+        _outline.Clear();
+        Flatten(outline, _outline);
+
+        foreach (var node in _outline)
         {
             var item = new ListBoxItem
             {
@@ -252,8 +262,61 @@ public partial class SidePanelView : UserControl
             OutlineList.Items.Add(item);
         }
 
-        OutlineEmpty.IsVisible = flat.Count == 0;
-        OutlineList.IsVisible = flat.Count > 0;
+        OutlineEmpty.IsVisible = _outline.Count == 0;
+        OutlineList.IsVisible = _outline.Count > 0;
+
+        // Rebuilding the list drops the selection, so the row that marks the
+        // section the caret is in has to be marked again.
+        SelectActiveRow();
+    }
+
+    /// <summary>
+    /// Marks the heading the caret is under. An outline that does not say where
+    /// you are is only half a map: the reader has to count the lines to work
+    /// out which section the cursor is in.
+    /// </summary>
+    /// <param name="line">The line the caret is on, counting from one.</param>
+    public void SetActiveHeading(int line)
+    {
+        _activeLine = line;
+        SelectActiveRow();
+    }
+
+    /// <summary>
+    /// Selects the row for the section the caret is in, if the caret is inside
+    /// one. The selection is set without telling anyone about it: the caret
+    /// moving is not a request to scroll the editor.
+    /// </summary>
+    private void SelectActiveRow()
+    {
+        if (_outline.Count == 0 || OutlineList.Items.Count != _outline.Count)
+            return;
+
+        var index = -1;
+        for (var i = 0; i < _outline.Count; i++)
+        {
+            if (_outline[i].Line <= _activeLine)
+                index = i;
+            else
+                break;
+        }
+
+        // Above the first heading there is no section to be in.
+        if (index < 0)
+            return;
+
+        if (OutlineList.SelectedIndex == index)
+            return;
+
+        _suppressActivation = true;
+        try
+        {
+            OutlineList.SelectedIndex = index;
+        }
+        finally
+        {
+            _suppressActivation = false;
+        }
     }
 
     public void SetSearchResults(IReadOnlyList<SearchResultItem> results, string? emptyMessage = null)
