@@ -140,15 +140,16 @@
     <x:Double x:Key="UiFontSizeSmall">12</x:Double>
     <x:Double x:Key="RibbonTabHeight">34</x:Double>
     <x:Double x:Key="DocumentTabHeight">34</x:Double>
-    <x:Double x:Key="RibbonGroupHeight">74</x:Double>
     <x:Double x:Key="PanelHeaderHeight">38</x:Double>
     <x:Double x:Key="StatusBarHeight">28</x:Double>
     <CornerRadius x:Key="ControlRadius">6</CornerRadius>
     <CornerRadius x:Key="PanelRadius">8</CornerRadius>
-    <!-- One field width for every dialog, so a form in one dialog lines up with
-         a form in the next. -->
-    <x:Double x:Key="DialogWidth">460</x:Double>
-    <x:Double x:Key="DialogLabelWidth">112</x:Double>
+
+    <!-- The dialog widths and the label column are not here. They live in
+         DialogKit, which builds every dialog in code, and a copy of them in
+         this file would be a second place for the same number to change in.
+         The ribbon groups have no height either: a group is as tall as the
+         buttons in it, on a phone as much as on a desktop. -->
 
     <!-- The editor's theme was written against an older platform theme and
          asks for this by StaticResource, which throws rather than going

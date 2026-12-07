@@ -80,6 +80,8 @@ tools/platform_probe/ A development tool that audits that palette at runtime.
 tools/string_keys.py  Checks that every UI string exists in both dictionaries.
 tools/line_endings.py  Checks that the files still have the endings the
                       repository says they should have.
+tools/deadcode_audit.py  Reports the members, resources and styles that
+                      nothing in the repository refers to.
 legacy/qt/            The previous Qt implementation, kept for reference.
 ```
 
@@ -264,6 +266,19 @@ python tools/line_endings.py           # fail if a file's endings drifted
 python tools/line_endings.py --index   # check what is staged for commit
 ```
 
+`tools/deadcode_audit.py` asks the same kind of question about code. It walks
+the repository and reports the members, types, resource keys, string keys,
+style classes and named controls that nothing refers to:
+
+```bash
+python tools/deadcode_audit.py
+```
+
+It reports rather than edits, because a finding is a question to answer by
+reading the code: a member can be alive without being called by name, as the
+target of a delegate or an interface implementation. Test methods and platform
+entry points have no caller by design and are not reported.
+
 These are how the screenshots in `docs/` were produced, and how layout
 regressions get caught in a build script.
 
@@ -342,5 +357,9 @@ MDRead 是一个 Markdown 编辑器，支持实时预览、文件树、大纲和
   存储、以 LF 检出（只有 `.bat` 例外，检出为 CRLF），所以同一个 commit 在 Windows
   和 Linux 上检出的字节完全一致。`tools/line_endings.py` 可检查工作区或暂存区
   是否有人把换行符改乱了
+- `tools/deadcode_audit.py` 查死代码：扫出全仓库无人引用的公共成员、类型、
+  资源键、字符串键、样式类和命名控件。它只报告不改——因为一条命中是个要靠
+  读代码回答的问题（成员可能作为委托目标而活着）。测试方法和平台入口天然
+  没有调用方，不计入
 
 `legacy/qt/` 保留上一版 Qt 实现，仅供对照。

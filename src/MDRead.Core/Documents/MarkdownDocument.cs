@@ -28,8 +28,6 @@ public sealed class MarkdownDocument : INotifyPropertyChanged
 
     public event PropertyChangedEventHandler? PropertyChanged;
 
-    public Guid Id { get; } = Guid.NewGuid();
-
     /// <summary>Absolute path on disk, or null for a buffer that was never saved.</summary>
     public string? FilePath
     {

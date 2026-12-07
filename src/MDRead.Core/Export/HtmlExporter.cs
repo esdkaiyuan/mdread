@@ -1,5 +1,5 @@
 using System.Text;
-using Markdig;
+using MDRead.Core.Markdown;
 
 namespace MDRead.Core.Export;
 
@@ -17,7 +17,7 @@ public static class HtmlExporter
 {
     public static string ToStandaloneHtml(string markdown, string title, ExportTheme theme)
     {
-        var body = Markdig.Markdown.ToHtml(markdown ?? string.Empty, Markdown.MarkdownService.Pipeline);
+        var body = Markdig.Markdown.ToHtml(markdown ?? string.Empty, MarkdownService.Pipeline);
         var builder = new StringBuilder(body.Length + 4096);
 
         builder.AppendLine("<!DOCTYPE html>");
@@ -38,10 +38,6 @@ public static class HtmlExporter
         builder.AppendLine("</html>");
         return builder.ToString();
     }
-
-    /// <summary>Just the converted body, for callers that bring their own chrome.</summary>
-    public static string ToBodyHtml(string markdown) =>
-        Markdig.Markdown.ToHtml(markdown ?? string.Empty, Markdown.MarkdownService.Pipeline);
 
     private static string stylesheet(ExportTheme theme)
     {
