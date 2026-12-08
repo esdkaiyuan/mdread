@@ -414,14 +414,29 @@
         <Setter Property="Foreground" Value="{DynamicResource AppText}" />
     </Style>
 
-    <!-- TreeView. The platform draws its own expand chevron before the header of
-         every item that has children, and nothing before one that does not, so a
-         file's text starts a chevron-width to the left of the folder beside it
-         and the tree's left edge is ragged. The panel draws its own chevron in
-         the header instead — one mark, in the same weight as every other mark in
-         the app — so the platform's is not shown. It is kept in the layout
-         rather than removed: taking it out would collapse the column on the
-         folders and leave the files as the ones that are out of line. -->
+    <!-- TreeView. The platform puts an expand column before the header of every
+         item: twelve pixels of margin, a twenty-six pixel toggle, twelve more of
+         margin — half a hand's width of nothing, since the panel draws its own
+         chevron in the header and hides the platform's. That is what pushed
+         every folder and file name in from the edge of the panel.
+
+         The column is collapsed rather than merely hidden: an element that is
+         not visible is not measured, so the auto column it sits in falls to
+         nothing and the header starts where the row does. (Its margin cannot be
+         zeroed from here — the template sets it, and a template value outranks a
+         style.)
+
+         It used to be kept in place, because the platform gives a wider column
+         to rows that have children and a file's name would then start to the
+         left of the folder's. Files were given an invisible child to earn the
+         same column — which also made the platform fold a file on a double tap
+         and swallow the event that opened it. With the column gone for every
+         row, the two kinds of row line up by themselves and a file can be the
+         leaf it is. -->
+    <Style Selector="TreeViewItem /template/ Panel#PART_ExpandCollapseChevronContainer">
+        <Setter Property="IsVisible" Value="False" />
+    </Style>
+
     <Style Selector="TreeViewItem /template/ ToggleButton#PART_ExpandCollapseChevron">
         <Setter Property="Opacity" Value="0" />
         <Setter Property="IsHitTestVisible" Value="False" />

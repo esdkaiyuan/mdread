@@ -866,27 +866,6 @@ public partial class SidePanelView : UserControl
         {
             Header = BuildNodeHeader(isDirectory: false, Path.GetFileNameWithoutExtension(file.Name)),
             Tag = file.FullPath,
-
-            // A file is given one child that is never shown. The platform lays
-            // an item that has children out differently from one that has none —
-            // it reserves the expand column for the first and not the second —
-            // and that is what left a file's name a few pixels out of line with
-            // the folder's name beside it. With a child of its own the two rows
-            // are laid out by the same rules. Nothing can expand it: the panel
-            // draws no chevron on a file, and the placeholder has no height.
-            ItemsSource = new[] { new TreeViewItem { IsVisible = false, Height = 0 } },
-            IsExpanded = false,
-        };
-
-        // That placeholder child is also why a file has to be defended against
-        // the platform twice. A TreeViewItem that has children folds itself on a
-        // double tap in its header, and on Enter, and on the right arrow — so
-        // every one of those was opening an empty node instead of the note. The
-        // file is a leaf whatever the layout says, and it is put back.
-        item.PropertyChanged += (_, e) =>
-        {
-            if (e.Property == TreeViewItem.IsExpandedProperty && item.IsExpanded)
-                item.IsExpanded = false;
         };
 
         // A single tap opens the note, as it does in the outline and in the
@@ -929,7 +908,7 @@ public partial class SidePanelView : UserControl
     /// another, and the only way to tell a folder's state was to try it.
     /// </remarks>
     /// <summary>The width of the mark column in a tree row.</summary>
-    private const double MarkWidth = 14;
+    private const double MarkWidth = 12;
 
     /// <summary>
     /// Builds the content of one tree row.
@@ -948,8 +927,14 @@ public partial class SidePanelView : UserControl
         var stack = new StackPanel
         {
             Orientation = Orientation.Horizontal,
-            Spacing = 4,
+            Spacing = 3,
             VerticalAlignment = VerticalAlignment.Center,
+
+            // With the platform's expand column gone the row's content would
+            // start flush against the edge of the selection block. This is the
+            // breathing room a row needs, and it is the same for a folder and a
+            // file so their names still line up.
+            Margin = new Thickness(6, 0, 0, 0),
         };
 
         if (isDirectory && owner is not null)
