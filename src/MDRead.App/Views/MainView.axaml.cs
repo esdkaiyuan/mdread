@@ -38,6 +38,11 @@ public partial class MainView : UserControl, IMainCommands
     private int _wordCount;
     private int _charCount;
 
+    /// <summary>
+    /// How much of the split the editor takes, as a fraction of the two panes.
+    /// </summary>
+    private double _editorSplit = 0.5;
+
     public MainView()
     {
         InitializeComponent();
@@ -184,9 +189,9 @@ public partial class MainView : UserControl, IMainCommands
             FollowOutlineWithCaret();
         };
 
-        Status.EncodingButtonClicked += (_, _) => ShowEncodingMenu();
-        Status.LineEndingButtonClicked += (_, _) => ShowLineEndingMenu();
-        Status.ViewModeButtonClicked += (_, _) => CycleViewMode();
+        Status.EncodingButtonClicked += ShowEncodingMenu;
+        Status.LineEndingButtonClicked += ShowLineEndingMenu;
+        Status.ViewModeButtonClicked += ShowViewModeMenu;
 
         Localizer.LanguageChanged += (_, _) => RebuildTexts();
 
@@ -194,6 +199,7 @@ public partial class MainView : UserControl, IMainCommands
         // has to be what closes it.
         PanelScrim.PointerPressed += (_, _) => SetPanelVisible(false, persist: false);
         PanelSplitter.PointerReleased += OnPanelSplitterMoved;
+        EditorSplitter.PointerReleased += (_, _) => RememberEditorSplit();
 
         AddHandler(KeyDownEvent, OnWindowKeyDown, RoutingStrategies.Tunnel);
         SizeChanged += (_, e) => ApplyResponsiveLayout(e.NewSize.Width);
@@ -264,9 +270,13 @@ public partial class MainView : UserControl, IMainCommands
         // The page the panel was last on is remembered, so it comes back the way
         // the user left it instead of always starting on the files.
         SidePanel.Show(AppState.Settings.PanelPage);
-        SetPanelVisible(AppState.Settings.ShowFilePanel, persist: false);
+        SetPanelVisible(LaunchOptions.HidePanel ? false : AppState.Settings.ShowFilePanel,
+                        persist: false);
 
         Ribbon.ViewMode = _viewMode;
+        // Built once more so the View tab opens on the mode that was just read,
+        // not on the default the band was first built with.
+        Ribbon.Rebuild();
     }
 
     private void RestoreWorkspace()
@@ -700,6 +710,10 @@ public partial class MainView : UserControl, IMainCommands
         ApplyViewMode();
 
         Ribbon.ViewMode = _viewMode;
+        // The View tab lights the button for the mode in use. The band is built
+        // from the values it is given, so without this the buttons kept showing
+        // the mode that was current when the tab was last built.
+        Ribbon.Rebuild();
         Status.SetViewMode(_viewMode);
         AppState.Update(s => s.ViewMode = _viewMode);
     }
@@ -753,10 +767,15 @@ public partial class MainView : UserControl, IMainCommands
             PanelScrim.IsVisible = false;
             SidePanel.HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Stretch;
             SidePanel.Width = double.NaN;
-            PanelColumn.MinWidth = 200;
             PanelSplitter.IsVisible = show;
             PanelDivider.IsVisible = show;
             SidePanel.IsVisible = show;
+
+            // The minimum belongs to the panel, not to the column. Left on a
+            // hidden panel it clamped the zero width back up to 200 and the
+            // document sat behind a blank gutter exactly as wide as the panel
+            // that was supposed to have gone.
+            PanelColumn.MinWidth = show ? 200 : 0;
 
             var width = Math.Clamp(AppState.Settings.PanelWidth, 200, 520);
             PanelColumn.Width = show ? new GridLength(width) : new GridLength(0);
@@ -812,7 +831,9 @@ public partial class MainView : UserControl, IMainCommands
         if (double.IsNaN(width) || width <= 0)
             return;
 
-        AppState.Update(s => s.PanelWidth = width);
+        // Stored inside the range the column can actually take, so a drag that
+        // overshot the edge does not come back as a width the layout refuses.
+        AppState.Update(s => s.PanelWidth = Math.Clamp(width, 200, 520));
     }
 
     private void ApplyViewMode()
@@ -827,14 +848,52 @@ public partial class MainView : UserControl, IMainCommands
         EditorSplitter.IsVisible = split;
         EditorDivider.IsVisible = split;
 
-        WorkArea.ColumnDefinitions[0].Width = showEditor ? new GridLength(1, GridUnitType.Star) : new GridLength(0);
+        ApplyEditorSplit(showEditor, showPreview);
+
         WorkArea.ColumnDefinitions[1].Width = split ? new GridLength(4) : new GridLength(0);
-        WorkArea.ColumnDefinitions[2].Width = showPreview ? new GridLength(1, GridUnitType.Star) : new GridLength(0);
 
         Ribbon.ViewMode = _viewMode;
         // The status bar reports what is on screen, which on a narrow window is
         // the editor alone even when the saved preference is a split.
         Status.SetViewMode(_compact ? ViewMode.Editor : _viewMode);
+    }
+
+    /// <summary>
+    /// Writes the two panes at the proportion the reader dragged them to.
+    /// </summary>
+    /// <remarks>
+    /// A <see cref="GridSplitter"/> leaves the columns it moved as pixel widths,
+    /// which then stay put while the window changes size: the divider the reader
+    /// put at the middle of a wide window ends up at a quarter of a narrow one.
+    /// Stars keep the proportion instead, so the split follows the window. A pane
+    /// that is not on screen still gets no width at all — a star column shares
+    /// out the space whether or not anything is in it.
+    /// </remarks>
+    private void ApplyEditorSplit(bool showEditor, bool showPreview)
+    {
+        WorkArea.ColumnDefinitions[0].Width =
+            showEditor ? new GridLength(_editorSplit, GridUnitType.Star) : new GridLength(0);
+        WorkArea.ColumnDefinitions[2].Width =
+            showPreview ? new GridLength(1 - _editorSplit, GridUnitType.Star) : new GridLength(0);
+    }
+
+    /// <summary>
+    /// Reads the proportion back out of the layout after a drag. The widths are
+    /// taken from what was laid out rather than from the column definitions,
+    /// because the splitter has just rewritten those in pixels.
+    /// </summary>
+    private void RememberEditorSplit()
+    {
+        if (!EditorSplitter.IsVisible)
+            return;
+
+        var left = WorkArea.ColumnDefinitions[0].ActualWidth;
+        var right = WorkArea.ColumnDefinitions[2].ActualWidth;
+        if (left <= 0 || right <= 0)
+            return;
+
+        _editorSplit = Math.Clamp(left / (left + right), 0.15, 0.85);
+        ApplyEditorSplit(showEditor: true, showPreview: true);
     }
 
     // --------------------------------------------------------------- commands
@@ -1394,7 +1453,7 @@ public partial class MainView : UserControl, IMainCommands
 
     // --------------------------------------------------------- caret & menus
 
-    private void ShowEncodingMenu()
+    private void ShowEncodingMenu(Button anchor)
     {
         if (_active is null)
             return;
@@ -1433,10 +1492,10 @@ public partial class MainView : UserControl, IMainCommands
             flyout.Items.Add(item);
         }
 
-        flyout.ShowAt(Status, true);
+        flyout.ShowAt(anchor);
     }
 
-    private void ShowLineEndingMenu()
+    private void ShowLineEndingMenu(Button anchor)
     {
         if (_active is null)
             return;
@@ -1468,19 +1527,61 @@ public partial class MainView : UserControl, IMainCommands
             flyout.Items.Add(item);
         }
 
-        flyout.ShowAt(Status, true);
+        flyout.ShowAt(anchor);
+    }
+
+    /// <summary>
+    /// The same kind of menu the other two status-bar buttons open.
+    /// </summary>
+    /// <remarks>
+    /// This button used to step through the three modes, which put it out of
+    /// step with its two neighbours and gave the reader no way to say which mode
+    /// they wanted without landing on the other two first. Ctrl+Shift+P still
+    /// steps, for anyone who wants the short way round.
+    /// </remarks>
+    private void ShowViewModeMenu(Button anchor)
+    {
+        if (_active is null)
+            return;
+
+        var flyout = new MenuFlyout();
+        foreach (var (mode, key) in new[]
+                 {
+                     (ViewMode.Editor, "Btn.EditorOnly"),
+                     (ViewMode.SplitVertical, "Btn.Split"),
+                     (ViewMode.Preview, "Btn.PreviewOnly"),
+                 })
+        {
+            var item = new MenuItem
+            {
+                Header = Localizer.T(key),
+                ToggleType = MenuItemToggleType.Radio,
+                IsChecked = _viewMode == mode,
+            };
+
+            item.Click += (_, _) => CycleViewMode(mode);
+            flyout.Items.Add(item);
+        }
+
+        flyout.ShowAt(anchor);
     }
 
     // ------------------------------------------------------------ shortcuts
 
     private void OnWindowKeyDown(object? sender, KeyEventArgs e)
     {
-        // A modal card swallows Escape even when the key lands somewhere the card
-        // does not see — focus can stay in the editor behind it.
-        if (Dialogs is { HasOpenDialog: true } && e.Key == Key.Escape)
+        // A card in front owns the keyboard. Escape dismisses it; everything else
+        // belongs to the card, because a command run while a card is up acts on a
+        // document nobody can see — Ctrl+N opened a buffer behind the settings
+        // card, and F1 stacked a second card on the first.
+        if (Dialogs is { HasOpenDialog: true } dialogs)
         {
-            Dialogs.DismissTop();
-            e.Handled = true;
+            if (e.Key == Key.Escape)
+            {
+                dialogs.DismissTop();
+                e.Handled = true;
+            }
+
             return;
         }
 
@@ -1526,7 +1627,10 @@ public partial class MainView : UserControl, IMainCommands
                 ToggleInlineCode();
                 break;
             case Key.F:
-                SetPanelVisible(true, persist: false);
+                // Opening search is a change of mind about the panel, so it is
+                // remembered: leaving it out meant the panel came back closed
+                // on the next start even though the reader had just asked for it.
+                SetPanelVisible(true, persist: !_compact);
                 SidePanel.Show(PanelKind.Search);
                 SidePanel.FocusSearch();
                 break;

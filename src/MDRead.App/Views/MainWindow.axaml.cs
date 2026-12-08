@@ -26,8 +26,15 @@ public partial class MainWindow : Window
         Width = Math.Max(MinWidth, savedWidth);
         Height = Math.Max(MinHeight, savedHeight);
 
-        if (AppState.Settings.WindowMaximized)
+        // A run that asked for a size wants that size. Maximising over it made
+        // every phone-layout screenshot come out at the monitor's width, so the
+        // narrow layouts were never actually looked at.
+        if (AppState.Settings.WindowMaximized
+            && LaunchOptions.Width is null
+            && LaunchOptions.Height is null)
+        {
             WindowState = WindowState.Maximized;
+        }
 
         Closing += OnClosing;
     }

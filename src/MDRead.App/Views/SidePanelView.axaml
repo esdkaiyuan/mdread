@@ -1,10 +1,14 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             x:Class="MDRead.App.Views.SidePanelView"
-             MinWidth="220">
+             x:Class="MDRead.App.Views.SidePanelView">
     <!-- No label is written here. Every text on this panel is filled in by
          Rebuild() from the string dictionary, so a word typed into the markup
-         would only ever be a second, untranslated copy of the same label. -->
+         would only ever be a second, untranslated copy of the same label.
+
+         No minimum width either: the panel takes the width of the column it sits
+         in, and that column states its own minimum. A second, larger minimum on
+         the panel itself meant the splitter could be dragged to a width the
+         panel then overflowed. -->
     <Border Classes="panel">
         <DockPanel LastChildFill="True">
             <!-- Panel switcher -->

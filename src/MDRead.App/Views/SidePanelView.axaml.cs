@@ -277,13 +277,27 @@ public partial class SidePanelView : UserControl
         OutlinePage.IsVisible = kind == PanelKind.Outline;
         SearchPage.IsVisible = kind == PanelKind.Search;
 
-        for (var i = 0; i < _tabButtons.Count; i++)
-            _tabButtons[i].Classes.Set("active", i == (int)kind);
+        ApplyTabHighlight();
 
         // The ribbon has a button for every page, and those buttons light up for
         // the page on show. A page changed from inside the panel has to be
         // reported, or the ribbon keeps showing a page that is no longer there.
         PanelChanged?.Invoke(kind);
+    }
+
+    /// <summary>
+    /// Lights the tab for the page that is showing.
+    /// </summary>
+    /// <remarks>
+    /// Shared by <see cref="Show"/> and <see cref="BuildPanelTabs"/>: the tabs
+    /// are thrown away and made again on every language switch, and <see
+    /// cref="Show"/> returns early when the page has not moved, so a rebuild
+    /// that did not restore the highlight left all three tabs unlit.
+    /// </remarks>
+    private void ApplyTabHighlight()
+    {
+        for (var i = 0; i < _tabButtons.Count; i++)
+            _tabButtons[i].Classes.Set("active", i == (int)_kind);
     }
 
     public void FocusSearch()
@@ -539,6 +553,8 @@ public partial class SidePanelView : UserControl
             PanelTabs.Children.Add(button);
             _tabButtons.Add(button);
         }
+
+        ApplyTabHighlight();
     }
 
     private void UpdateFolderLabel()
@@ -621,12 +637,9 @@ public partial class SidePanelView : UserControl
         FileTree.IsVisible = true;
         FilterBox.IsVisible = true;
 
-        var rootItem = new TreeViewItem
-        {
-            Header = BuildNodeHeader(isDirectory: true, root.Name, isRoot: true),
-            ItemsSource = children,
-            IsExpanded = true,
-        };
+        var rootItem = new TreeViewItem { IsExpanded = true };
+        rootItem.Header = BuildNodeHeader(isDirectory: true, root.Name, isRoot: true, rootItem);
+        rootItem.ItemsSource = children;
 
         FileTree.Items.Add(rootItem);
     }
@@ -655,12 +668,10 @@ public partial class SidePanelView : UserControl
         if (children.Count == 0)
             return null;
 
-        return new TreeViewItem
-        {
-            Header = BuildNodeHeader(isDirectory: true, node.Name, isRoot: false),
-            ItemsSource = children,
-            IsExpanded = false,
-        };
+        var item = new TreeViewItem { IsExpanded = false };
+        item.Header = BuildNodeHeader(isDirectory: true, node.Name, isRoot: false, item);
+        item.ItemsSource = children;
+        return item;
     }
 
     /// <summary>
@@ -728,7 +739,17 @@ public partial class SidePanelView : UserControl
         return item;
     }
 
-    private static Control BuildNodeHeader(bool isDirectory, string name, bool isRoot)
+    /// <summary>
+    /// Builds a node's header, and for a folder keeps its mark in step with the
+    /// node.
+    /// </summary>
+    /// <remarks>
+    /// The mark used to be fixed when the row was built, so a folder that had
+    /// been opened still drew the closed one: the tree said one thing and drew
+    /// another, and the only way to tell a folder's state was to try it.
+    /// </remarks>
+    private static Control BuildNodeHeader(bool isDirectory, string name, bool isRoot,
+                                           TreeViewItem? owner = null)
     {
         var stack = new StackPanel
         {
@@ -737,13 +758,25 @@ public partial class SidePanelView : UserControl
             VerticalAlignment = VerticalAlignment.Center,
         };
 
-        stack.Children.Add(new TextBlock
+        var mark = new TextBlock
         {
             Text = isDirectory ? (isRoot ? "▾" : "▸") : "·",
             Classes = { "caption" },
             FontSize = isDirectory ? 10 : 14,
             VerticalAlignment = VerticalAlignment.Center,
-        });
+        };
+
+        if (owner is not null)
+        {
+            mark.Text = owner.IsExpanded ? "▾" : "▸";
+            owner.PropertyChanged += (_, e) =>
+            {
+                if (e.Property == TreeViewItem.IsExpandedProperty)
+                    mark.Text = owner.IsExpanded ? "▾" : "▸";
+            };
+        }
+
+        stack.Children.Add(mark);
 
         stack.Children.Add(new TextBlock
         {

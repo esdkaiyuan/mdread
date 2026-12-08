@@ -27,6 +27,14 @@ public static class LaunchOptions
     /// <summary>Opens the side panel at startup; used to photograph the sheet layout.</summary>
     public static bool OpenPanel { get; set; }
 
+    /// <summary>
+    /// Starts with the side panel closed, without saving that as the preference.
+    /// The collapsed state is the one a screenshot cannot reach otherwise: it is
+    /// the absence of a column, and the only way to see whether the space came
+    /// back is to start without it.
+    /// </summary>
+    public static bool HidePanel { get; set; }
+
     /// <summary>When set, the document is exported as a PDF here and the app quits.</summary>
     public static string? PdfPath { get; set; }
 
@@ -127,6 +135,8 @@ public static class LaunchOptions
                 Height = double.TryParse(arg["--height=".Length..], out var h) ? h : null;
             else if (arg == "--panel")
                 OpenPanel = true;
+            else if (arg == "--no-panel")
+                HidePanel = true;
             else if (arg == "--overlay")
                 OverlayDialogs = true;
             else if (!arg.StartsWith('-'))

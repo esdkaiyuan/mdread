@@ -161,8 +161,8 @@ differ.
   number back and the sequence has no holes in it.
 - **Interface** — light and dark themes that switch at runtime, Simplified
   Chinese by default with English a switch away, ribbon with
-  File/Home/Insert/View/Help, status bar with encoding and line-ending menus, a
-  side panel you can drag wider.
+  File/Home/Insert/View/Help, a status bar whose three buttons each open a menu
+  (encoding, line ending, view mode), and a side panel you can drag wider.
 - **A quiet shell.** The ribbon is one surface with no repeated words: a group
   caption only appears when a tab holds more than one group, so the File tab
   says "File" once instead of twice. The side panel shows one empty state, not
@@ -236,7 +236,12 @@ dotnet run --project src/MDRead.Desktop -- \
   --shot=out/window.png --theme=dark --width=1280 --height=820 docs/sample.md
 ```
 
-`--panel` opens the side panel first, which is how the phone sheet is checked.
+`--panel` opens the side panel first, which is how the phone sheet is checked, and
+`--no-panel` closes it without saving that as the preference — the collapsed
+state is the one that cannot be seen otherwise, because it is the absence of a
+column. Both switches override the window geometry the settings file holds: a run
+that asked for a size is not maximised over it, so a narrow layout really is
+narrow.
 `--overlay` draws dialogs as cards inside the view instead of opening windows —
 what a phone does — and `--dialog=<about|settings|export|recent|shortcuts|
 language|unsaved>` opens one before the frame is taken. A dialog that really is a

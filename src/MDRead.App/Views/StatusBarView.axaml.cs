@@ -1,3 +1,4 @@
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Markup.Xaml;
 using MDRead.App.Localization;
@@ -28,18 +29,55 @@ public partial class StatusBarView : UserControl
     {
         InitializeComponent();
 
-        EncodingButton.Click += (_, _) => EncodingButtonClicked?.Invoke(this, EventArgs.Empty);
-        LineEndingButton.Click += (_, _) => LineEndingButtonClicked?.Invoke(this, EventArgs.Empty);
-        ViewModeButton.Click += (_, _) => ViewModeButtonClicked?.Invoke(this, EventArgs.Empty);
+        // The button is handed on with the event so the menu can open against
+        // the control that was pressed. Anchoring to the strip instead put the
+        // menu wherever the pointer happened to be, which for a keyboard press
+        // is nowhere near the button.
+        EncodingButton.Click += (_, _) => EncodingButtonClicked?.Invoke(EncodingButton);
+        LineEndingButton.Click += (_, _) => LineEndingButtonClicked?.Invoke(LineEndingButton);
+        ViewModeButton.Click += (_, _) => ViewModeButtonClicked?.Invoke(ViewModeButton);
+
+        ApplyThemeBrushes();
+
+        // The two brushes below are resolved from the theme, so they have to be
+        // looked up again when the theme changes — and only then. They used to be
+        // re-read from UpdateText, which runs on every move of the caret.
+        if (Application.Current is { } app)
+            app.ActualThemeVariantChanged += OnThemeChanged;
+
+        DetachedFromVisualTree += (_, _) =>
+        {
+            if (Application.Current is { } current)
+                current.ActualThemeVariantChanged -= OnThemeChanged;
+        };
 
         UpdateText();
     }
 
-    public event EventHandler? EncodingButtonClicked;
+    public event Action<Button>? EncodingButtonClicked;
 
-    public event EventHandler? LineEndingButtonClicked;
+    public event Action<Button>? LineEndingButtonClicked;
 
-    public event EventHandler? ViewModeButtonClicked;
+    public event Action<Button>? ViewModeButtonClicked;
+
+    private void OnThemeChanged(object? sender, EventArgs e) => ApplyThemeBrushes();
+
+    /// <summary>
+    /// Resolves the two brushes that the theme owns. Called at construction and
+    /// whenever the theme changes, never from the per-keystroke path.
+    /// </summary>
+    private void ApplyThemeBrushes()
+    {
+        // The token, resolved for the current theme. Looking the brush up on the
+        // Application alone finds nothing here — the colours live in the theme
+        // dictionaries, and a miss used to fall through to plain grey.
+        StateText.Foreground = ThemeResources.Brush("AppTextMuted", Avalonia.Media.Color.FromRgb(0x6B, 0x6B, 0x6B));
+
+        // The unsaved marker is bold ink rather than a colour, so it reads the
+        // same way in a palette that has no colour in it.
+        SaveStateText.Foreground = ThemeResources.Brush("AppText", Avalonia.Media.Color.FromRgb(0x16, 0x16, 0x16));
+        SaveStateText.FontWeight = Avalonia.Media.FontWeight.SemiBold;
+    }
 
     public void SetCaret(int line, int column)
     {
@@ -86,20 +124,10 @@ public partial class StatusBarView : UserControl
         SaveStateText.Text = _modified ? $"· {Localizer.T("Status.Modified")}" : string.Empty;
         SaveStateText.IsVisible = _modified;
 
-        // The token, resolved for the current theme. Looking the brush up on the
-        // Application alone finds nothing here — the colours live in the theme
-        // dictionaries, and a miss used to fall through to plain grey.
-        StateText.Foreground = ThemeResources.Brush("AppTextMuted", Avalonia.Media.Color.FromRgb(0x6B, 0x6B, 0x6B));
-
-        // The unsaved marker is bold ink rather than a colour, so it reads the
-        // same way in a palette that has no colour in it.
-        SaveStateText.Foreground = ThemeResources.Brush("AppText", Avalonia.Media.Color.FromRgb(0x16, 0x16, 0x16));
-        SaveStateText.FontWeight = Avalonia.Media.FontWeight.SemiBold;
         DocumentInfo.IsVisible = !_compact && _documentName is not null;
 
         EncodingButton.Content = _encoding.Name;
         EncodingButton.IsEnabled = _documentName is not null;
-        ToolTip.SetTip(EncodingButton, _encoding.Name);
 
         LineEndingButton.Content = _lineEnding switch
         {

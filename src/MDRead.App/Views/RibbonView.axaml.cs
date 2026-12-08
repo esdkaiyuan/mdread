@@ -26,6 +26,17 @@ public partial class RibbonView : UserControl
     private int _selectedTab;
     private bool _compact;
 
+    /// <summary>
+    /// Whether the group band is showing. The single source for that question.
+    /// </summary>
+    /// <remarks>
+    /// It used to be read back off <c>GroupBand.IsVisible</c>, which meant every
+    /// rebuild re-derived it from the window width and folded away a band the
+    /// reader had just opened on a narrow window. Changing page in the side
+    /// panel, the theme and the language all rebuild the band.
+    /// </remarks>
+    private bool _bandOpen = true;
+
     public RibbonView()
     {
         InitializeComponent();
@@ -67,7 +78,10 @@ public partial class RibbonView : UserControl
     {
         BuildTabs();
         ToolTip.SetTip(SettingsButton, Localizer.T("Btn.Settings"));
-        GroupBand.IsVisible = !_compact;
+
+        // The band keeps whatever state the reader left it in. A rebuild is a
+        // relabel, not a decision about the layout.
+        ApplyBandState();
         ShowTab(_selectedTab);
     }
 
@@ -82,13 +96,22 @@ public partial class RibbonView : UserControl
             return;
 
         _compact = compact;
-        GroupBand.IsVisible = !compact;
-        GroupHost.IsVisible = !compact;
-        CompactGroupHost.IsVisible = compact;
+
+        // A wide window always shows its commands; a narrow one starts folded,
+        // because a band nobody asked for is the first thing to dismiss.
+        _bandOpen = !compact;
+        ApplyBandState();
 
         // The groups live in different containers in the two modes, so they have
         // to be built again for the one that is now in use.
         ShowTab(_selectedTab);
+    }
+
+    private void ApplyBandState()
+    {
+        GroupBand.IsVisible = _bandOpen;
+        GroupHost.IsVisible = !_compact;
+        CompactGroupHost.IsVisible = _compact;
     }
 
     private void BuildTabs()
@@ -117,13 +140,15 @@ public partial class RibbonView : UserControl
         if (_compact)
         {
             // A second tap on the same tab folds the band away again.
-            if (index == _selectedTab && GroupBand.IsVisible)
+            if (index == _selectedTab && _bandOpen)
             {
-                GroupBand.IsVisible = false;
+                _bandOpen = false;
+                ApplyBandState();
                 return;
             }
 
-            GroupBand.IsVisible = true;
+            _bandOpen = true;
+            ApplyBandState();
         }
 
         ShowTab(index);
@@ -169,9 +194,8 @@ public partial class RibbonView : UserControl
         if (index < 0)
             return;
 
-        GroupBand.IsVisible = true;
-        GroupHost.IsVisible = !_compact;
-        CompactGroupHost.IsVisible = _compact;
+        _bandOpen = true;
+        ApplyBandState();
         ShowTab(index);
     }
 
