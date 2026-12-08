@@ -77,6 +77,18 @@ public partial class SidePanelView : UserControl
     private int _activeLine;
     private int _treeGeneration;
 
+    /// <summary>The document on show, so the tree can say where the reader is.</summary>
+    private string? _activePath;
+
+    /// <summary>Every file row in the tree, by full path.</summary>
+    private readonly Dictionary<string, TreeViewItem> _fileRows = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>Each row's folder, so the folders above a file can be opened to show it.</summary>
+    private readonly Dictionary<TreeViewItem, TreeViewItem> _folders = [];
+
+    /// <summary>Every row in the tree, folder or file, so one mark can be cleared for another.</summary>
+    private readonly List<TreeViewItem> _rows = [];
+
     public SidePanelView()
     {
         InitializeComponent();
@@ -320,6 +332,55 @@ public partial class SidePanelView : UserControl
 
     /// <summary>Fills the file filter, exactly as if the reader had typed it.</summary>
     public void SetFilter(string filter) => FilterBox.Text = filter;
+
+    /// <summary>
+    /// Marks the file the reader is reading, and opens the folders that hold it.
+    /// </summary>
+    /// <remarks>
+    /// A tree that does not say which note is on screen can only be used one
+    /// way: click a file, see it open. Switching by a tab, by the keyboard or by
+    /// a search result left the tree pointing at whatever was clicked last, so
+    /// the panel stopped being a map of the document. Selecting the row here
+    /// asks nothing of anyone: opening is done by the tap handler, so marking a
+    /// row cannot open the file again.
+    /// </remarks>
+    public void SetActiveFile(string? path)
+    {
+        _activePath = path;
+        ApplyActiveFile();
+    }
+
+    private void ApplyActiveFile()
+    {
+        TreeViewItem? target = null;
+        if (_activePath is not null)
+            _fileRows.TryGetValue(_activePath, out target);
+
+        // One mark at a time. Selecting a row from code does not unselect the
+        // row that was selected before it — the platform only does that for a
+        // click — and a change of tab has no click, so the note the reader just
+        // left stayed marked beside the one they came to.
+        foreach (var row in _rows)
+        {
+            var selected = ReferenceEquals(row, target);
+            if (row.IsSelected != selected)
+                row.IsSelected = selected;
+        }
+
+        if (target is null)
+            return;
+
+        // A file inside a folded folder is marked and invisible, which is the
+        // same as not being marked. The folders above it open, and only those.
+        for (var folder = _folders.GetValueOrDefault(target);
+             folder is not null;
+             folder = _folders.GetValueOrDefault(folder))
+        {
+            folder.IsExpanded = true;
+        }
+
+        target.BringIntoView();
+    }
 
     /// <summary>Points the tree at a folder; null shows the empty state.</summary>
     public void SetRoot(string? directory)    {
@@ -601,6 +662,9 @@ public partial class SidePanelView : UserControl
     private void RebuildTree(FileNode? root)
     {
         FileTree.Items.Clear();
+        _fileRows.Clear();
+        _folders.Clear();
+        _rows.Clear();
 
         if (root is null)
         {
@@ -652,6 +716,11 @@ public partial class SidePanelView : UserControl
         rootItem.IsExpanded = true;
 
         FileTree.Items.Add(rootItem);
+
+        // The tree was built from scratch, so the row that says which note is
+        // open has to be picked out again — a filter typed over a marked file
+        // used to leave the panel with no mark at all.
+        ApplyActiveFile();
     }
 
     /// <summary>
@@ -698,6 +767,13 @@ public partial class SidePanelView : UserControl
         var item = new TreeViewItem { IsExpanded = false };
         item.Header = BuildNodeHeader(isDirectory: true, name, item);
         item.ItemsSource = children;
+
+        // Remembering which folder holds which row is what lets the tree open
+        // the way down to the note the reader is on.
+        foreach (var child in children)
+            _folders[child] = item;
+
+        _rows.Add(item);
 
         item.AddHandler(InputElement.TappedEvent,
                         (_, e) =>
@@ -836,6 +912,9 @@ public partial class SidePanelView : UserControl
                         },
                         RoutingStrategies.Bubble,
                         handledEventsToo: true);
+
+        _fileRows[file.FullPath] = item;
+        _rows.Add(item);
 
         return item;
     }

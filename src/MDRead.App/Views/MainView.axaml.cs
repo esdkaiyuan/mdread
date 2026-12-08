@@ -433,6 +433,11 @@ public partial class MainView : UserControl, IMainCommands
         RefreshPreview(force: true);
         EditorView.RefreshTheme();
         UpdateStatus();
+
+        // Whatever brought the reader here — a tab, a search result, the
+        // keyboard — the file tree follows, so the panel always says which note
+        // is on screen.
+        SidePanel.SetActiveFile(document.FilePath);
     }
 
     public void CloseDocument()
