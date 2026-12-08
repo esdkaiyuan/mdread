@@ -60,6 +60,38 @@ dotnet build src/MDRead.iOS -c Release
 `MDRead.slnx` holds only projects that build with the bare SDK, so a fresh clone
 compiles without installing workloads. `MDRead.Mobile.slnx` adds the phone heads.
 
+## Windows installer
+
+The installer is built from a self-contained publish, so the person installing
+needs no .NET runtime. It needs **Inno Setup 6** once, on the machine that
+builds the package:
+
+```bash
+winget install --id JRSoftware.InnoSetup
+python tools/build_installer.py            # publishes, then builds the installer
+python tools/build_installer.py --skip-publish   # rebuild from artifacts/publish
+```
+
+The result is `artifacts/installer/MDRead-setup-<version>-win-x64.exe`, about
+50 MB. The version is read from `Directory.Build.props`, so the assembly and the
+installer always agree.
+
+What the installer does:
+
+- installs per user by default, so no elevation is asked for; the wizard still
+  offers a machine-wide install
+- creates a Start menu entry and an uninstall entry
+- offers a desktop shortcut and `.md` / `.markdown` file association as
+  **unchecked** tasks, because both take something away from whatever is
+  already there
+- ships in English and Simplified Chinese, chosen from the system language
+- on uninstall, asks before deleting settings; the default answer is no, so a
+  silent uninstall cannot throw preferences away
+
+`installer/MDRead.iss` requires every define and stops with an error without
+them: a default would quietly override the command line, and the package would
+then contain whatever the default pointed at.
+
 ## Project layout
 
 ```
@@ -82,6 +114,11 @@ tools/line_endings.py  Checks that the files still have the endings the
                       repository says they should have.
 tools/deadcode_audit.py  Reports the members, resources and styles that
                       nothing in the repository refers to.
+tools/make_icon.py    Draws the application icon and writes MDRead.ico / .png.
+tools/build_installer.py  Publishes the desktop head and builds the installer.
+installer/MDRead.iss  The Inno Setup script; ChineseSimplified.isl beside it is
+                      Inno's own translation, kept in the repository so a build
+                      does not depend on a download.
 legacy/qt/            The previous Qt implementation, kept for reference.
 ```
 
@@ -361,5 +398,14 @@ MDRead 是一个 Markdown 编辑器，支持实时预览、文件树、大纲和
   资源键、字符串键、样式类和命名控件。它只报告不改——因为一条命中是个要靠
   读代码回答的问题（成员可能作为委托目标而活着）。测试方法和平台入口天然
   没有调用方，不计入
+- Windows 安装包：`python tools/build_installer.py`（需先装一次 Inno Setup 6，
+  `winget install --id JRSoftware.InnoSetup`）。它先做 win-x64 自包含发布，再
+  调用 ISCC 编译 `installer/MDRead.iss`，产物在
+  `artifacts/installer/MDRead-setup-<版本>-win-x64.exe`，约 50 MB，版本号取自
+  `Directory.Build.props`。默认按当前用户安装，不需要提权；桌面快捷方式和
+  `.md` 关联是**默认不勾选**的任务，因为这两样都会动到用户已有的设置；卸载时
+  询问是否删除设置，默认选「否」，所以静默卸载不会悄悄丢掉偏好
+- 应用图标由 `tools/make_icon.py` 计算生成（深色圆角底 + 白色 M，多尺寸 `.ico`），
+  不依赖任何图片库，也没有任何色相
 
 `legacy/qt/` 保留上一版 Qt 实现，仅供对照。

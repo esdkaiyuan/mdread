@@ -3,6 +3,7 @@
         xmlns:views="clr-namespace:MDRead.App.Views"
         x:Class="MDRead.App.Views.MainWindow"
         Title="MDRead"
+        Icon="avares://MDRead.App/Assets/MDRead.png"
         Width="1280"
         Height="820"
         MinWidth="420"

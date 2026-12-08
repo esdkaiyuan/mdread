@@ -5,6 +5,10 @@
     <RootNamespace>MDRead.Desktop</RootNamespace>
     <AssemblyName>MDRead</AssemblyName>
     <ApplicationManifest>app.manifest</ApplicationManifest>
+    <!-- The executable's own icon, which is what Windows shows in the task bar,
+         the title bar and the Explorer list. It lives with the shared assets
+         because the phone heads do not use it. -->
+    <ApplicationIcon>..\MDRead.App\Assets\MDRead.ico</ApplicationIcon>
     <BuiltInComInteropSupport>true</BuiltInComInteropSupport>
   </PropertyGroup>
 
