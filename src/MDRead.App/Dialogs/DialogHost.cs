@@ -35,7 +35,12 @@ public sealed class DialogCard
     /// <summary>Preferred width on a screen that has room for it.</summary>
     public double Width { get; }
 
-    public StackPanel Content { get; } = new() { Spacing = 14 };
+    /// <summary>
+    /// The rows of the dialog. The gap between them is set here rather than on
+    /// each row, so a form in one dialog is spaced exactly like a form in the
+    /// next; <see cref="DialogKit"/> puts the larger gap above a heading.
+    /// </summary>
+    public StackPanel Content { get; } = new() { Spacing = DialogKit.RowSpacing };
 
     public StackPanel? Footer { get; internal set; }
 

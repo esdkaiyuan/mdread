@@ -39,6 +39,20 @@ public static class DialogKit
     /// <summary>The label column every form uses.</summary>
     public const double LabelWidth = 112;
 
+    /// <summary>Between two fields of the same group.</summary>
+    internal const double RowSpacing = 10;
+
+    /// <summary>
+    /// Above a heading, on top of the row spacing.
+    /// </summary>
+    /// <remarks>
+    /// The gap above a heading has to be clearly larger than the gap between two
+    /// fields, or the form reads as one flat list of rows and the headings as
+    /// stray labels inside it. A heading that is equidistant from the group
+    /// above and the group below belongs to neither.
+    /// </remarks>
+    private const double GroupSpacing = 18;
+
     public static DialogCard CreateFrame(string title, out StackPanel content, double width = WidthMedium)
     {
         var card = new DialogCard(title, width);
@@ -141,24 +155,73 @@ public static class DialogKit
     }
 
     /// <summary>
-    /// A heading between groups of fields. It is darker than the labels under
-    /// it, so the eye can tell a section from a field without reading both.
+    /// A heading between groups of fields.
     /// </summary>
+    /// <remarks>
+    /// It is set in full ink while the field labels under it are muted, which is
+    /// what carries the hierarchy: the heading used to be a size smaller than the
+    /// labels it headed, so it read as a caption for the row above rather than a
+    /// title for the rows below. The size now comes from the same token as every
+    /// other small text, and the gap above it is the one that says "new group".
+    /// </remarks>
     public static TextBlock Section(string text) => new()
     {
         Text = text,
-        FontSize = 11,
+        FontSize = ThemeResources.Double("UiFontSizeSmall", 12),
         FontWeight = FontWeight.SemiBold,
         Foreground = ThemeResources.Brush("AppText", Color.FromRgb(0x16, 0x16, 0x16)),
-        Margin = new Thickness(0, 6, 0, 0),
+        Margin = new Thickness(0, GroupSpacing, 0, 0),
     };
 
     /// <summary>The first heading in a dialog: no gap above it.</summary>
     public static TextBlock FirstSection(string text)
     {
         var block = Section(text);
-        block.Margin = new Thickness(0, 0, 0, 0);
+        block.Margin = new Thickness(0);
         return block;
+    }
+
+    /// <summary>
+    /// A checkbox in a form, in the value column rather than at the left edge.
+    /// </summary>
+    /// <remarks>
+    /// A checkbox has no separate label, so at the left edge its box lined up
+    /// with the field labels while its text landed between the two columns and
+    /// hung there. In the value column the box lines up with the combos and the
+    /// number fields instead, and every control in the form starts at one x.
+    /// </remarks>
+    public static Grid CheckField(CheckBox box) => Field(string.Empty, box);
+
+    /// <summary>
+    /// The button that sits beside a path field.
+    /// </summary>
+    /// <remarks>
+    /// It used to be a bare label a few pixels shorter than the field next to
+    /// it, so the row read as a field with a stray word after it. It is now the
+    /// same height as the field and carries the same hairline, which is what
+    /// makes the two look like one control.
+    /// </remarks>
+    public static Button BrowseButton(string label, Action onClick)
+    {
+        var button = new Button
+        {
+            Content = label,
+            Classes = { "fieldButton" },
+            Margin = new Thickness(8, 0, 0, 0),
+        };
+
+        button.Click += (_, _) => onClick();
+        return button;
+    }
+
+    /// <summary>A path field with its browse button, as one row of a form.</summary>
+    public static Grid PathRow(TextBox pathBox, Button browse)
+    {
+        var row = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto") };
+        row.Children.Add(pathBox);
+        Grid.SetColumn(browse, 1);
+        row.Children.Add(browse);
+        return row;
     }
 
     /// <summary>Running text in a dialog body.</summary>

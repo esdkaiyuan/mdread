@@ -102,18 +102,31 @@ public static class RecentDialog
             list = new ListBox { MinHeight = 180, MaxHeight = 320 };
             foreach (var file in files)
             {
-                var item = new ListBoxItem
-                {
-                    Content = new TextBlock
-                    {
-                        Text = Path.GetFileName(file),
-                        TextTrimming = TextTrimming.CharacterEllipsis,
-                    },
-                    Tag = file,
-                };
+                // The name alone is not enough to tell two files apart: a list of
+                // remembered paths routinely holds several notes called the same
+                // thing, and four rows reading "sample.md" look like one row
+                // repeated rather than four different files. The folder under the
+                // name is what makes each row identifiable.
+                var row = new StackPanel { Spacing = 1 };
 
-                ToolTip.SetTip(item, file);
-                list.Items.Add(item);
+                row.Children.Add(new TextBlock
+                {
+                    Text = Path.GetFileName(file),
+                    TextTrimming = TextTrimming.CharacterEllipsis,
+                });
+
+                var folder = Path.GetDirectoryName(file);
+                if (!string.IsNullOrEmpty(folder))
+                {
+                    row.Children.Add(new TextBlock
+                    {
+                        Text = folder,
+                        Classes = { "caption" },
+                        TextTrimming = TextTrimming.CharacterEllipsis,
+                    });
+                }
+
+                list.Items.Add(new ListBoxItem { Content = row, Tag = file });
             }
 
             list.SelectedIndex = 0;

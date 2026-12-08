@@ -22,7 +22,6 @@
                     <Button x:Name="CollapseButton"
                             Grid.Column="1"
                             Classes="panelHeader"
-                            Content="‹"
                             VerticalAlignment="Center" />
                 </Grid>
             </Border>
@@ -44,9 +43,7 @@
                                        TextTrimming="CharacterEllipsis" />
                             <Button x:Name="OpenFolderButton"
                                     Grid.Column="1"
-                                    Classes="panelHeader"
-                                    Content="＋"
-                                    FontSize="14" />
+                                    Classes="panelHeader" />
                         </Grid>
                         <TextBox x:Name="FilterBox" Height="30" />
                     </StackPanel>
@@ -101,7 +98,6 @@
                             <Button x:Name="SearchButton"
                                     Grid.Column="1"
                                     Classes="panelHeader"
-                                    Content="↵"
                                     Margin="4,0,0,0" />
                         </Grid>
 
@@ -119,7 +115,6 @@
                             <Button x:Name="ReplaceAllButton"
                                     Grid.Column="1"
                                     Classes="panelHeader"
-                                    Content="⇄"
                                     Margin="4,0,0,0" />
                         </Grid>
 

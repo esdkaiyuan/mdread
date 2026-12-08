@@ -53,18 +53,12 @@ public static class ExportDialog
         // Long paths would otherwise show only their tail.
         pathBox.CaretIndex = 0;
 
-        var browse = new Button { Content = Localizer.T("Dlg.Browse"), MinWidth = 84 };
-        browse.Click += async (_, _) => await BrowseAsync();
-
-        var pathRow = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto") };
-        pathRow.Children.Add(pathBox);
-        Grid.SetColumn(browse, 1);
-        browse.Margin = new Thickness(8, 0, 0, 0);
-        pathRow.Children.Add(browse);
+        var browse = DialogKit.BrowseButton(Localizer.T("Dlg.Browse"), () => _ = BrowseAsync());
 
         content.Children.Add(DialogKit.Field(Localizer.T("Dlg.Export.Format"), formatBox));
         content.Children.Add(DialogKit.Field(Localizer.T("Dlg.Export.Theme"), themeBox));
-        content.Children.Add(DialogKit.Field(Localizer.T("Dlg.Export.Path"), pathRow));
+        content.Children.Add(DialogKit.Field(Localizer.T("Dlg.Export.Path"),
+                                              DialogKit.PathRow(pathBox, browse)));
 
         var note = DialogKit.Hint(Localizer.T("Dlg.Export.Note"));
         content.Children.Add(note);

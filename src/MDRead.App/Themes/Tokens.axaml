@@ -135,14 +135,18 @@
         </ResourceDictionary>
     </ResourceDictionary.ThemeDictionaries>
 
-    <!-- Typography and metrics. -->
+    <!-- Typography and metrics. Two sizes and two radii, and nothing else: every
+         other size and radius in the interface is one of these four. A number
+         written next to a control is a second place for the same decision to
+         change in, and the reason the tabs, the toggles and the fields drifted
+         apart in the first place. -->
     <x:Double x:Key="UiFontSize">13</x:Double>
     <x:Double x:Key="UiFontSizeSmall">12</x:Double>
     <x:Double x:Key="RibbonTabHeight">34</x:Double>
     <x:Double x:Key="DocumentTabHeight">34</x:Double>
     <x:Double x:Key="PanelHeaderHeight">38</x:Double>
     <x:Double x:Key="StatusBarHeight">28</x:Double>
-    <CornerRadius x:Key="ControlRadius">6</CornerRadius>
+    <CornerRadius x:Key="ControlRadius">5</CornerRadius>
     <CornerRadius x:Key="PanelRadius">8</CornerRadius>
 
     <!-- The dialog widths and the label column are not here. They live in

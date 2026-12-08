@@ -37,4 +37,20 @@ public static class ThemeResources
 
         return fallback;
     }
+
+    /// <summary>
+    /// Looks a numeric token up, so a control built in code takes the same size
+    /// as one declared in markup instead of repeating the number.
+    /// </summary>
+    public static double Double(string key, double fallback)
+    {
+        if (Application.Current is { } app
+            && app.Resources.TryGetResource(key, app.ActualThemeVariant, out var value)
+            && value is double number)
+        {
+            return number;
+        }
+
+        return fallback;
+    }
 }

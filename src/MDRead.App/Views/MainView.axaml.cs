@@ -681,7 +681,7 @@ public partial class MainView : UserControl, IMainCommands
 
             var close = new Button
             {
-                Content = "×",
+                Content = Icons.Mark(Icons.Cross(), size: 10, thickness: 1.3),
                 Classes = { "tabClose" },
                 VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center,
             };
@@ -755,7 +755,6 @@ public partial class MainView : UserControl, IMainCommands
             PanelColumn.MinWidth = 0;
             PanelColumn.Width = new GridLength(0);
             PanelSplitter.IsVisible = false;
-            PanelDivider.IsVisible = false;
             PanelScrim.IsVisible = show;
 
             SidePanel.HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Left;
@@ -768,7 +767,6 @@ public partial class MainView : UserControl, IMainCommands
             SidePanel.HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Stretch;
             SidePanel.Width = double.NaN;
             PanelSplitter.IsVisible = show;
-            PanelDivider.IsVisible = show;
             SidePanel.IsVisible = show;
 
             // The minimum belongs to the panel, not to the column. Left on a

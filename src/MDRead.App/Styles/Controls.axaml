@@ -23,13 +23,16 @@
          labels, so it reads as a heading rather than another command. -->
     <Style Selector="TextBlock.groupCaption">
         <Setter Property="Foreground" Value="{DynamicResource AppTextMuted}" />
-        <Setter Property="FontSize" Value="11" />
+        <Setter Property="FontSize" Value="{DynamicResource UiFontSizeSmall}" />
     </Style>
 
+    <!-- The heading of an empty state and of a panel page. Small, but in full
+         ink: it is the one line in an empty panel that says what the panel is
+         for, so it has to be the darkest thing there. -->
     <Style Selector="TextBlock.sectionTitle">
-        <Setter Property="FontSize" Value="11" />
+        <Setter Property="FontSize" Value="{DynamicResource UiFontSizeSmall}" />
         <Setter Property="FontWeight" Value="SemiBold" />
-        <Setter Property="Foreground" Value="{DynamicResource AppTextMuted}" />
+        <Setter Property="Foreground" Value="{DynamicResource AppText}" />
         <Setter Property="TextWrapping" Value="Wrap" />
     </Style>
 
@@ -57,6 +60,11 @@
 
     <Style Selector="Button:disabled /template/ ContentPresenter">
         <Setter Property="Opacity" Value="0.45" />
+        <!-- The platform theme draws an outline round a disabled control. An
+             outline is the one thing a disabled control must not have: it makes
+             the control look available, and it puts a second shape next to the
+             controls that are not disabled. Disabled means fainter, not framed. -->
+        <Setter Property="BorderBrush" Value="Transparent" />
     </Style>
 
     <!-- The primary action: a solid block of ink with the paper colour on it.
@@ -109,7 +117,7 @@
     </Style>
 
     <Style Selector="Button.ribbonSmall TextBlock">
-        <Setter Property="FontSize" Value="12" />
+        <Setter Property="FontSize" Value="{DynamicResource UiFontSizeSmall}" />
         <!-- A glyph inside a button is a label like any other, so it takes the
              button's colour. The base TextBlock style would otherwise leave it
              in full ink while the text beside it is muted. -->
@@ -125,7 +133,6 @@
          one system. -->
     <Style Selector="Button.ribbonTab">
         <Setter Property="Padding" Value="14,6" />
-        <Setter Property="CornerRadius" Value="6" />
         <Setter Property="Foreground" Value="{DynamicResource AppTextMuted}" />
     </Style>
 
@@ -152,7 +159,6 @@
 
     <Style Selector="Button.panelTab">
         <Setter Property="Foreground" Value="{DynamicResource AppTextMuted}" />
-        <Setter Property="CornerRadius" Value="5" />
     </Style>
 
     <Style Selector="Button.panelTab.active">
@@ -171,12 +177,11 @@
          grey well in full ink, the rest are muted. -->
     <Style Selector="Button.documentTab">
         <Setter Property="Padding" Value="10,4" />
-        <Setter Property="CornerRadius" Value="5" />
         <Setter Property="Foreground" Value="{DynamicResource AppTextMuted}" />
     </Style>
 
     <Style Selector="Button.documentTab TextBlock">
-        <Setter Property="FontSize" Value="12.5" />
+        <Setter Property="FontSize" Value="{DynamicResource UiFontSizeSmall}" />
         <Setter Property="Foreground" Value="{DynamicResource AppTextMuted}" />
     </Style>
 
@@ -198,9 +203,7 @@
     <!-- The little cross that closes a document. Muted until it is pointed at,
          so a row of tabs does not read as a row of crosses. -->
     <Style Selector="Button.tabClose">
-        <Setter Property="Padding" Value="3,0" />
-        <Setter Property="FontSize" Value="13" />
-        <Setter Property="CornerRadius" Value="4" />
+        <Setter Property="Padding" Value="4,0" />
         <Setter Property="Foreground" Value="{DynamicResource AppTextMuted}" />
     </Style>
 
@@ -220,7 +223,6 @@
     <!-- Panel header buttons. -->
     <Style Selector="Button.panelHeader">
         <Setter Property="Padding" Value="6,3" />
-        <Setter Property="FontSize" Value="12" />
         <Setter Property="Foreground" Value="{DynamicResource AppTextMuted}" />
     </Style>
 
@@ -244,15 +246,27 @@
         <Setter Property="Fill" Value="{DynamicResource AppText}" />
     </Style>
 
-    <!-- Toggle buttons. -->
+    <!-- The same, for the marks that are a line rather than a shape. They are
+         stroked, so they carry their weight in the stroke and nothing else. -->
+    <Style Selector="Path.mark">
+        <Setter Property="Stroke" Value="{DynamicResource AppTextMuted}" />
+    </Style>
+
+    <Style Selector="Button:pointerover Path.mark">
+        <Setter Property="Stroke" Value="{DynamicResource AppText}" />
+    </Style>
+
+    <!-- Toggle buttons. A row of them has to read as one row: every one of them
+         is bare text until it is on, and on is a grey well. Nothing in a row of
+         toggles draws an outline, or the row stops being a row. -->
     <Style Selector="ToggleButton">
         <Setter Property="Background" Value="Transparent" />
         <Setter Property="Foreground" Value="{DynamicResource AppTextMuted}" />
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="BorderBrush" Value="Transparent" />
-        <Setter Property="CornerRadius" Value="5" />
+        <Setter Property="CornerRadius" Value="{DynamicResource ControlRadius}" />
         <Setter Property="Padding" Value="7,3" />
-        <Setter Property="FontSize" Value="11" />
+        <Setter Property="FontSize" Value="{DynamicResource UiFontSizeSmall}" />
         <Setter Property="MinWidth" Value="26" />
     </Style>
 
@@ -270,18 +284,49 @@
         <Setter Property="Background" Value="{DynamicResource AppHover}" />
     </Style>
 
+    <!-- The platform theme gives a disabled toggle an outline, which made the
+         search page's row of five read as three different kinds of control: the
+         two options were bare, the one that was on was a grey well, and the one
+         that was unavailable had a box round it. Unavailable is fainter, and
+         nothing else. -->
+    <Style Selector="ToggleButton:disabled /template/ ContentPresenter">
+        <Setter Property="Opacity" Value="0.4" />
+        <Setter Property="BorderBrush" Value="Transparent" />
+        <Setter Property="Background" Value="Transparent" />
+    </Style>
+
     <!-- Inputs -->
     <Style Selector="TextBox">
         <Setter Property="Background" Value="{DynamicResource AppBackground}" />
         <Setter Property="Foreground" Value="{DynamicResource AppText}" />
         <Setter Property="BorderBrush" Value="{DynamicResource AppBorder}" />
         <Setter Property="BorderThickness" Value="1" />
-        <Setter Property="CornerRadius" Value="5" />
+        <Setter Property="CornerRadius" Value="{DynamicResource ControlRadius}" />
         <Setter Property="Padding" Value="8,5" />
         <Setter Property="FontSize" Value="{DynamicResource UiFontSize}" />
         <Setter Property="MinHeight" Value="30" />
         <Setter Property="SelectionBrush" Value="{DynamicResource AppSelection}" />
         <Setter Property="CaretBrush" Value="{DynamicResource AppText}" />
+    </Style>
+
+    <!-- A button that belongs to a form row rather than to a footer. It takes the
+         metrics of the field beside it — same height, same hairline — so the row
+         reads as one control instead of a field with a word floating after it. -->
+    <Style Selector="Button.fieldButton">
+        <Setter Property="Background" Value="{DynamicResource AppBackground}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource AppBorder}" />
+        <Setter Property="Foreground" Value="{DynamicResource AppText}" />
+        <Setter Property="MinHeight" Value="30" />
+        <Setter Property="Padding" Value="14,0" />
+    </Style>
+
+    <Style Selector="Button.fieldButton TextBlock">
+        <Setter Property="Foreground" Value="{DynamicResource AppText}" />
+    </Style>
+
+    <Style Selector="Button.fieldButton:pointerover /template/ ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource AppHover}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource AppBorderStrong}" />
     </Style>
 
     <!-- A focused field is marked with a darker rule, not a colour. -->
@@ -293,7 +338,7 @@
         <Setter Property="Background" Value="{DynamicResource AppBackground}" />
         <Setter Property="Foreground" Value="{DynamicResource AppText}" />
         <Setter Property="BorderBrush" Value="{DynamicResource AppBorder}" />
-        <Setter Property="CornerRadius" Value="5" />
+        <Setter Property="CornerRadius" Value="{DynamicResource ControlRadius}" />
         <Setter Property="MinHeight" Value="30" />
         <Setter Property="FontSize" Value="{DynamicResource UiFontSize}" />
         <Setter Property="Padding" Value="8,0" />
@@ -305,8 +350,8 @@
 
     <Style Selector="ComboBoxItem">
         <Setter Property="Foreground" Value="{DynamicResource AppText}" />
+        <Setter Property="CornerRadius" Value="{DynamicResource ControlRadius}" />
         <Setter Property="Padding" Value="8,5" />
-        <Setter Property="CornerRadius" Value="4" />
     </Style>
 
     <Style Selector="NumericUpDown">
@@ -314,7 +359,7 @@
         <Setter Property="Foreground" Value="{DynamicResource AppText}" />
         <Setter Property="BorderBrush" Value="{DynamicResource AppBorder}" />
         <Setter Property="BorderThickness" Value="1" />
-        <Setter Property="CornerRadius" Value="5" />
+        <Setter Property="CornerRadius" Value="{DynamicResource ControlRadius}" />
         <Setter Property="MinHeight" Value="30" />
         <Setter Property="Padding" Value="8,0" />
         <Setter Property="FontSize" Value="{DynamicResource UiFontSize}" />
@@ -347,8 +392,8 @@
     </Style>
 
     <Style Selector="ListBoxItem">
+        <Setter Property="CornerRadius" Value="{DynamicResource ControlRadius}" />
         <Setter Property="Padding" Value="8,5" />
-        <Setter Property="CornerRadius" Value="5" />
         <Setter Property="FontSize" Value="{DynamicResource UiFontSize}" />
         <Setter Property="Foreground" Value="{DynamicResource AppText}" />
     </Style>
@@ -361,11 +406,27 @@
         <Setter Property="Background" Value="{DynamicResource AppAccentSoft}" />
     </Style>
 
-    <Style Selector="ListBox>ListBoxItem:selected TextBlock">
+    <!-- A selected row's text is full ink, but not its secondary line: a list
+         that shows a name and a folder under it would otherwise lose the
+         difference between the two the moment the row was selected, and the row
+         would read as one run of text. -->
+    <Style Selector="ListBox>ListBoxItem:selected TextBlock:not(.caption)">
         <Setter Property="Foreground" Value="{DynamicResource AppText}" />
     </Style>
 
-    <!-- TreeView -->
+    <!-- TreeView. The platform draws its own expand chevron before the header of
+         every item that has children, and nothing before one that does not, so a
+         file's text starts a chevron-width to the left of the folder beside it
+         and the tree's left edge is ragged. The panel draws its own chevron in
+         the header instead — one mark, in the same weight as every other mark in
+         the app — so the platform's is not shown. It is kept in the layout
+         rather than removed: taking it out would collapse the column on the
+         folders and leave the files as the ones that are out of line. -->
+    <Style Selector="TreeViewItem /template/ ToggleButton#PART_ExpandCollapseChevron">
+        <Setter Property="Opacity" Value="0" />
+        <Setter Property="IsHitTestVisible" Value="False" />
+    </Style>
+
     <Style Selector="TreeView">
         <Setter Property="Background" Value="Transparent" />
         <Setter Property="BorderThickness" Value="0" />

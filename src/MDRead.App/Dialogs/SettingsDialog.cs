@@ -73,8 +73,8 @@ public static class SettingsDialog
         content.Children.Add(DialogKit.Field(Localizer.T("Dlg.Font"), fontBox));
         content.Children.Add(DialogKit.Field(Localizer.T("Dlg.FontSize"), sizeBox));
         content.Children.Add(DialogKit.Field(Localizer.T("Dlg.TabWidth"), tabBox));
-        content.Children.Add(wrapCheck);
-        content.Children.Add(numbersCheck);
+        content.Children.Add(DialogKit.CheckField(wrapCheck));
+        content.Children.Add(DialogKit.CheckField(numbersCheck));
 
         // Appearance
         var themeBox = new ComboBox

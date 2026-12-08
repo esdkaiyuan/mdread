@@ -8,6 +8,7 @@ using Avalonia.Media;
 using Avalonia.Threading;
 using MDRead.App.Localization;
 using MDRead.App.Services;
+using MDRead.App.Controls;
 using MDRead.Core.Markdown;
 using MDRead.Core.Search;
 using MDRead.Core.Settings;
@@ -78,6 +79,15 @@ public partial class SidePanelView : UserControl
     public SidePanelView()
     {
         InitializeComponent();
+
+        // The four marks are drawn rather than typed. ‹ ↵ ⇄ ＋ all sit in the
+        // range a system font may hand to a symbol or an emoji face, which is
+        // how a grey interface ends up with a coloured button in it, and at
+        // twelve pixels the chevron was five pixels of ink that read as a speck.
+        CollapseButton.Content = Icons.Mark(Icons.ChevronLeft());
+        OpenFolderButton.Content = Icons.Mark(Icons.Plus());
+        SearchButton.Content = Icons.Mark(Icons.Enter());
+        ReplaceAllButton.Content = Icons.Mark(Icons.Exchange());
 
         OpenFolderButton.Click += (_, _) => Commands?.OpenFolder();
         FilesEmptyButton.Click += (_, _) => OnEmptyButtonClicked();
@@ -638,7 +648,7 @@ public partial class SidePanelView : UserControl
         FilterBox.IsVisible = true;
 
         var rootItem = new TreeViewItem { IsExpanded = true };
-        rootItem.Header = BuildNodeHeader(isDirectory: true, root.Name, isRoot: true, rootItem);
+        rootItem.Header = BuildNodeHeader(isDirectory: true, root.Name, rootItem);
         rootItem.ItemsSource = children;
 
         FileTree.Items.Add(rootItem);
@@ -669,7 +679,7 @@ public partial class SidePanelView : UserControl
             return null;
 
         var item = new TreeViewItem { IsExpanded = false };
-        item.Header = BuildNodeHeader(isDirectory: true, node.Name, isRoot: false, item);
+        item.Header = BuildNodeHeader(isDirectory: true, node.Name, item);
         item.ItemsSource = children;
         return item;
     }
@@ -722,8 +732,18 @@ public partial class SidePanelView : UserControl
     {
         var item = new TreeViewItem
         {
-            Header = BuildNodeHeader(isDirectory: false, Path.GetFileNameWithoutExtension(file.Name), false),
+            Header = BuildNodeHeader(isDirectory: false, Path.GetFileNameWithoutExtension(file.Name)),
             Tag = file.FullPath,
+
+            // A file is given one child that is never shown. The platform lays
+            // an item that has children out differently from one that has none —
+            // it reserves the expand column for the first and not the second —
+            // and that is what left a file's name a few pixels out of line with
+            // the folder's name beside it. With a child of its own the two rows
+            // are laid out by the same rules. Nothing can expand it: the panel
+            // draws no chevron on a file, and the placeholder has no height.
+            ItemsSource = new[] { new TreeViewItem { IsVisible = false, Height = 0 } },
+            IsExpanded = false,
         };
 
         item.DoubleTapped += (_, _) => FileActivated?.Invoke(file.FullPath);
@@ -748,35 +768,69 @@ public partial class SidePanelView : UserControl
     /// been opened still drew the closed one: the tree said one thing and drew
     /// another, and the only way to tell a folder's state was to try it.
     /// </remarks>
-    private static Control BuildNodeHeader(bool isDirectory, string name, bool isRoot,
+    /// <summary>The width of the mark column in a tree row.</summary>
+    private const double MarkWidth = 14;
+
+    /// <summary>
+    /// Builds the content of one tree row.
+    /// </summary>
+    /// <remarks>
+    /// The mark is drawn rather than typed, for the same reason the gear is: the
+    /// characters ▾ ▸ · sit in the range a system font may hand to a symbol face,
+    /// and at ten pixels they were three specks of different sizes. A file has no
+    /// mark at all — the empty column already says there is nothing to expand —
+    /// but it keeps the column, so a file's name lines up with the folder's name
+    /// beside it instead of starting a mark-width to the left.
+    /// </remarks>
+    private static Control BuildNodeHeader(bool isDirectory, string name,
                                            TreeViewItem? owner = null)
     {
         var stack = new StackPanel
         {
             Orientation = Orientation.Horizontal,
-            Spacing = 6,
+            Spacing = 4,
             VerticalAlignment = VerticalAlignment.Center,
         };
 
-        var mark = new TextBlock
+        if (isDirectory && owner is not null)
         {
-            Text = isDirectory ? (isRoot ? "▾" : "▸") : "·",
-            Classes = { "caption" },
-            FontSize = isDirectory ? 10 : 14,
-            VerticalAlignment = VerticalAlignment.Center,
-        };
+            var mark = Icons.Mark(Icons.ChevronRight(), size: 10, thickness: 1.3);
+            mark.Width = MarkWidth;
+            mark.VerticalAlignment = VerticalAlignment.Center;
 
-        if (owner is not null)
-        {
-            mark.Text = owner.IsExpanded ? "▾" : "▸";
+            var rotate = new RotateTransform { Angle = owner.IsExpanded ? 90 : 0 };
+            mark.RenderTransform = rotate;
+
+            // The chevron turns with the row. The platform's own chevron is
+            // hidden, so this is the only mark, and it has to answer for itself.
             owner.PropertyChanged += (_, e) =>
             {
                 if (e.Property == TreeViewItem.IsExpandedProperty)
-                    mark.Text = owner.IsExpanded ? "▾" : "▸";
+                    rotate.Angle = owner.IsExpanded ? 90 : 0;
             };
-        }
 
-        stack.Children.Add(mark);
+            // Clicking the mark is what a reader expects to fold a folder, and
+            // with the platform's chevron gone there is nothing else to click.
+            mark.IsHitTestVisible = true;
+            mark.PointerPressed += (_, e) =>
+            {
+                owner.IsExpanded = !owner.IsExpanded;
+                e.Handled = true;
+            };
+
+            stack.Children.Add(mark);
+        }
+        else
+        {
+            // An empty mark rather than a spacer. A Border of the same width
+            // measures a few pixels narrower inside the row than the path does,
+            // which left a file's name a hair to the right of the folder's name
+            // beside it; the same element with nothing drawn in it cannot.
+            var blank = Icons.Mark(new PathGeometry(), size: 10, thickness: 1.3);
+            blank.Width = MarkWidth;
+            blank.VerticalAlignment = VerticalAlignment.Center;
+            stack.Children.Add(blank);
+        }
 
         stack.Children.Add(new TextBlock
         {

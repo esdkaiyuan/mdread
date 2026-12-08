@@ -23,7 +23,7 @@ public static class InsertDialogs
 
         content.Children.Add(DialogKit.Field(Localizer.T("Dlg.Table.Rows"), rows));
         content.Children.Add(DialogKit.Field(Localizer.T("Dlg.Table.Columns"), columns));
-        content.Children.Add(header);
+        content.Children.Add(DialogKit.CheckField(header));
 
         TableRequest? result = null;
         footer.Children.Add(DialogKit.FooterButton(
@@ -50,17 +50,12 @@ public static class InsertDialogs
         var pathBox = new TextBox();
         var altBox = new TextBox();
 
-        var browse = new Button { Content = Localizer.T("Dlg.Browse"), MinWidth = 84 };
-        var pathRow = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto") };
-        pathRow.Children.Add(pathBox);
-        Grid.SetColumn(browse, 1);
-        browse.Margin = new Thickness(8, 0, 0, 0);
-        pathRow.Children.Add(browse);
+        var browse = DialogKit.BrowseButton(Localizer.T("Dlg.Browse"), () => _ = BrowseAsync());
 
-        content.Children.Add(DialogKit.Field(Localizer.T("Dlg.Image.Path"), pathRow));
+        content.Children.Add(DialogKit.Field(Localizer.T("Dlg.Image.Path"), DialogKit.PathRow(pathBox, browse)));
         content.Children.Add(DialogKit.Field(Localizer.T("Dlg.Image.Alt"), altBox));
 
-        browse.Click += async (_, _) =>
+        async Task BrowseAsync()
         {
             if (host.Storage is not { } storage)
                 return;
@@ -81,7 +76,7 @@ public static class InsertDialogs
             var local = files.Count > 0 ? files[0].TryGetLocalPath() : null;
             if (!string.IsNullOrEmpty(local))
                 pathBox.Text = local;
-        };
+        }
 
         ImageRequest? result = null;
         footer.Children.Add(DialogKit.FooterButton(

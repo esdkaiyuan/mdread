@@ -3,6 +3,7 @@ using Avalonia.Controls;
 using Avalonia.LogicalTree;
 using Avalonia.Markup.Xaml;
 using Avalonia.Media;
+using MDRead.App.Controls;
 using MDRead.App.Services;
 
 namespace MDRead.App.Dialogs;
@@ -17,6 +18,11 @@ public partial class DialogCardView : UserControl
     public DialogCardView()
     {
         InitializeComponent();
+
+        // Drawn, like every other mark in the app: the character U+00D7 is
+        // rendered by whichever face the system picks for it, and the result is
+        // not the same weight as the drawn gear beside it.
+        CloseButton.Content = Icons.Mark(Icons.Cross(), size: 11);
 
         CloseButton.Click += (_, _) => CloseRequested?.Invoke(this, EventArgs.Empty);
 

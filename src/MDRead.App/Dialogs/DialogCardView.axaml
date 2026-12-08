@@ -32,9 +32,7 @@
                 <Button x:Name="CloseButton"
                         Grid.Column="1"
                         Classes="panelHeader"
-                        Content="×"
-                        FontSize="16"
-                        Padding="8,2"
+                        Padding="8,4"
                         Margin="8,0,0,0"
                         ToolTip.Tip="{DynamicResource Dlg.Close}" />
             </Grid>

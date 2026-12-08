@@ -71,13 +71,11 @@
 
                 <views:SidePanelView x:Name="SidePanel" Grid.Column="0" />
 
-                <Border x:Name="PanelDivider"
-                        Grid.Column="1"
-                        Width="1"
-                        HorizontalAlignment="Center"
-                        Background="{DynamicResource AppBorder}"
-                        IsHitTestVisible="False" />
-
+                <!-- No rule here. The panel draws its own right edge, and this
+                     column used to add a second one a pixel away from it, so the
+                     boundary between the panel and the document was two lines
+                     doing one job. The splitter stays: it is the part that can
+                     be dragged. -->
                 <GridSplitter x:Name="PanelSplitter"
                               Grid.Column="1"
                               Width="5"
