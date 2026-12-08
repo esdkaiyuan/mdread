@@ -33,7 +33,12 @@ public sealed class AppSettings
 {
     public string Theme { get; set; } = "system";
 
-    public string Language { get; set; } = "en";
+    /// <summary>
+    /// The interface language. Simplified Chinese is the default: the application
+    /// is written for a Chinese-speaking user, and English is a switch away
+    /// rather than the language a first run happens to land on.
+    /// </summary>
+    public string Language { get; set; } = "zh";
 
     public string EditorFontFamily { get; set; } = "Cascadia Mono, Consolas, Menlo, monospace";
 

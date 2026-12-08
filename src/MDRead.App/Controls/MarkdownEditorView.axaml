@@ -12,14 +12,14 @@
                        BorderThickness="0" />
 
         <!-- Shown when the current document is empty, so a blank canvas still
-             tells you what to do. -->
+             tells you what to do. The words come from the string dictionary;
+             MainView sets them for the current language. -->
         <TextBlock x:Name="Placeholder"
                    IsHitTestVisible="False"
                    IsVisible="False"
                    Margin="46,14,0,0"
                    VerticalAlignment="Top"
                    Foreground="{DynamicResource AppTextMuted}"
-                   FontSize="14"
-                   Text="Start writing. # for a heading, - for a list, ``` for code." />
+                   FontSize="14" />
     </Grid>
 </UserControl>

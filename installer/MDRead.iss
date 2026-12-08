@@ -59,8 +59,10 @@ VersionInfoVersion={#AppVersion}
 VersionInfoDescription=MDRead Setup
 
 [Languages]
-Name: en; MessagesFile: "compiler:Default.isl"
+; Chinese first: it is the language the application itself starts in, and it is
+; what a machine whose language cannot be detected falls back to.
 Name: zh; MessagesFile: "ChineseSimplified.isl"
+Name: en; MessagesFile: "compiler:Default.isl"
 
 [CustomMessages]
 en.CreateDesktopIcon=Create a &desktop shortcut

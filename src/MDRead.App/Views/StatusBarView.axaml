@@ -18,19 +18,18 @@
                 </StackPanel>
             </StackPanel>
 
+            <!-- The three buttons are labelled from code, for the current
+                 language and the state of the document. -->
             <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
                 <Button x:Name="EncodingButton"
                         Classes="panelHeader"
-                        FontSize="11.5"
-                        Content="UTF-8" />
+                        FontSize="11.5" />
                 <Button x:Name="LineEndingButton"
                         Classes="panelHeader"
-                        FontSize="11.5"
-                        Content="LF" />
+                        FontSize="11.5" />
                 <Button x:Name="ViewModeButton"
                         Classes="panelHeader"
-                        FontSize="11.5"
-                        Content="Split" />
+                        FontSize="11.5" />
             </StackPanel>
         </Grid>
     </Border>

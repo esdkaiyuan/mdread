@@ -125,7 +125,7 @@ public class SettingsTests
         var restored = AppSettings.FromJson("{ this is not json");
 
         Assert.Equal("system", restored.Theme);
-        Assert.Equal("en", restored.Language);
+        Assert.Equal("zh", restored.Language);
     }
 
     [Fact]
@@ -247,6 +247,26 @@ public class ExportTests
         // it, not a colour.
         Assert.Contains("text-decoration: underline", html);
         Assert.DoesNotContain("#0969da", html);
+    }
+
+    [Fact]
+    public void TheExportSaysWhichLanguageItIsWrittenIn()
+    {
+        var chinese = HtmlExporter.ToStandaloneHtml("文字", "t", ExportTheme.Light, "zh-CN");
+        var english = HtmlExporter.ToStandaloneHtml("text", "t", ExportTheme.Light, "en");
+
+        // A browser picks fonts and line breaking from this, so a Chinese page
+        // that claims to be English is typeset wrongly.
+        Assert.Contains("<html lang=\"zh-CN\">", chinese);
+        Assert.Contains("<html lang=\"en\">", english);
+    }
+
+    [Fact]
+    public void AnEmptyLanguageFallsBackToEnglish()
+    {
+        var html = HtmlExporter.ToStandaloneHtml("text", "t", ExportTheme.Light, "   ");
+
+        Assert.Contains("<html lang=\"en\">", html);
     }
 
     private static IEnumerable<string> HexColours(string html) =>

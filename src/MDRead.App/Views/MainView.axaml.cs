@@ -286,6 +286,7 @@ public partial class MainView : UserControl, IMainCommands
         SidePanel.Rebuild();
         Status.Rebuild();
         EditorView.SetPlaceholder(Localizer.T("Editor.Placeholder"));
+        RelabelUntitledDocuments();
         RebuildTabs();
     }
 
@@ -311,6 +312,32 @@ public partial class MainView : UserControl, IMainCommands
         return UntitledNaming.Next(
             label,
             _documents.Where(d => d.IsUntitled).Select(d => d.DisplayName));
+    }
+
+    /// <summary>
+    /// Puts the unsaved buffers into the language that is selected now.
+    /// </summary>
+    /// <remarks>
+    /// A buffer's name is fixed when it is created, so switching language used
+    /// to leave "未命名 2" sitting in an English interface. The number is kept:
+    /// it belongs to the buffer, not to the word in front of it.
+    /// </remarks>
+    private void RelabelUntitledDocuments()
+    {
+        var label = Localizer.T("Status.Untitled");
+
+        foreach (var document in _documents)
+        {
+            if (!document.IsUntitled)
+                continue;
+
+            var current = document.DisplayName;
+            var space = current.LastIndexOf(' ');
+
+            document.DisplayName = space > 0 && int.TryParse(current[(space + 1)..], out var number)
+                ? $"{label} {number}"
+                : label;
+        }
     }
 
     public void OpenDocument() => _ = OpenDocumentAsync();
@@ -1182,7 +1209,8 @@ public partial class MainView : UserControl, IMainCommands
         if (_active is null)
             return false;
 
-        var html = HtmlExporter.ToStandaloneHtml(_active.Text, _active.DisplayName, theme);
+        var html = HtmlExporter.ToStandaloneHtml(
+            _active.Text, _active.DisplayName, theme, Localizer.DocumentLanguage);
 
         File.WriteAllText(path, html, new UTF8Encoding(false));
         return true;
@@ -1209,7 +1237,8 @@ public partial class MainView : UserControl, IMainCommands
                     break;
 
                 case ExportFormat.Html:
-                    var html = HtmlExporter.ToStandaloneHtml(_active.Text, _active.DisplayName, request.Theme);
+                    var html = HtmlExporter.ToStandaloneHtml(
+                        _active.Text, _active.DisplayName, request.Theme, Localizer.DocumentLanguage);
                     await File.WriteAllTextAsync(request.Path, html, new UTF8Encoding(false));
                     break;
 

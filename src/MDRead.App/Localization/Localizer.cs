@@ -20,22 +20,32 @@ public static class Localizer
 
     private static ResourceInclude? s_current;
 
-    public static string Current { get; private set; } = English;
+    public static string Current { get; private set; } = Chinese;
 
     public static event EventHandler? LanguageChanged;
 
+    /// <summary>
+    /// The languages the chooser offers, Chinese first because it is the one the
+    /// application starts in.
+    /// </summary>
     public static IReadOnlyList<(string Code, string Label)> Available { get; } =
     [
-        (English, "English"),
         (Chinese, "简体中文"),
+        (English, "English"),
     ];
+
+    /// <summary>
+    /// The BCP 47 tag for the current language, for documents that carry one —
+    /// an exported page needs it to pick the right fonts and line breaking.
+    /// </summary>
+    public static string DocumentLanguage => Current == Chinese ? "zh-CN" : "en";
 
     public static void Initialize(string language)
     {
         Apply(language, notify: false);
     }
 
-    /// <summary>Switches language. Unknown codes fall back to English.</summary>
+    /// <summary>Switches language. Unknown codes fall back to Chinese.</summary>
     public static void SetLanguage(string language)
     {
         if (string.Equals(language, Current, StringComparison.Ordinal))
@@ -46,7 +56,7 @@ public static class Localizer
 
     private static void Apply(string language, bool notify)
     {
-        var code = Available.Any(l => l.Code == language) ? language : English;
+        var code = Available.Any(l => l.Code == language) ? language : Chinese;
         var application = Application.Current;
         if (application is null)
         {

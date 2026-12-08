@@ -15,13 +15,24 @@ public enum ExportTheme
 /// </summary>
 public static class HtmlExporter
 {
-    public static string ToStandaloneHtml(string markdown, string title, ExportTheme theme)
+    /// <param name="markdown">The document.</param>
+    /// <param name="title">What the tab and the file name show.</param>
+    /// <param name="theme">Light or dark page.</param>
+    /// <param name="language">
+    /// The BCP 47 tag for the document, written to the page's <c>lang</c>. It is
+    /// not decoration: a browser picks fonts, quotes and line-breaking rules
+    /// from it, so a Chinese page that claims to be English is typeset wrongly.
+    /// </param>
+    public static string ToStandaloneHtml(
+        string markdown, string title, ExportTheme theme, string language = "en")
     {
         var body = Markdig.Markdown.ToHtml(markdown ?? string.Empty, MarkdownService.Pipeline);
         var builder = new StringBuilder(body.Length + 4096);
 
+        var tag = string.IsNullOrWhiteSpace(language) ? "en" : language.Trim();
+
         builder.AppendLine("<!DOCTYPE html>");
-        builder.AppendLine("<html lang=\"en\">");
+        builder.Append("<html lang=\"").Append(System.Net.WebUtility.HtmlEncode(tag)).AppendLine("\">");
         builder.AppendLine("<head>");
         builder.AppendLine("<meta charset=\"utf-8\">");
         builder.AppendLine("<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">");

@@ -84,7 +84,8 @@ What the installer does:
 - offers a desktop shortcut and `.md` / `.markdown` file association as
   **unchecked** tasks, because both take something away from whatever is
   already there
-- ships in English and Simplified Chinese, chosen from the system language
+- ships in English and Simplified Chinese, chosen from the system language, with
+  Chinese as the fallback
 - on uninstall, asks before deleting settings; the default answer is no, so a
   silent uninstall cannot throw preferences away
 
@@ -158,9 +159,10 @@ differ.
   told what encoding it will be written with. The numbers on the empty
   buffers belong to the buffers that are open, so saving one to a file hands its
   number back and the sequence has no holes in it.
-- **Interface** — light and dark themes that switch at runtime, English and
-  Simplified Chinese, ribbon with File/Home/Insert/View/Help, status bar with
-  encoding and line-ending menus, a side panel you can drag wider.
+- **Interface** — light and dark themes that switch at runtime, Simplified
+  Chinese by default with English a switch away, ribbon with
+  File/Home/Insert/View/Help, status bar with encoding and line-ending menus, a
+  side panel you can drag wider.
 - **A quiet shell.** The ribbon is one surface with no repeated words: a group
   caption only appears when a tab holds more than one group, so the File tab
   says "File" once instead of twice. The side panel shows one empty state, not
@@ -377,6 +379,8 @@ MDRead 是一个 Markdown 编辑器，支持实时预览、文件树、大纲和
 
 - 构建桌面版：`dotnet build MDRead.slnx -c Release`，然后
   `dotnet run --project src/MDRead.Desktop`
+- **界面默认是简体中文**，英文在「视图 → 语言」里随时切换，切换后未命名文档的
+  名字会跟着变（编号不变）；导出的 HTML 会带上对应的 `lang` 属性
 - 构建安卓版：`dotnet build src/MDRead.Android -c Release`，产物为已签名 APK
 - iOS 需在 macOS 上用 Xcode 构建
 - 运行测试：`dotnet test MDRead.slnx`

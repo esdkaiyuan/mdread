@@ -2,6 +2,9 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              x:Class="MDRead.App.Views.SidePanelView"
              MinWidth="220">
+    <!-- No label is written here. Every text on this panel is filled in by
+         Rebuild() from the string dictionary, so a word typed into the markup
+         would only ever be a second, untranslated copy of the same label. -->
     <Border Classes="panel">
         <DockPanel LastChildFill="True">
             <!-- Panel switcher -->
@@ -16,7 +19,6 @@
                             Grid.Column="1"
                             Classes="panelHeader"
                             Content="‹"
-                            ToolTip.Tip="Hide panel"
                             VerticalAlignment="Center" />
                 </Grid>
             </Border>
@@ -40,10 +42,9 @@
                                     Grid.Column="1"
                                     Classes="panelHeader"
                                     Content="＋"
-                                    FontSize="14"
-                                    ToolTip.Tip="Open folder" />
+                                    FontSize="14" />
                         </Grid>
-                        <TextBox x:Name="FilterBox" PlaceholderText="Filter files…" Height="30" />
+                        <TextBox x:Name="FilterBox" Height="30" />
                     </StackPanel>
                     <Grid>
                         <TreeView x:Name="FileTree" Margin="6,0,6,6" />
@@ -60,7 +61,7 @@
                                        TextAlignment="Center"
                                        TextWrapping="Wrap"
                                        MaxWidth="200" />
-                            <Button x:Name="FilesEmptyButton" Classes="primary" HorizontalAlignment="Center" Content="Open Folder" />
+                            <Button x:Name="FilesEmptyButton" Classes="primary" HorizontalAlignment="Center" />
                         </StackPanel>
                     </Grid>
                 </DockPanel>
@@ -92,13 +93,12 @@
                 <DockPanel x:Name="SearchPage" IsVisible="False" LastChildFill="True">
                     <StackPanel DockPanel.Dock="Top" Margin="12,10,12,6" Spacing="6">
                         <Grid ColumnDefinitions="*,Auto">
-                            <TextBox x:Name="SearchBox" PlaceholderText="Search this document…" />
+                            <TextBox x:Name="SearchBox" />
                             <Button x:Name="SearchButton"
                                     Grid.Column="1"
                                     Classes="panelHeader"
                                     Content="↵"
-                                    Margin="4,0,0,0"
-                                    ToolTip.Tip="Search" />
+                                    Margin="4,0,0,0" />
                         </Grid>
 
                         <StackPanel Orientation="Horizontal" Spacing="4">
@@ -106,18 +106,17 @@
                             <ToggleButton x:Name="WordToggle" Content="W" />
                             <ToggleButton x:Name="RegexToggle" Content=".*" />
                             <Border Width="1" Margin="4,3" Background="{DynamicResource AppBorder}" />
-                            <ToggleButton x:Name="ScopeDocument" Content="Document" IsChecked="True" />
-                            <ToggleButton x:Name="ScopeFolder" Content="Folder" />
+                            <ToggleButton x:Name="ScopeDocument" IsChecked="True" />
+                            <ToggleButton x:Name="ScopeFolder" />
                         </StackPanel>
 
                         <Grid ColumnDefinitions="*,Auto">
-                            <TextBox x:Name="ReplaceBox" PlaceholderText="Replace with…" />
+                            <TextBox x:Name="ReplaceBox" />
                             <Button x:Name="ReplaceAllButton"
                                     Grid.Column="1"
                                     Classes="panelHeader"
                                     Content="⇄"
-                                    Margin="4,0,0,0"
-                                    ToolTip.Tip="Replace all" />
+                                    Margin="4,0,0,0" />
                         </Grid>
 
                         <TextBlock x:Name="SearchSummary" Classes="caption" />
