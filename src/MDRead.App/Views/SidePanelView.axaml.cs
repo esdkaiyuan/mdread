@@ -6,6 +6,7 @@ using Avalonia.Layout;
 using Avalonia.Markup.Xaml;
 using Avalonia.Media;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 using MDRead.App.Localization;
 using MDRead.App.Services;
 using MDRead.App.Controls;
@@ -647,9 +648,8 @@ public partial class SidePanelView : UserControl
         FileTree.IsVisible = true;
         FilterBox.IsVisible = true;
 
-        var rootItem = new TreeViewItem { IsExpanded = true };
-        rootItem.Header = BuildNodeHeader(isDirectory: true, root.Name, rootItem);
-        rootItem.ItemsSource = children;
+        var rootItem = BuildFolderNode(root.Name, children);
+        rootItem.IsExpanded = true;
 
         FileTree.Items.Add(rootItem);
     }
@@ -678,10 +678,66 @@ public partial class SidePanelView : UserControl
         if (children.Count == 0)
             return null;
 
+        return BuildFolderNode(node.Name, children);
+    }
+
+    /// <summary>
+    /// Builds one folder row: the name, the mark that turns with it, and the
+    /// click that folds it.
+    /// </summary>
+    /// <remarks>
+    /// The whole row folds the folder, not just the mark beside the name. The
+    /// platform's own chevron is hidden — the panel draws its own — and that
+    /// chevron was the only thing that used to answer a click, so with the row
+    /// left inert the folder could only be opened by hitting a mark fourteen
+    /// pixels wide. A tap on a folder now does what a tap on a folder does
+    /// everywhere else.
+    /// </remarks>
+    private TreeViewItem BuildFolderNode(string name, IEnumerable<TreeViewItem> children)
+    {
         var item = new TreeViewItem { IsExpanded = false };
-        item.Header = BuildNodeHeader(isDirectory: true, node.Name, item);
+        item.Header = BuildNodeHeader(isDirectory: true, name, item);
         item.ItemsSource = children;
+
+        item.AddHandler(InputElement.TappedEvent,
+                        (_, e) =>
+                        {
+                            // A tap on a row inside this folder reaches this item
+                            // on its way up. Only a tap on this folder's own row
+                            // may fold it.
+                            if (!IsOwnRow(item, e.Source as Visual))
+                                return;
+
+                            item.IsExpanded = !item.IsExpanded;
+                        },
+                        RoutingStrategies.Bubble,
+                        handledEventsToo: true);
+
         return item;
+    }
+
+    /// <summary>
+    /// Whether a routed event came from this item's own row rather than from a
+    /// row inside it.
+    /// </summary>
+    /// <remarks>
+    /// Every row handler is attached to the item, and events travel up the
+    /// visual tree, so a click on a note inside a folder also arrives at every
+    /// folder above it. Without this a click on a file would fold its folder as
+    /// well as open the file.
+    /// </remarks>
+    private static bool IsOwnRow(TreeViewItem item, Visual? source)
+    {
+        for (var visual = source; visual is not null; visual = visual.GetVisualParent())
+        {
+            if (ReferenceEquals(visual, item))
+                return true;
+
+            if (visual is TreeViewItem)
+                return false;
+        }
+
+        return false;
     }
 
     /// <summary>
@@ -746,15 +802,40 @@ public partial class SidePanelView : UserControl
             IsExpanded = false,
         };
 
-        item.DoubleTapped += (_, _) => FileActivated?.Invoke(file.FullPath);
-        item.KeyDown += (_, e) =>
+        // That placeholder child is also why a file has to be defended against
+        // the platform twice. A TreeViewItem that has children folds itself on a
+        // double tap in its header, and on Enter, and on the right arrow — so
+        // every one of those was opening an empty node instead of the note. The
+        // file is a leaf whatever the layout says, and it is put back.
+        item.PropertyChanged += (_, e) =>
         {
-            if (e.Key is Key.Enter or Key.Space)
-            {
-                e.Handled = true;
-                FileActivated?.Invoke(file.FullPath);
-            }
+            if (e.Property == TreeViewItem.IsExpandedProperty && item.IsExpanded)
+                item.IsExpanded = false;
         };
+
+        // A single tap opens the note, as it does in the outline and in the
+        // search results. Opening on the second tap was both a different rule
+        // from every other list in the app and, because the platform marks its
+        // own header double tap handled, a rule that could not fire at all.
+        item.AddHandler(InputElement.TappedEvent,
+                        (_, _) => FileActivated?.Invoke(file.FullPath),
+                        RoutingStrategies.Bubble,
+                        handledEventsToo: true);
+
+        item.AddHandler(InputElement.KeyDownEvent,
+                        (_, e) =>
+                        {
+                            if (e.Key is not (Key.Enter or Key.Space))
+                                return;
+
+                            if (!IsOwnRow(item, e.Source as Visual))
+                                return;
+
+                            e.Handled = true;
+                            FileActivated?.Invoke(file.FullPath);
+                        },
+                        RoutingStrategies.Bubble,
+                        handledEventsToo: true);
 
         return item;
     }
@@ -809,15 +890,10 @@ public partial class SidePanelView : UserControl
                     rotate.Angle = owner.IsExpanded ? 90 : 0;
             };
 
-            // Clicking the mark is what a reader expects to fold a folder, and
-            // with the platform's chevron gone there is nothing else to click.
-            mark.IsHitTestVisible = true;
-            mark.PointerPressed += (_, e) =>
-            {
-                owner.IsExpanded = !owner.IsExpanded;
-                e.Handled = true;
-            };
-
+            // The mark folds the folder because the row does: the tap that lands
+            // on it reaches the item like any other tap on the row. It used to
+            // fold the folder here as well, which meant a click on the mark
+            // folded and unfolded the folder again and nothing moved.
             stack.Children.Add(mark);
         }
         else
