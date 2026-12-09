@@ -35,8 +35,3 @@ desktop.ini
 # Local assistant workspace data (not part of the source tree)
 .workbuddy/
 
-# The previous Qt implementation keeps its own build output here.
-legacy/qt/build/
-legacy/qt/cmake-build-*/
-legacy/qt/_deps/
-legacy/qt/vcpkg_installed/

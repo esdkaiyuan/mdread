@@ -17,7 +17,7 @@ import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 
-SKIP_DIRS = {"obj", "bin", ".git", ".workbuddy", "legacy", "out", "node_modules"}
+SKIP_DIRS = {"obj", "bin", ".git", ".workbuddy", "out", "node_modules"}
 
 # Things that have no caller by design. A platform entry point is asked for by
 # the operating system, not by code, and a test method is asked for by the

@@ -120,7 +120,6 @@ tools/build_installer.py  Publishes the desktop head and builds the installer.
 installer/MDRead.iss  The Inno Setup script; ChineseSimplified.isl beside it is
                       Inno's own translation, kept in the repository so a build
                       does not depend on a download.
-legacy/qt/            The previous Qt implementation, kept for reference.
 ```
 
 The repository decides its own line endings, in `.gitattributes`: text is
@@ -416,5 +415,3 @@ MDRead 是一个 Markdown 编辑器，支持实时预览、文件树、大纲和
   询问是否删除设置，默认选「否」，所以静默卸载不会悄悄丢掉偏好
 - 应用图标由 `tools/make_icon.py` 计算生成（深色圆角底 + 白色 M，多尺寸 `.ico`），
   不依赖任何图片库，也没有任何色相
-
-`legacy/qt/` 保留上一版 Qt 实现，仅供对照。

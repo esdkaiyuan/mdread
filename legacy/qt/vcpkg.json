@@ -1,9 +1,0 @@
-{
-    "name": "mdread",
-    "version": "1.0.0",
-    "description": "High-performance Markdown editor with Office-like ribbon UI",
-    "note": "Optional manifest only. The default build fetches cmark-gfm via CMake FetchContent; no vcpkg integration is required.",
-    "dependencies": [
-        "cmark-gfm"
-    ]
-}
